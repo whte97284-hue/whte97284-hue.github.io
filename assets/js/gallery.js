@@ -171,7 +171,7 @@
       wall.removeAttribute("aria-busy");
       wall.replaceChildren(); wall.style.height = "0px";
       note.hidden = false;
-      note.innerHTML = `画廊暂时取不回来<button type="button">重试</button>`;
+      note.innerHTML = `加载失败<button type="button">重试</button>`;
       $("button", note).addEventListener("click", () => { note.hidden = true; start(); }, { once: true });
     }
   }

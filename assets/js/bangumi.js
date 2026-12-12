@@ -83,7 +83,7 @@
   /* ---------- 本季放送 ---------- */
   function setupWeek(following, snapCal) {
     const sec = $("#week"), days = $("[data-slot=days]"), shelf = $("[data-slot=shelf]");
-    $("[data-slot=season]").textContent = `${seasonLatin} ${now.getFullYear()} — by weekday`;
+    $("[data-slot=season]").textContent = `${seasonLatin} ${now.getFullYear()}`;
     const mine = new Set(following.map((f) => norm(f.title)));
     const narrow = matchMedia("(max-width: 720px)");
     let cal = null, sig = "", cur = todayId, switching = 0, cols = 6, expanded = false;
@@ -138,7 +138,7 @@
       const items = itemsOf(id);
       shelf.removeAttribute("aria-busy");
       shelf.classList.toggle("is-entering", !!animate && !reduce);
-      shelf.innerHTML = items.length ? items.map(cardHTML).join("") : `<p class="bg-empty">这一天没有在播的番。</p>`;
+      shelf.innerHTML = items.length ? items.map(cardHTML).join("") : `<p class="bg-empty">当日无放送。</p>`;
       clamp();
     }
     function swap(id) {                               // 旧的一组轻轻沉下去（0.18s），新的一组逐张浮上来
@@ -192,7 +192,7 @@
     A.bgmCalendar({ onUpdate: (d) => apply(d) }).then((d) => apply(d)).catch(() => {
       if (cal) return;
       shelf.removeAttribute("aria-busy");
-      shelf.innerHTML = `<p class="bg-empty">放送表暂时取不到，过一会儿再来看看。</p>`;
+      shelf.innerHTML = `<p class="bg-empty">放送表加载失败，请稍后重试。</p>`;
     });
   }
 
@@ -249,7 +249,7 @@
     renderFollowing(snap.following || []);
     renderFilms(snap.shinkai || []);
     const sync = $("[data-slot=sync]");
-    if (sync && snap.updated) sync.textContent = `数据：B 站 · Bangumi · 快照 ${A.fmt.short(snap.updated)}`;
+    if (sync && snap.updated) sync.textContent = `B 站 · Bangumi · 更新于 ${A.fmt.short(snap.updated)}`;
   }
   if (!A) return;
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();

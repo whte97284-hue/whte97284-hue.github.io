@@ -277,9 +277,9 @@
 
   /* ---------- 文章模型 ---------- */
   const LOCAL = [ // 站内特辑（静态长文），与 WordPress 文章一起出现在首页与文库
-    { local: true, id: "tasogare", href: "posts/tasogare.html", title: "誰そ彼", sub: "关于《你的名字。》的光、时间与名字", date: "2026-10-04T17:40:00", cat: "特辑", minutes: 25, cover: "kt09" },
-    { local: true, id: "two-cities", href: "posts/two-cities.html", title: "两座城的色温", sub: "东京与糸守的对照笔记", date: "2026-09-12T14:20:00", cat: "特辑", minutes: 10, cover: "bg02" },
-    { local: true, id: "kumihimo", href: "posts/kumihimo.html", title: "组纽", sub: "把时间编成一根绳", date: "2026-08-21T18:05:00", cat: "特辑", minutes: 8, cover: "pr12" },
+    { local: true, id: "tasogare", href: "posts/tasogare.html", title: "誰そ彼", sub: "光、时间与名字", date: "2026-10-04T17:40:00", cat: "特辑", minutes: 25, cover: "kt09" },
+    { local: true, id: "two-cities", href: "posts/two-cities.html", title: "两座城的色温", sub: "东京与糸守", date: "2026-09-12T14:20:00", cat: "特辑", minutes: 10, cover: "bg02" },
+    { local: true, id: "kumihimo", href: "posts/kumihimo.html", title: "组纽", sub: "结与时间", date: "2026-08-21T18:05:00", cat: "特辑", minutes: 8, cover: "pr12" },
   ];
 
   function model(p, cats) {
@@ -357,14 +357,14 @@
     root.querySelector("[data-slot=kicker]").innerHTML = `<span>${esc(post.cats.join(" · ") || "随笔")}</span><span class="latin">${ph.latin}</span>`;
     root.querySelector(".post-hero__head h1").textContent = post.title;
     root.querySelector("[data-slot=sub]").textContent = post.autoExcerpt ? "" : post.excerpt.length > 60 ? post.excerpt.slice(0, 58) + "…" : post.excerpt;
-    root.querySelector("[data-slot=meta]").innerHTML = `写于 ${fmt.clock(post.date)} · ${ph.kana}<br>${fmt.kanji(post.date)}${post.minutes ? `<br>约 ${post.minutes} 分钟` : ""}`;
+    root.querySelector("[data-slot=meta]").innerHTML = `${fmt.clock(post.date)} · ${ph.kana}<br>${fmt.kanji(post.date)}${post.minutes ? `<br>约 ${post.minutes} 分钟` : ""}`;
     document.title = `${post.title} — かたわれ時`;
     const md = document.querySelector('meta[name="description"]'); md && md.setAttribute("content", post.excerpt.slice(0, 120));
     const tc = document.querySelector('meta[name="theme-color"]'); tc && tc.setAttribute("content", post.scene.tint);
     root.dataset.filled = String(post.id);
-    // 冷启动加载层：淡出（1.4s）后移出文档——它的呼吸光、拉丝都是无限动画，隐藏着也会每帧重算样式
+    // 冷启动加载层：淡出后移出文档，避免无限动画残留重算
     const loader = root.querySelector(".post-loader");
-    if (loader) setTimeout(() => loader.remove(), 1500);
+    if (loader) setTimeout(() => loader.remove(), 1000);
     if (instant) { document.documentElement.classList.add("kata-prefilled"); document.body.classList.add("is-ready"); }
   }
   /* 在 post.html 题图之后同步调用：缓存里有这篇 → 第一帧就是完整题图 */

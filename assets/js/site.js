@@ -500,149 +500,52 @@
     });
   }
 
-  /* ---------- 首次访问的开场：彗星的尾迹 = 真实的加载进度 ----------
-     四项任务各占一份权重（页面、字体、首屏大图、2.5D 画面；文章数据在首屏之外，不让开场等慢源站）；显示进度平滑追赶真实进度，
-     另有一条随时间缓慢上升的下限，不会卡在某个百分比不动。到达后彗核闪亮、红色碎片一闪，再溶入首页。 */
+  /* ---------- 首次访问的开场：零图片极简细线进度，纯合成层动画 ---------- */
   function runIntro(intro, ready) {
-    const base = $(".intro__base", intro), core = $(".intro__core", intro);
-    const rnd = (a, b) => a + Math.random() * (b - a);
-    const trails = $$(".intro__trail, .intro__core", intro), pct = $(".intro__pct span", intro);
-    const len = core.getTotalLength();
+    const fill = $(".intro__fill", intro), pct = $(".intro__pct", intro);
     const t0 = performance.now();
-    const MIN = 1500, MAX = 4500;
-    const done = {};
-    const W = { dom: 0.15, fonts: 0.3, hero: 0.35, depth: 0.2 };
+    const MIN = 480, MAX = 1500;
+    const done = { dom: true };
+    const W = { dom: 0.2, fonts: 0.35, hero: 0.45 };
     const mark = (k) => { done[k] = true; };
-    const loaded = () => { intro.classList.add("is-loaded"); afterState(); };
-    if (base.complete && base.naturalWidth) loaded(); else { base.addEventListener("load", loaded, { once: true }); base.addEventListener("error", loaded, { once: true }); }
-    mark("dom");
     (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => mark("fonts"));
     const heroImg = $(".home-hero img");
     if (!heroImg || heroImg.complete) mark("hero");
-    else { heroImg.addEventListener("load", () => mark("hero"), { once: true }); heroImg.addEventListener("error", () => mark("hero"), { once: true }); }
-    let p = 0, last = t0, finished = false;
-    // 屏幕实际能看到的那段尾迹从哪里开始（竖屏只露出靠近彗核的一段）：画面外的部分一开始就亮着，
-    // 0–100% 的进度全部落在看得见的这段上
-    const frameEl = $(".intro__frame", intro);
-    let p0 = 0;
-    const visibleStart = () => {
-      const fw = frameEl.offsetWidth, cx = parseFloat(getComputedStyle(frameEl).getPropertyValue("--cx")) / 100 || 0.5;
-      const left = innerWidth / 2 - cx * fw;
-      for (let i = 0; i <= 100; i++) {
-        const pt = core.getPointAtLength((i / 100) * len);
-        const x = (pt.x / 1000) * fw + left;
-        if (x > 8 && x < innerWidth - 8) return Math.max(0, (i - 2) / 100);
-      }
-      return 0;
-    };
-    p0 = visibleStart();
-    // 流星画在一张全屏画布上（flare.js）：画布不透明、用 screen 混合，等于只给海报“加光”；
-    // 首帧（350ms 后）才建精灵与路径采样，不占页面初始化的那一下
-    const fxCanvas = document.createElement("canvas");
-    fxCanvas.className = "intro__fx";
-    intro.insertBefore(fxCanvas, $(".intro__word", intro));
-    $$(".intro__head, .intro__frag", intro).forEach((el) => el.remove());
-    let fx = null, fxw = null, alive = true, vNow = p0;   // vNow：当前进度（0~1 的路径位置），由 set() 更新
-    /* 海报框的屏幕矩形：框有一段 CSS 缩放过渡（scale 1.06 → 1.02 → 1 → 1.035）。不逐帧读 getBoundingClientRect——
-       开场这几秒页面还在往里填内容，每读一次就是整页同步排版一次；改为从过渡本身推算：
-       未缩放的几何只量一次，缩放值按过渡的起止、时长与缓动曲线算出，每次换状态后对一下真实的过渡 */
-    const bez = ((x1, y1, x2, y2) => (x) => {        // cubic-bezier(.2,.6,.2,1)：牛顿迭代解 t，再求 y
-      let t = x;
-      for (let i = 0; i < 6; i++) {
-        const e = 3 * x1 * t * (1 - t) ** 2 + 3 * x2 * t * t * (1 - t) + t ** 3 - x;
-        const d = 3 * x1 * (1 - t) ** 2 + 6 * (x2 - x1) * t * (1 - t) + 3 * (1 - x2) * t * t;
-        if (Math.abs(e) < 1e-5 || !d) break;
-        t = Math.min(1, Math.max(0, t - e / d));
-      }
-      return 3 * y1 * t * (1 - t) ** 2 + 3 * y2 * t * t * (1 - t) + t ** 3;
-    })(0.2, 0.6, 0.2, 1);
-    const geo = { W: 0, H: 0, cx: 0.5, iw: innerWidth, ih: innerHeight };
-    const measureGeo = () => {
-      geo.W = frameEl.offsetWidth; geo.H = frameEl.offsetHeight; geo.iw = innerWidth; geo.ih = innerHeight;
-      geo.cx = parseFloat(getComputedStyle(frameEl).getPropertyValue("--cx")) / 100 || 0.5;
-    };
-    const scaleOf = (tf) => { const m = /matrix\(([^,]+)/.exec(tf || "") || /scale\(([^)]+)\)/.exec(tf || ""); return m ? parseFloat(m[1]) : 1; };
-    let zs = { from: 1.06, to: 1.06, t: 0, dur: 1 };
-    const scaleAt = (now) => zs.from + (zs.to - zs.from) * bez(Math.min(1, Math.max(0, (now - zs.t) / zs.dur)));
-    function syncScale() {          // 读一次当前的过渡（只在开始和每次换状态后各一次）
-      const a = frameEl.getAnimations ? frameEl.getAnimations().find((x) => x.transitionProperty === "transform") : null;
-      if (a && a.effect) {
-        const kf = a.effect.getKeyframes();
-        zs = { from: scaleOf(kf[0].transform), to: scaleOf(kf[kf.length - 1].transform), t: a.startTime == null ? performance.now() : a.startTime, dur: a.effect.getTiming().duration || 1 };
-      } else { const sc = scaleOf(getComputedStyle(frameEl).transform); zs = { from: sc, to: sc, t: 0, dur: 1 }; }
+    else {
+      heroImg.addEventListener("load", () => mark("hero"), { once: true });
+      heroImg.addEventListener("error", () => mark("hero"), { once: true });
     }
-    const rectAt = (now) => {       // transform-origin: 30% 48%
-      const k = scaleAt(now), { W, H, cx, iw, ih } = geo;
-      return { left: iw / 2 - cx * W + 0.3 * W * (1 - k), top: ih / 2 - H / 2 + 0.48 * H * (1 - k), width: W * k, height: H * k };
-    };
-    window.__introRect = () => ({ model: rectAt(performance.now()), real: frameEl.getBoundingClientRect().toJSON() });   // 自检用
-    const onResize = () => {
-      measureGeo(); syncScale();
-      const view = { W: innerWidth, H: innerHeight, dpr: devicePixelRatio || 1 };
-      if (fxw) fxw.postMessage({ type: "resize", view }); else if (fx) fx.resize(view.W, view.H, view.dpr);
-    };
-    function fxLoop(now) {
-      if (!alive) return;
-      const rect = rectAt(now);
-      if (fxw) fxw.postMessage({ type: "st", v: vNow, rect });
-      else if (fx) fx.frame(now, vNow, rect);
-      requestAnimationFrame(fxLoop);
-    }
-    function startFx() {
-      const src = $('script[src*="flare.js"]');
-      if (!window.KataFlare || !src) return;
-      const NS = 320, samples = [];
-      for (let i = 0; i <= NS; i++) { const pt = core.getPointAtLength((i / NS) * len); samples.push([pt.x, pt.y]); }
-      measureGeo(); syncScale();
-      const view = { W: innerWidth, H: innerHeight, dpr: devicePixelRatio || 1 };
-      if (fxCanvas.transferControlToOffscreen && window.Worker) {
-        try {
-          const off = fxCanvas.transferControlToOffscreen();
-          fxw = new Worker(src.src);
-          fxw.postMessage({ type: "init", canvas: off, samples, vb: [1000, 552], view, v: vNow, rect: rectAt(performance.now()) }, [off]);
-        } catch (e) { fxw = null; }
-      }
-      if (!fxw) fx = window.KataFlare(fxCanvas, samples, [1000, 552], view);
-      addEventListener("resize", onResize);
-      requestAnimationFrame(fxLoop);
-    }
-    function afterState() { requestAnimationFrame(() => requestAnimationFrame(syncScale)); }   // 提升声明：loaded() 可能在这之前就被调用；新状态的过渡在下一次样式计算时才开始
+    let p = 0, last = t0, finished = false, raf = 0;
     const set = (prog) => {
-      const v = p0 + (1 - p0) * prog;
-      vNow = v;
-      trails.forEach((el) => el.style.setProperty("--off", (1 - v).toFixed(4)));
-      pct.textContent = String(Math.round(prog * 100)).padStart(3, "0");
+      if (fill) fill.style.setProperty("--p", prog.toFixed(4));
+      if (pct) pct.textContent = String(Math.round(prog * 100)).padStart(2, "0");
     };
+    function finish() {
+      if (finished) return;
+      finished = true;
+      cancelAnimationFrame(raf);
+      set(1);
+      intro.classList.add("is-arrived");
+      setTimeout(() => { intro.classList.add("is-done"); ready(); }, reduce ? 0 : 180);
+      setTimeout(() => { intro.remove(); }, reduce ? 40 : 860);
+    }
     function frame(now) {
       if (finished) return;
       const dt = Math.min(64, now - last); last = now;
       const el = now - t0;
-      // 首屏 2.5D 画面已上线（慢设备上超过 2.2 秒就不再等：静态海报先顶着，视差随后无缝接上）
-      if (!done.depth && ($(".home-hero .reel__slide.is-on .depth.is-live, .home-hero > .depth.is-live") || el > 2200)) mark("depth");
       let target = Object.keys(W).reduce((a, k) => a + (done[k] ? W[k] : 0), 0);
-      target = Math.max(target, Math.min(0.9, el / MAX));            // 时间下限：不会停在一个数上
-      if (el < MIN) target = Math.min(target, el / MIN);              // 缓存命中时也不会一闪而过
-      p += (target - p) * Math.min(1, (dt / 1000) * 3.4);             // 平滑追赶（与帧率无关）
+      target = Math.max(target, Math.min(0.92, el / MAX));
+      if (el < MIN) target = Math.min(target, el / MIN);
+      p += (target - p) * Math.min(1, (dt / 1000) * 8);
       p = Math.min(1, Math.max(p, 0));
       set(p);
       const all = Object.keys(W).every((k) => done[k]);
-      if ((all && p > 0.985 && el >= MIN) || el > MAX) return finish();
-      requestAnimationFrame(frame);
+      if ((all && p > 0.98 && el >= MIN) || el >= MAX) return finish();
+      raf = requestAnimationFrame(frame);
     }
-    function finish() {
-      if (finished) return;
-      finished = true;
-      set(1);
-      intro.classList.add("is-arrived");                                   // 彗核到达：闪亮、碎片一闪、天空被照亮
-      afterState();
-      if (fxw) fxw.postMessage({ type: "arrive" }); else if (fx) fx.arrive();
-      setTimeout(() => { intro.classList.add("is-done"); afterState(); ready(); }, reduce ? 0 : 900);
-      setTimeout(() => { alive = false; removeEventListener("resize", onResize); if (fxw) fxw.postMessage({ type: "stop" }); intro.remove(); }, reduce ? 50 : 2300);
-    }
-    intro.addEventListener("click", finish);
+    intro.addEventListener("click", finish, { once: true });
     set(0);
-    // 前 350ms 海报还在淡入，彗核先不动：页面初始化（脚本、WebGL 建立）的那一下卡顿发生在这段静止里，看不出来
-    setTimeout(() => { startFx(); last = performance.now(); requestAnimationFrame(frame); }, 350);
+    raf = requestAnimationFrame(frame);
   }
 
   /* ---------- 首页：开场 · 目录悬停预览 · 此刻时段 ---------- */
@@ -664,7 +567,7 @@
     if (now) {
       const hr = new Date().getHours();
       const ph = hr >= 5 && hr < 10 ? ["朝", "彼は誰時", -0.3] : hr >= 10 && hr < 16 ? ["昼", "ひる", 0] : hr >= 16 && hr < 19 ? ["黄昏", "誰そ彼時", 0.6] : ["夜", "よる", -0.7];
-      now.innerHTML = `此刻 · <b>${ph[0]}</b> · ${ph[1]}`;
+      now.innerHTML = `此刻 · <b>${ph[0]}</b>`;
       const hero = $(".home-hero .depth");
       if (hero && hero.__scene) hero.__scene.grade = ph[2] * 0.5;
       else if (hero) hero.dataset.grade = String(ph[2] * 0.5);

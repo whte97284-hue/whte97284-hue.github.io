@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>七里ヶ浜 — 湘南の夕暮れ / SHICHIRIGAHAMA DIORAMA</title>
+<title>七里ヶ浜 — かたわれ時</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23e9b98c'/%3E%3Cpath d='M0 20h32v12H0z' fill='%232f6ea8'/%3E%3C/svg%3E">
-<meta name="description" content="体素微缩的七里ヶ浜：江ノ電、海の家、江の島、富士。三渲二动漫质感的海滨微缩场景。">
+<meta name="description" content="七里ヶ浜三维微缩场景：江之电、海岸、江之岛与富士山。">
 <style>
   :root{
     --ink:#171221;
@@ -183,9 +183,7 @@
 <div id="hud">
   <div class="brand">
     <h1 class="jp">七里ヶ浜</h1>
-    <p class="en">Shichirigahama · Enoden Line</p>
-    <div class="rule"></div>
-    <p class="sub">湘南、海と電車のあいだ</p>
+    <p class="en">Shichirigahama</p>
   </div>
   <div class="seal">湘<br>南</div>
 
@@ -197,7 +195,7 @@
 
   <div class="controls">
     <div class="grp">
-      <div class="lab">TIME OF DAY</div>
+      <div class="lab">TIME</div>
       <div class="seg" id="timeSeg">
         <button data-t="day">昼</button>
         <button data-t="dusk" class="on">夕</button>
@@ -212,8 +210,7 @@
   </div>
 
   <div class="hint">
-    <div><b>ドラッグ</b> で回転</div>
-    <div><b>ホイール</b> で拡大 · <b>右ドラッグ</b> で移動</div>
+    <div><b>ドラッグ</b> 回転 · <b>ホイール</b> 拡大</div>
   </div>
 
   <div id="labels"></div>
@@ -221,7 +218,7 @@
 
 <div id="boot">
   <div class="t">七里ヶ浜</div>
-  <div class="s">GENERATING VOXEL DIORAMA</div>
+  <div class="s">LOADING</div>
   <div class="track"><i></i></div>
   <div class="err" id="bootErr"></div>
 </div>
@@ -244,7 +241,7 @@ const bootErr = document.getElementById('bootErr');
 window.addEventListener('error', (ev) => {
   if (bootEl.classList.contains('gone')) return;
   bootEl.classList.add('err');
-  bootErr.textContent = '构建失败 / ' + (ev.message || ev.error);
+  bootErr.textContent = '加载失败：' + (ev.message || ev.error);
 });
 
 /* ─────────────────────────────  基础工具  ───────────────────────────── */

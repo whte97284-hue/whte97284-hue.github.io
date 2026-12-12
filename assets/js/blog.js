@@ -32,7 +32,7 @@
     const show = ({ source, offline }) => {
       el.dataset.state = offline ? "off" : "on";
       el.innerHTML = offline
-        ? `<i></i>云层之上信号中断 · 正在显示上次保存的内容`
+        ? `<i></i>离线 · 显示本地缓存`
         : `<i></i><span>边缘节点 · ${esc(source || "—").replace("edge-cache", "边缘缓存").replace("edge-stale", "边缘缓存").replace("stale-cache", "边缘旧缓存").replace("primary", "主源").replace("fallback", "备用源").replace("·cache", " · 本地缓存")}</span>`;
     };
     document.addEventListener("edge:status", (e) => show(e.detail));
@@ -42,9 +42,9 @@
   /* ---------- 错误态 ---------- */
   function errorHTML(e, retry) {
     return `<div class="edge-error" role="status">
-      <p class="edge-error__title">信号在云层之上中断了。</p>
-      <p class="edge-error__msg">${esc(e && e.message ? e.message : "无法连接边缘节点")}</p>
-      ${retry ? '<button class="pill" data-retry>重新连接</button>' : ""}</div>`;
+      <p class="edge-error__title">加载失败</p>
+      <p class="edge-error__msg">${esc(e && e.message ? e.message : "无法连接服务器")}</p>
+      ${retry ? '<button class="pill" data-retry>重试</button>' : ""}</div>`;
   }
 
   /* ==========================================================================
@@ -62,13 +62,13 @@
     const ph = A.PHASES[p.phase];
     return `<a class="lead" href="${p.href}">
       <div class="lead__media">${sceneHTML(p.scene, { sizes: "(min-width: 900px) 60vw, 100vw" })}
-        <span class="lead__stamp">写于 ${A.fmt.clock(p.date)}<br>${ph.kana}</span></div>
+        <span class="lead__stamp">${A.fmt.clock(p.date)}<br>${ph.kana}</span></div>
       <div class="lead__text">
         <span class="lead__kicker"><span class="latin">Latest</span>${esc(p.cats.join(" · ") || "随笔")}</span>
         <h3 class="lead__title">${esc(p.title)}</h3>
         ${p.excerpt ? `<p>${esc(p.excerpt)}</p>` : ""}
         <div class="feature__meta"><span>${A.fmt.kanji(p.date)}</span><span>${skyDot(p.phase)} ${ph.name}</span>${p.minutes ? `<span>约 ${p.minutes} 分钟</span>` : ""}</div>
-        <span class="readmore">继续阅读 <i></i></span>
+        <span class="readmore">阅读 <i></i></span>
       </div></a>`;
   }
   async function setupHome() {
@@ -81,7 +81,7 @@
       const sig = posts.map((p) => p.id).join(",");
       if (sig && sig === lastSig) return;      // 同步预渲染与网络回来是同一批，不重复重建
       lastSig = sig;
-      if (!posts.length) { lead.innerHTML = '<p class="empty">这里还没有文字。</p>'; list.innerHTML = ""; return; }
+      if (!posts.length) { lead.innerHTML = '<p class="empty">暂无文章。</p>'; list.innerHTML = ""; return; }
       const pinned = posts.find((p) => p.sticky) || posts[0];
       lead.innerHTML = leadHTML(pinned);
       list.removeAttribute("aria-busy");
@@ -177,12 +177,12 @@
     }
     function render() {
       const items = all.filter(match);
-      count.innerHTML = `<span>${items.length === all.length ? `共 ${all.length} 篇` : `${items.length} / ${all.length} 篇`}</span><span>由近及远</span>`;
+      count.innerHTML = `<span>${items.length === all.length ? `共 ${all.length} 篇` : `${items.length} / ${all.length} 篇`}</span><span>最新优先</span>`;
       // 天上的星：被筛掉的文章，它的那颗星也暗下去
       const on = new Set(items.map((p) => p.href));
       $$(".sky__star", sky).forEach((s) => s.classList.toggle("is-off", !on.has(s.getAttribute("href"))));
       if (!items.length) {
-        body.innerHTML = `<p class="empty">${state.q ? `没有找到与「${esc(state.q)}」有关的文字。` : "这个时刻还没有被写下的文字。"}<button class="pill" data-reset>回到全部</button></p>`;
+        body.innerHTML = `<p class="empty">${state.q ? `未找到与「${esc(state.q)}」相关的文章。` : "该时段暂无文章。"}<button class="pill" data-reset>查看全部</button></p>`;
       } else {
         const years = {};
         items.forEach((p) => (years[p.date.slice(0, 4)] = years[p.date.slice(0, 4)] || []).push(p));
@@ -196,7 +196,7 @@
             <h2 class="year__no latin">${y}<small>${A.fmt.kanji(y + "-01-01T00:00").split(" · ")[0]} · ${years[y].length} 篇</small></h2>
             <ol class="ar-list">${years[y].map(row).join("")}</ol>
           </section>`).join("") + `
-          <p class="arch__end"><span>${whole ? "最初写下的一篇" : "这一段到此为止"}<i class="latin">${A.fmt.short(last.date)}</i></span></p>`;
+          <p class="arch__end"><span>${whole ? "最早一篇" : "止于"}<i class="latin">${A.fmt.short(last.date)}</i></span></p>`;
       }
       $$(".chip", chips).forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.cat === state.cat)));
       $$(".sky__seg", sky).forEach((s) => s.setAttribute("aria-pressed", String(s.dataset.ph === state.phase)));
@@ -879,10 +879,10 @@
     try { post = await A.post(id); }
     catch (e) {
       root.classList.add("is-error");
-      $("[data-slot=body]", root).innerHTML = `<div class="prose lost"><p class="lost__title">${e.status === 404 ? "这一页在时间里走丢了。" : "信号在云层之上中断了。"}</p><p>${esc(e.status === 404 ? "也许它被收回了，也许从来没有被写下。" : e.message)}</p><p><a href="archive.html">回到文库</a> · <a href="index.html">回到首页</a></p></div>`;
-      $(".post-hero__head h1", root).textContent = e.status === 404 ? "……" : "未能取回";
-      $("[data-slot=kicker]", root).innerHTML = `<span>${e.status === 404 ? "不存在的一页" : "信号中断"}</span>`;
-      $("[data-slot=sub]", root).textContent = e.status === 404 ? "也许它被收回了，也许从来没有被写下。" : "云层之上的信号暂时断了，稍后再来看看。";
+      $("[data-slot=body]", root).innerHTML = `<div class="prose lost"><p class="lost__title">${e.status === 404 ? "页面不存在" : "加载失败"}</p><p>${esc(e.status === 404 ? "这篇文章可能已被移除，或链接有误。" : (e.message || "暂时无法连接到服务器。"))}</p><p><a href="archive.html">返回文库</a> · <a href="index.html">返回首页</a></p></div>`;
+      $(".post-hero__head h1", root).textContent = e.status === 404 ? "404" : "加载失败";
+      $("[data-slot=kicker]", root).innerHTML = `<span>${e.status === 404 ? "未找到" : "连接失败"}</span>`;
+      $("[data-slot=sub]", root).textContent = e.status === 404 ? "文章不存在或已被移除。" : "暂时无法获取内容，请稍后重试。";
       document.body.dataset.postState = "ready";
       done(); return;
     }
@@ -934,7 +934,7 @@
     $(".bar__chapter span").textContent = post.title;
     $$(".code__copy", article).forEach((b) => b.addEventListener("click", async () => {
       try { await navigator.clipboard.writeText(b.closest(".code").querySelector("pre").innerText); b.textContent = "已复制"; }
-      catch (e) { b.textContent = "无法复制"; }
+      catch (e) { b.textContent = "复制失败"; }
       setTimeout(() => (b.textContent = "复制"), 1600);
     }));
 
@@ -973,7 +973,7 @@
       const list = await (pending || A.posts({ perPage: 100, lite: true }));
       const i = list.findIndex((p) => p.id === post.id);
       const newer = i > 0 ? list[i - 1] : null, older = i >= 0 ? list[i + 1] : null;
-      const cell = (p, label) => p ? `<a href="${p.href}" data-peek="${esc(peekSrc(p))}"><small>${label} · ${A.fmt.short(p.date)} ${A.PHASES[p.phase].name}</small><strong>${esc(p.title)}</strong></a>` : `<a href="archive.html"><small>${label}</small><strong>回到文库</strong></a>`;
+      const cell = (p, label) => p ? `<a href="${p.href}" data-peek="${esc(peekSrc(p))}"><small>${label} · ${A.fmt.short(p.date)} ${A.PHASES[p.phase].name}</small><strong>${esc(p.title)}</strong></a>` : `<a href="archive.html"><small>${label}</small><strong>返回文库</strong></a>`;
       nav.innerHTML = cell(older, "上一篇") + cell(newer, "下一篇");
       enhance(nav);
     } catch (e) { nav.innerHTML = `<a href="archive.html"><small>文库</small><strong>全部文章</strong></a><a href="index.html"><small>首页</small><strong>かたわれ時</strong></a>`; }

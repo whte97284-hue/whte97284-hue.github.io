@@ -8,19 +8,19 @@
 <meta name="theme-color" content="#0b1428">
 <link rel="preload" href="assets/fonts/serif-400-hot.3806c509.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://api-worker.wh1te.top" crossorigin>
-<link rel="stylesheet" href="assets/css/fonts.css?v=20261112a">
-<link rel="stylesheet" href="assets/css/fonts-tail.css?v=20261112a" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="assets/css/fonts-tail.css?v=20261112a"></noscript>
-<link rel="stylesheet" href="assets/css/main.css?v=20261112a">
-<link rel="stylesheet" href="assets/css/blog.css?v=20261112a">
+<link rel="stylesheet" href="assets/css/fonts.css?v=20261213a">
+<link rel="stylesheet" href="assets/css/fonts-tail.css?v=20261213a" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="assets/css/fonts-tail.css?v=20261213a"></noscript>
+<link rel="stylesheet" href="assets/css/main.css?v=20261213a">
+<link rel="stylesheet" href="assets/css/blog.css?v=20261213a">
 <script>try{var s=localStorage.getItem("kata:size"),l=localStorage.getItem("kata:leading"),t=localStorage.getItem("kata:theme");s&&(document.documentElement.dataset.size=s);l&&(document.documentElement.dataset.leading=l);t&&t!=="story"&&(document.documentElement.dataset.theme=t)}catch(e){}</script>
 <link rel="expect" href="#kata-hero-end" blocking="render">
-<script src="assets/js/vt.js?v=20261112a"></script>
-<script src="assets/js/config.js?v=20261112a"></script>
-<script src="assets/js/api.js?v=20261112a"></script>
-<script src="assets/js/depth.js?v=20261112a" defer></script>
-<script src="assets/js/site.js?v=20261112a" defer></script>
-<script src="assets/js/blog.js?v=20261112a" defer></script>
+<script src="assets/js/vt.js?v=20261213a"></script>
+<script src="assets/js/config.js?v=20261213a"></script>
+<script src="assets/js/api.js?v=20261213a"></script>
+<script src="assets/js/depth.js?v=20261213a" defer></script>
+<script src="assets/js/site.js?v=20261213a" defer></script>
+<script src="assets/js/blog.js?v=20261213a" defer></script>
 </head>
 <body class="post" data-await data-post-state="loading">
 <div class="grain" aria-hidden="true"></div>
@@ -44,8 +44,7 @@
   <div class="settings">
     <div><div class="setting__label">字号</div><div class="seg" data-pref="size"><button value="s">小</button><button value="m">中</button><button value="l">大</button></div></div>
     <div><div class="setting__label">行距</div><div class="seg" data-pref="leading"><button value="tight">紧</button><button value="normal">适中</button><button value="loose">疏</button></div></div>
-    <div><div class="setting__label">纸色</div><div class="seg" data-pref="theme"><button value="story">随写下的时刻</button><button value="day">昼</button><button value="night">夜</button></div>
-      <p class="setting__hint">“随写下的时刻”：纸色取自这篇文字被写下的钟点——清晨、白昼、黄昏或夜。</p></div>
+    <div><div class="setting__label">纸色</div><div class="seg" data-pref="theme"><button value="story">随时段</button><button value="day">昼</button><button value="night">夜</button></div></div>
   </div>
 </aside>
 
@@ -55,25 +54,18 @@
       <div data-slot="hero" class="post-hero__sky"><div class="depth" style="--tint:#0b1734"></div></div>
       <div class="post-hero__head">
         <div>
-          <p class="post-hero__kicker post-hero__line" data-slot="kicker"><span class="latin">Loading</span></p>
+          <p class="post-hero__kicker post-hero__line" data-slot="kicker"></p>
           <h1 class="post-hero__line">　</h1>
-          <p class="post-hero__sub post-hero__line" data-slot="sub">正在从云端取回……</p>
+          <p class="post-hero__sub post-hero__line" data-slot="sub">加载中</p>
         </div>
         <p class="post-hero__meta post-hero__line" data-slot="meta"></p>
       </div>
       <div class="post-hero__cue" aria-hidden="true"></div>
     </div>
   </section>
-  <!-- 冷启动加载页：只有缓存里没有这篇时才插入（也才下载这张图） -->
+  <!-- 冷启动加载层：零图片极简黄昏渐变，无缓存时瞬时呈现 -->
   <template id="post-loader"><div class="post-loader" aria-hidden="true">
-    <div class="post-loader__frame">
-      <picture>
-        <source media="(max-aspect-ratio: 4/5)" srcset="assets/img/ld-sky-m-600.webp 600w, assets/img/ld-sky-m-900.webp 900w" sizes="100vw">
-        <img src="assets/img/ld-sky-1600.webp" srcset="assets/img/ld-sky-960.webp 960w, assets/img/ld-sky-1600.webp 1600w" sizes="100vw" alt="" decoding="async">
-      </picture>
-      <i class="post-loader__glow"></i><i class="post-loader__glow post-loader__glow--frag"></i>
-    </div>
-    <p class="post-loader__text"><span>正在从云端取回</span><i></i></p>
+    <p class="post-loader__text"><span>加载中</span><i></i></p>
   </div></template>
   <script>
     window.KataAPI && (window.__kataPrefill = KataAPI.prefill());

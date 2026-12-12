@@ -583,57 +583,67 @@ html:not(.no-intro) .home .mast-line { opacity: 1; transition: transform 2.2s va
 .swatch-row__src { grid-column: 2; display: flex; gap: 6px; margin-top: -6px; }
 .swatch-row__src img { width: 48px; height: 27px; object-fit: cover; opacity: .9; }
 
-.colophon { display: grid; gap: 2em; color: var(--ink-soft); font-size: 14px; line-height: 2; }
-@media (min-width: 900px) { .colophon { grid-template-columns: repeat(3, 1fr); } }
+.colophon { display: grid; gap: clamp(24px, 4vw, 56px); color: var(--ink-soft); font-size: 14px; line-height: 2; }
+@media (min-width: 720px) { .colophon { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .colophon h4 { margin: 0 0 .6em; font-weight: 400; font-size: 12px; letter-spacing: .4em; color: var(--ink-faint); }
 .colophon p { margin: 0; }
 .foot { padding: 3em clamp(var(--gutter), 6vw, 100px) 3em; display: flex; justify-content: space-between; gap: 2em; flex-wrap: wrap; font-size: 12px; letter-spacing: .2em; color: var(--ink-faint); border-top: 1px solid var(--rule); }
 .foot .thread { height: 60px; margin: 0; flex: 1 1 100%; }
 
 /* ==========================================================================
-   开场（首页，仅本次会话首次）
+   开场（首页，仅本次会话首次 · 零图片极简克制设计，纯合成层动画）
    ========================================================================== */
-/* opacity .995：开场遮罩“几乎”不透明——浏览器因此在整个开场期间都持续绘制下面的首页，
-   溶出时首页早已在屏上，不会在溶出的第一帧集中补画（实测这一帧原本要 70–90ms） */
-.intro { position: fixed; inset: 0; z-index: 200; overflow: hidden; background: #070d1e; color: #f3eee3; opacity: .995; transition: opacity 1.3s var(--ease-out), visibility 0s 1.3s; }
-/* 只用透明度与缩放溶出（合成线程完成；整屏模糊滤镜会在这一帧卡一下） */
-.intro.is-done { opacity: 0; visibility: hidden; }
-.intro.is-done .intro__frame { transform: translate(calc(-1 * var(--cx)), -50%) scale(1.035); transition-duration: 1.3s; }
-/* 以 cover 方式铺满，同时让 SVG 坐标与海报像素一一对应；竖屏时画面向左偏，留住彗核与两人 */
-.intro__frame {
-  --ar: calc(2160 / 1192); --cx: 50%;
-  position: absolute; left: 50%; top: 50%; width: max(100%, calc(100vh * var(--ar))); width: max(100%, calc(100svh * var(--ar))); aspect-ratio: 2160 / 1192;
-  transform: translate(calc(-1 * var(--cx)), -50%) scale(1.06); transform-origin: 30% 48%;
-  transition: transform 2.4s cubic-bezier(.2, .6, .2, 1);
+/* opacity .995：保持底层首页持续绘制，淡出首帧无补画卡顿 */
+.intro {
+  position: fixed; inset: 0; z-index: 200;
+  display: grid; place-items: center;
+  overflow: hidden; contain: layout paint style;
+  background:
+    radial-gradient(ellipse 64% 48% at 50% 44%, rgb(158 132 166 / .12), rgb(66 110 160 / .04) 48%, transparent 74%),
+    #0e131f;
+  color: #f0eae0;
+  opacity: .995;
+  cursor: pointer;
+  transition: opacity .62s cubic-bezier(.22, 1, .36, 1), visibility 0s .62s;
 }
-@media (max-aspect-ratio: 1/1) { .intro__frame { --cx: 36.6%; } }
-.intro.is-loaded .intro__frame { transform: translate(calc(-1 * var(--cx)), -50%) scale(1.02); }
-.intro.is-arrived .intro__frame { transform: translate(calc(-1 * var(--cx)), -50%) scale(1); transition-duration: 1.6s; }
-.intro__base, .intro__svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.intro__base { object-fit: cover; opacity: 0; filter: brightness(.36) saturate(.72); transition: opacity 1.2s var(--ease-out), filter 1.4s var(--ease-out); }
-.intro.is-loaded .intro__base { opacity: 1; }
-.intro.is-arrived .intro__base { filter: brightness(.82) saturate(.95); }       /* 彗星到达：整片天空被照亮 */
-.intro__svg { overflow: visible; opacity: 0; transition: opacity .8s var(--ease-out); }
-.intro.is-loaded .intro__svg { opacity: 1; }
-.intro__trail { stroke-dasharray: 1; stroke-dashoffset: var(--off, 1); }
-.intro__core { fill: none; stroke: #eaf6ff; stroke-width: .9; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: var(--off, 1); opacity: .55; }
-/* 彗核的眩光与星团（flare.js）：加色叠加在海报之上、文字之下 */
-.intro__fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; mix-blend-mode: screen; transition: opacity .9s var(--ease-out); }   /* 不透明黑底画布 + screen：只给海报加光，不压暗 */
-.intro.is-loaded .intro__fx { opacity: 1; }
-.intro__head { transform-box: fill-box; transform-origin: center; animation: intro-pulse 1.6s ease-in-out infinite; }
-.intro__frag { opacity: 0; transform-box: fill-box; transform-origin: center; }
-.intro.is-arrived .intro__head { animation: intro-flare 1.1s var(--ease-out) forwards; }
-.intro.is-arrived .intro__frag { animation: intro-frag 1.3s .18s var(--ease-out) forwards; }
-@keyframes intro-pulse { 50% { transform: scale(1.18); } }
-@keyframes intro-flare { 0% { transform: scale(1); } 35% { transform: scale(3.2); opacity: 1; } 100% { transform: scale(1.4); opacity: .8; } }
-@keyframes intro-frag { 0% { opacity: 0; transform: scale(.4); } 40% { opacity: 1; transform: scale(1.6); } 100% { opacity: .7; transform: scale(1); } }
-.intro__word { position: absolute; right: clamp(24px, 7vw, 120px); bottom: clamp(56px, 12vh, 120px); margin: 0; text-align: right; font-weight: 300; font-size: clamp(26px, 3.2vw, 44px); letter-spacing: .5em; text-shadow: 0 2px 30px rgb(6 12 30 / .7); opacity: 0; animation: word 1.6s var(--ease-out) .5s forwards; }
-.intro__word small { display: block; margin-top: 1.2em; font-size: 11px; letter-spacing: .6em; opacity: .6; font-family: var(--latin); text-transform: uppercase; }
-.intro__pct { position: absolute; right: clamp(24px, 7vw, 120px); bottom: clamp(26px, 6vh, 64px); margin: 0; display: flex; align-items: center; gap: 12px; font-size: 13px; letter-spacing: .3em; color: rgb(243 238 227 / .6); font-variant-numeric: tabular-nums; opacity: 0; animation: word 1.2s var(--ease-out) .8s forwards; }
-.intro__pct i { width: 48px; height: 1px; background: linear-gradient(90deg, transparent, var(--c-thread-lit)); }
-.intro.is-arrived .intro__pct { opacity: 0; transition: opacity .5s; animation: none; }
-@media (max-aspect-ratio: 1/1) { .intro__word { left: 24px; right: 24px; text-align: center; bottom: 18vh; } .intro__pct { left: 0; right: 0; justify-content: center; } }
-@keyframes word { from { opacity: 0; filter: blur(8px); } to { opacity: 1; filter: none; } }
+.intro.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
+.intro__inner {
+  display: flex; flex-direction: column; align-items: center;
+  width: min(76vw, 280px);
+  opacity: 0; transform: translateY(8px);
+  animation: intro-in .55s cubic-bezier(.22, 1, .36, 1) .05s forwards;
+  transition: opacity .48s cubic-bezier(.22, 1, .36, 1), transform .58s cubic-bezier(.22, 1, .36, 1);
+}
+.intro.is-done .intro__inner { opacity: 0; transform: translateY(-6px); animation: none; }
+.intro__word {
+  margin: 0 0 28px;
+  font-weight: 300;
+  font-size: clamp(22px, 2.4vw, 30px);
+  letter-spacing: .42em;
+  text-indent: .42em;
+  color: #f0eae0;
+}
+.intro__bar {
+  position: relative; width: 100%; height: 1px;
+  background: rgb(240 234 224 / .12);
+  overflow: hidden;
+}
+.intro__fill {
+  display: block; width: 100%; height: 100%;
+  background: linear-gradient(90deg, rgb(239 195 156 / .32) 0%, #c4685a 78%, #f3dfcf 100%);
+  transform: scaleX(var(--p, 0));
+  transform-origin: left center;
+  will-change: transform;
+}
+.intro__meta {
+  width: 100%; margin-top: 14px;
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 11px; letter-spacing: .3em; text-transform: uppercase;
+  color: rgb(240 234 224 / .42);
+  font-variant-numeric: tabular-nums;
+}
+.intro.is-arrived .intro__meta { color: rgb(240 234 224 / .68); transition: color .25s ease; }
+@keyframes intro-in { to { opacity: 1; transform: none; } }
 
 /* ==========================================================================
    页面转场（跨文档 View Transitions）

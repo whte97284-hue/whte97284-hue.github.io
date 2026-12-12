@@ -101,40 +101,31 @@
 .post-hero__sky .depth:not([data-depth]) { position: absolute; inset: 0; background: #0b1734; }
 
 /* ==========================================================================
-   冷启动加载页：彗星夜空的海报
-   镜头从稍近处极慢地拉开；彗核与红色碎片各有一团微光在呼吸；底部一行字与一根正在被编织的红绳。
-   数据一到（[data-filled]），整层在 1.4s 里淡出，下面的题图同时从雾里显影。
+   冷启动加载层：零图片极简黄昏渐变 + 细线进度提示
+   数据一到（[data-filled]），整层淡出，下面的题图同时显影。
    ========================================================================== */
-.post-loader { position: absolute; inset: 0; z-index: 1; overflow: hidden; background: #0b1734; transition: opacity 1.4s var(--ease-out), visibility 0s 1.4s; }
+.post-loader {
+  position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; overflow: hidden;
+  background:
+    radial-gradient(ellipse 64% 48% at 50% 44%, rgb(158 132 166 / .14), rgb(66 110 160 / .05) 48%, transparent 74%),
+    #0e131f;
+  transition: opacity .8s var(--ease-out), visibility 0s .8s;
+}
 [data-post][data-filled] .post-loader { opacity: 0; visibility: hidden; }
-/* 以 cover 方式铺满，同时让光点能按海报坐标定位 */
-.post-loader__frame {
-  --ar: calc(2160 / 1220); --hx: 26.4%; --hy: 51%; --fx: 36.2%; --fy: 46.7%;
-  position: absolute; left: 50%; top: 50%; width: max(100%, calc(100vh * var(--ar))); width: max(100%, calc(100svh * var(--ar))); aspect-ratio: 2160 / 1220;
-  transform: translate(-50%, -50%) scale(1.1); transform-origin: var(--hx) var(--hy);
-  animation: loader-pull 10s cubic-bezier(.2, .6, .2, 1) forwards;
-}
-@media (max-aspect-ratio: 4/5) {
-  .post-loader__frame { --ar: calc(1080 / 1920); --hx: 34.7%; --hy: 48.7%; --fx: 68.6%; --fy: 43.6%; aspect-ratio: 1080 / 1920; }
-}
-.post-loader__frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; animation: loader-in 1.6s .1s var(--ease-out) forwards; }
-.post-loader::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to top, rgb(6 12 30 / .7), transparent 40%), radial-gradient(ellipse 80% 70% at 50% 45%, transparent 55%, rgb(6 12 30 / .35)); }
-.post-loader__glow {
-  position: absolute; left: var(--hx); top: var(--hy); width: 9%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
-  background: radial-gradient(circle, rgb(235 245 255 / .85), rgb(156 200 255 / .35) 30%, transparent 68%);
-  mix-blend-mode: screen; opacity: 0; animation: loader-glow 3.2s 1.2s ease-in-out infinite;
-}
-.post-loader__glow--frag { left: var(--fx); top: var(--fy); width: 5%; background: radial-gradient(circle, rgb(255 210 205 / .9), rgb(230 90 100 / .35) 32%, transparent 68%); animation-duration: 2.4s; animation-delay: 1.8s; }
 .post-loader__text {
-  position: absolute; z-index: 2; left: 0; right: 0; bottom: clamp(56px, 13vh, 120px); margin: 0; text-align: center;
-  color: rgb(247 243 236 / .82); font-size: 13px; letter-spacing: .5em; padding-left: .5em; opacity: 0; animation: loader-in 1.2s .9s var(--ease-out) forwards;
+  display: flex; flex-direction: column; align-items: center; gap: 1.4em; margin: 0;
+  color: rgb(240 234 224 / .68); font-size: 12px; letter-spacing: .42em; padding-left: .42em;
+  opacity: 0; animation: loader-in .5s .08s var(--ease-out) forwards;
 }
-.post-loader__text i { display: block; width: 72px; height: 1px; margin: 1.3em auto 0; background: linear-gradient(90deg, transparent, var(--c-thread-lit), transparent) 0 0 / 200% 100%; animation: loader-thread 2.2s linear infinite; }
-@keyframes loader-pull { to { transform: translate(-50%, -50%) scale(1); } }
+.post-loader__text i {
+  display: block; width: min(56vw, 180px); height: 1px; background-color: rgb(240 234 224 / .12);
+  background-image: linear-gradient(90deg, transparent 0%, rgb(239 195 156 / .45) 35%, #c4685a 55%, #f3dfcf 70%, transparent 100%);
+  background-size: 220% 100%; background-repeat: no-repeat;
+  animation: loader-thread 1.8s ease-in-out infinite;
+}
 @keyframes loader-in { to { opacity: 1; } }
-@keyframes loader-glow { 0%, 100% { opacity: .25; scale: .85; } 50% { opacity: .95; scale: 1.15; } }
-@keyframes loader-thread { from { background-position: 200% 0; } to { background-position: -100% 0; } }
-@media (prefers-reduced-motion: reduce) { .post-loader *, .post-loader__frame { animation: none !important; opacity: 1; transform: translate(-50%, -50%); } }
+@keyframes loader-thread { from { background-position: 200% 0; } to { background-position: -120% 0; } }
+@media (prefers-reduced-motion: reduce) { .post-loader__text, .post-loader__text i { animation: none !important; opacity: 1; } }
 
 /* ==========================================================================
    正文排版（边缘层文章）：留白多、字重轻、装饰只有一根线和一个小编号——
@@ -764,8 +755,8 @@ body[data-post-state="arriving"] [data-slot="end"], body[data-post-state="arrivi
 @media (prefers-reduced-motion: reduce) { .reel__dot.is-on b { animation: none; transform: none; } .reel__shade { transition: none; } }
 @media (max-width: 720px) and (orientation: landscape) { .reel__rail { right: 10px; } .reel__dot span { display: none; } }
 
-/* 出错时：加载提示让位给错误信息，海报留作背景 */
-[data-post].is-error .post-loader__text, [data-post].is-error .post-loader__glow { display: none; }
+/* 出错时：加载提示让位给错误信息，底色留作背景 */
+[data-post].is-error .post-loader__text { display: none; }
 /* 竖版海报更亮（白昼、黄昏的天空）：标题背后的暗影加深一些，保证小字可读 */
 @media (max-width: 720px) and (orientation: portrait) {
   .home-hero.has-reel::after { background: linear-gradient(to bottom, rgb(6 21 53 / .4), transparent 22%), radial-gradient(ellipse 120% 46% at 30% calc(100% - var(--mist-h) - 12vh), rgb(6 12 30 / .58), transparent 74%); }
