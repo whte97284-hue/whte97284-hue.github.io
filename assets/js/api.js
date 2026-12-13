@@ -340,8 +340,8 @@
   function sceneHTML(scene, { sizes = "100vw", eager = false, strength = 0.026, big = false, reveal = true } = {}) {
     const [hc, haze, motes, grade] = HAZE[scene.phase] || HAZE.hiru;
     const k = scene.key;
-    return `<div class="depth${reveal ? "" : " is-in"}" style="--tint:${scene.tint}" data-depth="https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/depth/${k}.webp" data-strength="${strength}" data-focus=".5" data-haze="${haze}" data-haze-color="${hc}" data-motes="${motes}" data-grade="${grade}"${reveal ? "" : ' data-reveal="off"'}>
-      <img crossorigin="anonymous" src="https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/${k}-${big ? 1600 : 960}.webp" srcset="https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/${k}-960.webp 960w, https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/${k}-1600.webp 1600w" sizes="${sizes}" alt="${esc(scene.alt)}" width="1600" height="900" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="${eager ? "sync" : "async"}"></div>`;
+    return `<div class="depth${reveal ? "" : " is-in"}" style="--tint:${scene.tint}" data-depth="https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/depth/${k}.webp?v=cors1" data-strength="${strength}" data-focus=".5" data-haze="${haze}" data-haze-color="${hc}" data-motes="${motes}" data-grade="${grade}"${reveal ? "" : ' data-reveal="off"'}>
+      <img crossorigin="anonymous" src="https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/${k}-${big ? 1600 : 960}.webp?v=cors1" srcset="https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/${k}-960.webp?v=cors1 960w, https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/${k}-1600.webp?v=cors1 1600w" sizes="${sizes}" alt="${esc(scene.alt)}" width="1600" height="900" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="${eager ? "sync" : "async"}"></div>`;
   }
   /* 阅读页题图：写下那一刻的天空。instant=true 时不做任何入场（第一帧就是最终状态，供页面转场衔接） */
   function fillHero(post, { instant = false } = {}) {

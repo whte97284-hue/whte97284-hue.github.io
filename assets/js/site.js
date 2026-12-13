@@ -635,12 +635,12 @@
     const N = WIDE_REEL.length;
     // 按当前屏幕挑一张够用的宽度（画布最多取源图宽度的 1.1 倍，更大的图没有用）
     const pickW = (S) => { const need = innerWidth * Math.min(devicePixelRatio || 1, 1.5); return S.w.find((w) => w >= need) || S.w[S.w.length - 1]; };
-    const imgUrl = (S) => `https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/${S.key}-${pickW(S)}.webp`;
-    const depthUrl = (S) => `https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/depth/${S.key}.webp`;
+    const imgUrl = (S) => `https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/${S.key}-${pickW(S)}.webp?v=cors1`;
+    const depthUrl = (S) => `https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/depth/${S.key}.webp?v=cors1`;
 
     const reel = document.createElement("div");
     reel.className = "reel";
-    reel.innerHTML = WIDE_REEL.map((S, i) => i === 0 ? '<div class="reel__slide is-on"></div>' : `<div class="reel__slide"><div class="depth" style="--tint:${S.tint}" data-src="${depthUrl(S)}" data-strength=".034" data-focus="${S.focus}" data-haze="${S.key === "bg01" ? 0.1 : 0.16}" data-haze-color="${S.haze}" data-motes="${S.motes}" data-mote-color="${S.mote}" data-flare="${S.flare}"><picture><img alt="${S.alt}" width="1600" height="900" decoding="async"></picture></div></div>`).join("")
+    reel.innerHTML = WIDE_REEL.map((S, i) => i === 0 ? '<div class="reel__slide is-on"></div>' : `<div class="reel__slide"><div class="depth" style="--tint:${S.tint}" data-src="${depthUrl(S)}" data-strength=".034" data-focus="${S.focus}" data-haze="${S.key === "bg01" ? 0.1 : 0.16}" data-haze-color="${S.haze}" data-motes="${S.motes}" data-mote-color="${S.mote}" data-flare="${S.flare}"><picture><img crossorigin="anonymous" alt="${S.alt}" width="1600" height="900" decoding="async"></picture></div></div>`).join("")
       + '<i class="reel__shade" aria-hidden="true"></i><i class="reel__bloom" aria-hidden="true"></i>';
     const slides = $$(".reel__slide", reel), shade = $(".reel__shade", reel), bloom = $(".reel__bloom", reel);
     first.dataset.src = first.dataset.depth;
@@ -688,7 +688,7 @@
       if (warmed.has(i) || i === 0 || (navigator.connection && navigator.connection.saveData)) return;
       warmed.add(i);
       const S = WIDE_REEL[i];
-      (window.requestIdleCallback || ((f) => setTimeout(f, 600)))(() => { const im = new Image(); im.decoding = "async"; im.src = imgUrl(S); fetch(depthUrl(S), { priority: "low" }).catch(() => {}); }, { timeout: 3000 });
+      (window.requestIdleCallback || ((f) => setTimeout(f, 600)))(() => { const im = new Image(); im.crossOrigin = "anonymous"; im.decoding = "async"; im.src = imgUrl(S); fetch(depthUrl(S), { priority: "low" }).catch(() => {}); }, { timeout: 3000 });
     }
     const ready = (slide) => new Promise((res) => {          // 等图解码完、视差上线（最多 2s；慢设备上静态图先顶着，视差随后无缝接上）
       const img = $("img", slide), d = $(".depth", slide), t = performance.now();
