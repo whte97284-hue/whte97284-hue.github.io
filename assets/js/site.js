@@ -750,7 +750,7 @@
       const reel = document.createElement("div");
       reel.className = "reel";
       reel.innerHTML = REEL.map((s) => `<div class="reel__slide" data-ph="${s.ph}"><div class="depth" style="--tint:#3c4567" data-depth="https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/depth/${s.key}.webp" data-strength=".034" data-focus=".55" data-haze=".14" data-haze-color="${s.haze}" data-motes="${s.motes}" data-reveal="off">
-        <img src="https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/${s.key}-800.webp" srcset="https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/${s.key}-800.webp 800w, https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/${s.key}-1200.webp 1200w" sizes="100vw" alt="${s.alt}" decoding="async" loading="lazy"></div></div>`).join("");
+        <img crossorigin="anonymous" src="https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/${s.key}-800.webp" srcset="https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/${s.key}-800.webp 800w, https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/${s.key}-1200.webp 1200w" sizes="100vw" alt="${s.alt}" decoding="async" loading="lazy"></div></div>`).join("");
       const nav = document.createElement("div");
       nav.className = "reel__nav";
       nav.setAttribute("aria-hidden", "true");

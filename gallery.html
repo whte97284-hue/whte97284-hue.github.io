@@ -8,22 +8,22 @@
 <link rel="preconnect" href="https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com" crossorigin>
 <meta name="theme-color" content="#1b2a22">
 <link rel="preload" href="https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/fonts/serif-400-hot.3806c509.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/gl-water-1440.webp" as="image" media="(min-width: 721px)">
-<link rel="preload" href="https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/gl-water-900.webp" as="image" media="(max-width: 720px)">
+<link crossorigin="anonymous" rel="preload" href="https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/gl-water-1440.webp" as="image" media="(min-width: 721px)">
+<link crossorigin="anonymous" rel="preload" href="https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/gl-water-900.webp" as="image" media="(max-width: 720px)">
 <link rel="preconnect" href="https://api-worker.wh1te.top" crossorigin>
 <link rel="preconnect" href="https://i.pixiv.re">
-<link rel="stylesheet" href="assets/css/fonts.css?v=20261213b">
-<link rel="stylesheet" href="assets/css/fonts-tail.css?v=20261213b" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="assets/css/fonts-tail.css?v=20261213b"></noscript>
-<link rel="stylesheet" href="assets/css/main.css?v=20261213b">
-<link rel="stylesheet" href="assets/css/blog.css?v=20261213b">
-<link rel="stylesheet" href="assets/css/gallery.css?v=20261213b">
-<script src="assets/js/vt.js?v=20261213b"></script>
-<script src="assets/js/config.js?v=20261213b"></script>
-<script src="assets/js/api.js?v=20261213b" defer></script>
-<script src="assets/js/site.js?v=20261213b" defer></script>
-<script src="assets/js/blog.js?v=20261213b" defer></script>
-<script src="assets/js/gallery.js?v=20261213b" defer></script>
+<link rel="stylesheet" href="assets/css/fonts.css?v=20261213c">
+<link rel="stylesheet" href="assets/css/fonts-tail.css?v=20261213c" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="assets/css/fonts-tail.css?v=20261213c"></noscript>
+<link rel="stylesheet" href="assets/css/main.css?v=20261213c">
+<link rel="stylesheet" href="assets/css/blog.css?v=20261213c">
+<link rel="stylesheet" href="assets/css/gallery.css?v=20261213c">
+<script src="assets/js/vt.js?v=20261213c"></script>
+<script src="assets/js/config.js?v=20261213c"></script>
+<script src="assets/js/api.js?v=20261213c" defer></script>
+<script src="assets/js/site.js?v=20261213c" defer></script>
+<script src="assets/js/blog.js?v=20261213c" defer></script>
+<script src="assets/js/gallery.js?v=20261213c" defer></script>
 </head>
 <body class="gallery-page">
 <div class="grain" aria-hidden="true"></div>
@@ -31,7 +31,7 @@
 
 <!-- 水面：静态图先铺上，WebGL 就绪后换成会流动、会起涟漪的那一层 -->
 <div class="water" aria-hidden="true">
-  <picture><source media="(max-width: 720px)" srcset="https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/gl-water-900.webp"><img class="water__img" src="https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/gl-water-1440.webp" alt="" decoding="async" fetchpriority="high"></picture>
+  <picture><source media="(max-width: 720px)" srcset="https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/gl-water-900.webp"><img crossorigin="anonymous" class="water__img" src="https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/gl-water-1440.webp" alt="" decoding="async" fetchpriority="high"></picture>
   <canvas class="water__gl"></canvas>
 </div>
 
