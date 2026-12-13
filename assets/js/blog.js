@@ -18,7 +18,7 @@
 
   /* ---------- 画面片段（与阅读页首屏共用 api.js 里的实现） ---------- */
   const sceneHTML = A.view.sceneHTML;
-  const peekSrc = (p) => (p.img ? p.img.src : `assets/img/${p.local ? p.cover : p.scene.key}-960.webp`);
+  const peekSrc = (p) => (p.img ? p.img.src : `https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/${p.local ? p.cover : p.scene.key}-960.webp`);
   const phaseLabel = (p) => { const ph = A.PHASES[p.phase]; return `${ph.name}<span class="latin">${ph.latin}</span>`; };
   /* 从文章“返回”且整页重载（没走 bfcache）：列表直接处于显影后的状态——
      转场那一刻卡片必须是看得见的，否则标题飞回来落在一片空白上 */
@@ -1092,8 +1092,8 @@
       const raw = A.peekRaw(id);
       if (raw && raw.date) {
         const sc = A.sceneFor(raw);
-        warm(`assets/img/${sc.key}-${innerWidth > 960 ? 1600 : 960}.webp`);
-        warm(`assets/depth/${sc.key}.webp`);
+        warm(`https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/${sc.key}-${innerWidth > 960 ? 1600 : 960}.webp`);
+        warm(`https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/depth/${sc.key}.webp`);
       }
       if (raw && raw.content) A.fonts.warmPost(rawText(raw));
       if (!A.cached(id)) A.post(id).then((m) => A.fonts.warmPost(m)).catch(() => seen.delete(id));

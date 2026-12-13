@@ -635,8 +635,8 @@
     const N = WIDE_REEL.length;
     // 按当前屏幕挑一张够用的宽度（画布最多取源图宽度的 1.1 倍，更大的图没有用）
     const pickW = (S) => { const need = innerWidth * Math.min(devicePixelRatio || 1, 1.5); return S.w.find((w) => w >= need) || S.w[S.w.length - 1]; };
-    const imgUrl = (S) => `assets/img/${S.key}-${pickW(S)}.webp`;
-    const depthUrl = (S) => `assets/depth/${S.key}.webp`;
+    const imgUrl = (S) => `https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/${S.key}-${pickW(S)}.webp`;
+    const depthUrl = (S) => `https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/depth/${S.key}.webp`;
 
     const reel = document.createElement("div");
     reel.className = "reel";
@@ -749,8 +749,8 @@
       const old = $(":scope > .depth", host);
       const reel = document.createElement("div");
       reel.className = "reel";
-      reel.innerHTML = REEL.map((s) => `<div class="reel__slide" data-ph="${s.ph}"><div class="depth" style="--tint:#3c4567" data-depth="assets/depth/${s.key}.webp" data-strength=".034" data-focus=".55" data-haze=".14" data-haze-color="${s.haze}" data-motes="${s.motes}" data-reveal="off">
-        <img src="assets/img/${s.key}-800.webp" srcset="assets/img/${s.key}-800.webp 800w, assets/img/${s.key}-1200.webp 1200w" sizes="100vw" alt="${s.alt}" decoding="async" loading="lazy"></div></div>`).join("");
+      reel.innerHTML = REEL.map((s) => `<div class="reel__slide" data-ph="${s.ph}"><div class="depth" style="--tint:#3c4567" data-depth="https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/depth/${s.key}.webp" data-strength=".034" data-focus=".55" data-haze=".14" data-haze-color="${s.haze}" data-motes="${s.motes}" data-reveal="off">
+        <img src="https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/${s.key}-800.webp" srcset="https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/${s.key}-800.webp 800w, https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/${s.key}-1200.webp 1200w" sizes="100vw" alt="${s.alt}" decoding="async" loading="lazy"></div></div>`).join("");
       const nav = document.createElement("div");
       nav.className = "reel__nav";
       nav.setAttribute("aria-hidden", "true");
