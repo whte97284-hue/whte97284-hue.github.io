@@ -43,17 +43,86 @@
 
   const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const stripHtml = (s) => String(s || "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+
+  /* ---------- 零词库拼音检索：借助浏览器内置 zh-CN ICU 排序表 + 轻量 DP 音节切分 ---------- */
+  const COL = typeof Intl !== "undefined" ? new Intl.Collator("zh-CN") : null;
+  const PY_ALPHA = "abcdefghjklmnopqrstwxyz";
+  const PY_BOUNDS = "啊芭擦搭蛾发噶哈击喀垃妈拿哦啪期然撒塌挖昔压匝";
+  const INIT_CACHE = new Map();
+  const initOf = (ch) => {
+    if (/[a-z0-9]/i.test(ch)) return ch.toLowerCase();
+    if (!COL || !/[\u4e00-\u9fff]/.test(ch)) return "";
+    let v = INIT_CACHE.get(ch);
+    if (v !== undefined) return v;
+    v = "";
+    for (let i = PY_BOUNDS.length - 1; i >= 0; i--) {
+      if (COL.compare(ch, PY_BOUNDS[i]) >= 0) { v = PY_ALPHA[i]; break; }
+    }
+    INIT_CACHE.set(ch, v);
+    return v;
+  };
+  const indexChars = (str) => {
+    const pos = [], chars = [];
+    let idx = 0;
+    for (const ch of String(str || "")) {
+      const v = initOf(ch);
+      if (v) { pos.push(idx); chars.push(v); }
+      idx += ch.length;
+    }
+    return { inits: chars.join(""), pos };
+  };
+  const ZERO_FINALS = new Set("a,o,e,ai,ei,ao,ou,er,an,en,ang,eng".split(","));
+  const FINALS = new Set("a,o,e,i,u,v,ai,ei,ui,ao,ou,iu,ie,ve,ue,er,an,en,in,un,vn,ang,eng,ing,ong,ia,iao,ian,iang,iong,ua,uo,uai,uan,uang,ueng".split(","));
+  const INITIALS = new Set("b,p,m,f,d,t,n,l,g,k,h,j,q,x,zh,ch,sh,r,z,c,s,y,w".split(","));
+  const isSyllable = (s) => ZERO_FINALS.has(s)
+    || (INITIALS.has(s.slice(0, 2)) && FINALS.has(s.slice(2)))
+    || (INITIALS.has(s[0]) && FINALS.has(s.slice(1)));
+  function splitPinyin(str) {
+    const s = String(str || "").toLowerCase();
+    if (!/^[a-z]{2,}$/.test(s)) return null;
+    const n = s.length, dp = Array(n + 1).fill(null);
+    dp[n] = [];
+    for (let i = n - 1; i >= 0; i--) {
+      for (let len = Math.min(6, n - i); len >= 1; len--) {
+        const sub = s.slice(i, i + len);
+        if (isSyllable(sub) && dp[i + len]) {
+          const cand = [sub, ...dp[i + len]];
+          if (!dp[i] || cand.length < dp[i].length) dp[i] = cand;
+        }
+      }
+    }
+    return dp[0];
+  }
+  const pyKeys = (q) => {
+    const s = String(q || "").trim().toLowerCase();
+    if (!/^[a-z]+$/.test(s)) return [];
+    const keys = [s];
+    const seg = splitPinyin(s);
+    if (seg && seg.length) {
+      const k = seg.map((x) => x[0]).join("");
+      if (k !== s) keys.unshift(k);
+    }
+    return keys;
+  };
   const shortDate = (d) => {
     const m = String(d || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
     return m ? `${m[2]}.${m[3]}` : "—";
   };
   const normPost = (p, catMap) => {
-    if (p.local) return { ...p, excerpt: [p.sub, p.excerpt].filter(Boolean).join(" "), href: pre + p.href.replace(/^\.\.\//, ""), catNames: p.catNames || ["特辑"] };
+    if (p.local) {
+      const excerpt = [p.sub, p.excerpt].filter(Boolean).join(" ");
+      const titleIdx = indexChars(p.title);
+      return { ...p, excerpt, href: pre + p.href.replace(/^\.\.\//, ""), catNames: p.catNames || ["特辑"], titleIdx, exInits: indexChars(excerpt).inits };
+    }
     const title = typeof p.title === "string" ? p.title : stripHtml(p.title && p.title.rendered);
     const excerpt = typeof p.excerpt === "string" ? p.excerpt : stripHtml(p.excerpt && p.excerpt.rendered);
     const ids = p.catIds || p.categories || [];
     const catNames = (p.catNames && p.catNames.length) ? p.catNames : ids.map((id) => catMap[id]).filter(Boolean);
-    return { id: p.id, href: `${pre}post.html?id=${p.id}`, title, excerpt, date: p.date || "", catNames: catNames.length ? catNames : ["未分类"] };
+    const catsFinal = catNames.length ? catNames : ["未分类"];
+    return {
+      id: p.id, href: `${pre}post.html?id=${p.id}`, title, excerpt, date: p.date || "",
+      catNames: catsFinal, titleIdx: indexChars(title), exInits: indexChars(excerpt).inits,
+    };
   };
 
   /* ---------- 样式：首次唤出时注入一次 ---------- */
@@ -228,11 +297,23 @@
     if (items[i]) items[i].scrollIntoView({ block: "nearest" });
   }
 
-  function hl(text, q) {
-    const safe = esc(text);
-    if (!q) return safe;
+  function hl(text, q, titleIdx) {
+    const str = String(text || "");
+    if (!q) return esc(str);
+    const safe = esc(str);
     const re = new RegExp("(" + q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "gi");
-    return safe.replace(re, "<mark>$1</mark>");
+    const lit = safe.replace(re, "<mark>$1</mark>");
+    if (lit !== safe) return lit;
+    if (titleIdx && /^[a-z]+$/i.test(q.trim())) {
+      for (const k of pyKeys(q)) {
+        const at = titleIdx.inits.indexOf(k);
+        if (at !== -1 && k.length >= 2) {
+          const from = titleIdx.pos[at], to = titleIdx.pos[at + k.length - 1] + 1;
+          return esc(str.slice(0, from)) + "<mark>" + esc(str.slice(from, to)) + "</mark>" + esc(str.slice(to));
+        }
+      }
+    }
+    return safe;
   }
 
   function render(items, stat, q) {
@@ -246,7 +327,7 @@
     listEl.innerHTML = items.map((r, i) => `
       <li class="khud__item${i === 0 ? " is-act" : ""}" role="option" aria-selected="${i === 0}" data-i="${i}">
         <span class="khud__tag">${esc(r.tag)}</span>
-        <span class="khud__title">${r.rawTitle ? r.rawTitle : hl(r.title, q)}</span>
+        <span class="khud__title">${r.rawTitle ? r.rawTitle : hl(r.title, q, r.titleIdx)}</span>
         <span class="khud__sub">${esc(r.sub || "")}</span>
       </li>`).join("");
   }
@@ -290,22 +371,35 @@
     if (!token) return null;
     const t = token.toLowerCase();
     const names = allCatNames();
-    return names.find((n) => n.toLowerCase() === t) || names.find((n) => n.toLowerCase().startsWith(t)) || null;
+    const direct = names.find((n) => n.toLowerCase() === t) || names.find((n) => n.toLowerCase().startsWith(t));
+    if (direct) return direct;
+    const keys = pyKeys(t);
+    if (!keys.length) return null;
+    return names.find((n) => {
+      const ni = indexChars(n).inits;
+      return keys.some((k) => ni === k || (k.length >= 2 && ni.startsWith(k)));
+    }) || null;
   }
 
   function filterPosts(catName, q) {
     const ql = (q || "").toLowerCase();
+    const keys = ql ? pyKeys(ql) : [];
     return posts.filter((p) => {
       if (catName && !(p.catNames || []).some((c) => c.toLowerCase() === catName.toLowerCase())) return false;
       if (!ql) return true;
-      return (p.title || "").toLowerCase().includes(ql)
+      if ((p.title || "").toLowerCase().includes(ql)
         || (p.excerpt || "").toLowerCase().includes(ql)
-        || (p.catNames || []).some((c) => c.toLowerCase().includes(ql));
+        || (p.href || "").toLowerCase().includes(ql)
+        || (p.catNames || []).some((c) => c.toLowerCase().includes(ql))) return true;
+      if (keys.length) {
+        return keys.some((k) => (p.titleIdx && p.titleIdx.inits.includes(k)) || (p.exInits && p.exInits.includes(k)));
+      }
+      return false;
     });
   }
 
   function postRow(p) {
-    return { tag: shortDate(p.date), title: p.title, sub: (p.catNames || []).join(" · "), href: p.href };
+    return { tag: shortDate(p.date), title: p.title, titleIdx: p.titleIdx, sub: (p.catNames || []).join(" · "), href: p.href };
   }
 
   function scheduleRemoteSearch(catName, q) {
