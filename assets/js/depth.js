@@ -16,7 +16,9 @@
   };
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
-  const CORE_URL = new URL("depth-gl.js" + ((document.currentScript && new URL(document.currentScript.src).search) || ""), (document.currentScript && document.currentScript.src) || location.href).href;
+  const _coreSearch = (document.currentScript && new URL(document.currentScript.src).search) || "";
+  const _inSubdir = /\/posts\//.test(location.pathname);
+  const CORE_URL = new URL((_inSubdir ? "../" : "") + "assets/js/depth-gl.js" + _coreSearch, location.href).href;
   const abs = (u) => new URL(u, location.href).href;
 
   /* —— 渲染端：worker（首选）或主线程上的同一套核心（退路） —— */

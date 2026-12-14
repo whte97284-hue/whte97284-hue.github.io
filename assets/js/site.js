@@ -633,8 +633,8 @@
     const first = $(":scope > .depth", host);
     if (!first || !window.Depth) return;
     const N = WIDE_REEL.length;
-    // 按当前屏幕挑一张够用的宽度（画布最多取源图宽度的 1.1 倍，更大的图没有用）
-    const pickW = (S) => { const need = innerWidth * Math.min(devicePixelRatio || 1, 1.5); return S.w.find((w) => w >= need) || S.w[S.w.length - 1]; };
+    // 按当前屏幕挑一张够用的宽度（封顶 1600w，避免拉取 200KB+ 的 2400w 拖慢切换）
+    const pickW = (S) => { const cap = Math.min(1600, innerWidth * Math.min(devicePixelRatio || 1, 1.5)); return S.w.find((w) => w >= cap && w <= 1600) || S.w.filter((w) => w <= 1600).pop() || S.w[0]; };
     const imgUrl = (S) => `https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/${S.key}-${pickW(S)}.webp?v=cors1`;
     const depthUrl = (S) => `https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/depth/${S.key}.webp?v=cors1`;
 
@@ -658,8 +658,8 @@
     host.appendChild(rail);
     const dots = $$(".reel__dot", rail);
 
-    const HOLD = 9000, FADE = 2600;
-    let cur = 0, timer = 0, busy = false, onScreen = true, t0 = 0, left = HOLD;
+    const HOLD = 9000, FADE = 900;
+    let cur = 0, timer = 0, navId = 0, onScreen = true, t0 = 0, left = HOLD, activeAnims = [];
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const mark = (i) => dots.forEach((d, j) => { d.classList.toggle("is-on", j === i); d.classList.toggle("is-past", j < i); d.setAttribute("aria-current", String(j === i)); d.style.setProperty("--hold", HOLD + "ms"); });
     mark(0);
@@ -681,45 +681,58 @@
       delete d.dataset.depth;
       d.classList.remove("is-live", "is-in");
     }
-    // 空闲时把下一张的图和深度图先拉进缓存（轮到它时只剩解码与上传）
+    // 空闲时把其余镜头先拉进缓存（跳点任意圆点都能秒切）
     const warmed = new Set();
     function warm(i) {
       i = (i + N) % N;
       if (warmed.has(i) || i === 0 || (navigator.connection && navigator.connection.saveData)) return;
       warmed.add(i);
       const S = WIDE_REEL[i];
-      (window.requestIdleCallback || ((f) => setTimeout(f, 600)))(() => { const im = new Image(); im.crossOrigin = "anonymous"; im.decoding = "async"; im.src = imgUrl(S); fetch(depthUrl(S), { priority: "low" }).catch(() => {}); }, { timeout: 3000 });
+      (window.requestIdleCallback || ((f) => setTimeout(f, 400)))(() => { const im = new Image(); im.crossOrigin = "anonymous"; im.decoding = "async"; im.src = imgUrl(S); fetch(depthUrl(S), { priority: "low" }).catch(() => {}); }, { timeout: 2500 });
     }
-    const ready = (slide) => new Promise((res) => {          // 等图解码完、视差上线（最多 2s；慢设备上静态图先顶着，视差随后无缝接上）
-      const img = $("img", slide), d = $(".depth", slide), t = performance.now();
-      (img.decode ? img.decode() : Promise.resolve()).catch(() => {}).then(function poll() {
-        if (d.classList.contains("is-live") || performance.now() - t > 2000 || reduce) res(); else requestAnimationFrame(poll);
-      });
+    // 只等静态图解码（上限 350ms），不死等 WebGL is-live：视差在后台就绪后无缝接上
+    const ready = (slide) => new Promise((res) => {
+      const img = $("img", slide);
+      if (!img || reduce) return res();
+      const done = () => { clearTimeout(cap); res(); };
+      const cap = setTimeout(done, 350);
+      if (img.complete && img.naturalWidth) (img.decode ? img.decode() : Promise.resolve()).catch(() => {}).then(done);
+      else { img.addEventListener("load", done, { once: true }); img.addEventListener("error", done, { once: true }); }
     });
 
     async function go(next) {
-      if (busy || next === cur) return;
-      busy = true; clearTimeout(timer);
+      if (next === cur) return;
+      const myId = ++navId;
+      clearTimeout(timer);
+      activeAnims.forEach((a) => { try { a.cancel(); } catch (e) {} });
+      activeAnims = [];
+      slides.forEach((s, j) => { if (j !== cur) s.classList.remove("is-next"); });
+
       const prev = cur, from = slides[prev], to = slides[next], S = WIDE_REEL[next];
+      mark(next);                                                 // 0ms 立刻反馈圆点高亮，支持连续点击抢占
       prepare(next);
-      to.classList.add("is-next");                              // 先在下层显示出来（透明），让视差在后台上线
+      to.classList.add("is-next");
       await ready(to);
+      if (myId !== navId) return;                                 // 已被新的点击抢占
       shade.style.opacity = S.shade;
       if (!reduce) {
         const sc = $(".depth", to).__scene;
-        if (sc) { sc.reveal = 0; sc.revealStart = performance.now(); }   // 这一张从雾里显影
+        if (sc) { sc.reveal = 0; sc.revealStart = performance.now(); }
         bloom.style.setProperty("--bc", S.bloom);
-        bloom.animate([{ opacity: 0 }, { opacity: 0.6, offset: 0.4 }, { opacity: 0 }], { duration: FADE + 600, easing: "ease-in-out" });
-        to.animate([{ opacity: 0, transform: "scale(1.07)" }, { opacity: 1, transform: "scale(1)" }], { duration: FADE, easing: "cubic-bezier(.4, 0, .2, 1)" });
-        from.animate([{ transform: "scale(1)" }, { transform: "scale(1.045)" }], { duration: FADE + 400, easing: "cubic-bezier(.3, 0, .4, 1)" });
+        activeAnims = [
+          bloom.animate([{ opacity: 0 }, { opacity: 0.45, offset: 0.4 }, { opacity: 0 }], { duration: FADE + 300, easing: "ease-in-out" }),
+          to.animate([{ opacity: 0, transform: "scale(1.04)" }, { opacity: 1, transform: "scale(1)" }], { duration: FADE, easing: "cubic-bezier(.22, 1, .36, 1)" }),
+          from.animate([{ transform: "scale(1)" }, { transform: "scale(1.025)" }], { duration: FADE + 200, easing: "cubic-bezier(.3, 0, .4, 1)" }),
+        ];
         await wait(FADE);
+        if (myId !== navId) return;
       }
       to.classList.remove("is-next");
       cur = next;
-      slides.forEach((s, j) => s.classList.toggle("is-on", j === cur));
-      mark(cur);
-      release(prev);
-      busy = false;
+      slides.forEach((s, j) => {
+        s.classList.toggle("is-on", j === cur);
+        if (j !== cur && s.__live) release(j);
+      });
       warm(cur + 1);
       schedule(HOLD);
     }
@@ -728,15 +741,15 @@
       if (!reduce && onScreen && !document.hidden) timer = setTimeout(() => go((cur + 1) % N), ms);
     }
     const pause = () => { clearTimeout(timer); left = Math.max(400, left - (performance.now() - t0)); rail.classList.add("is-paused"); };
-    const resume = () => { rail.classList.remove("is-paused"); if (!busy) schedule(left); };
+    const resume = () => { rail.classList.remove("is-paused"); schedule(left); };
     new IntersectionObserver((es) => { onScreen = es[0].isIntersecting; onScreen ? resume() : pause(); }, { threshold: 0.2 }).observe(host);
     document.addEventListener("visibilitychange", () => (document.hidden ? pause() : resume()));
     rail.addEventListener("pointerenter", pause);
     rail.addEventListener("pointerleave", resume);
     rail.addEventListener("click", (e) => { const b = e.target.closest(".reel__dot"); if (b) go(+b.dataset.i); });
 
-    // 开场结束、首页稳定下来再开始计时：第一张至少完整地停留一个 HOLD
-    const begin = () => { warm(1); schedule(HOLD); };
+    // 开场结束、首页稳定下来再开始计时，并逐个在空闲时预热其余镜头
+    const begin = () => { for (let k = 1; k < N; k++) setTimeout(() => warm(k), (k - 1) * 500); schedule(HOLD); };
     const afterIntro = () => (document.querySelector(".intro") ? setTimeout(afterIntro, 400) : setTimeout(begin, 600));
     afterIntro();
   }
