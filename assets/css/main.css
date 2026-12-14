@@ -569,9 +569,12 @@ html:not(.no-intro) .home .mast-line { opacity: 1; transition: transform 2.2s va
 
 .palette { display: grid; gap: clamp(28px, 4vw, 48px); }
 @media (min-width: 900px) { .palette { grid-template-columns: 1fr 1.6fr; align-items: stretch; } }
-.palette__links { display: flex; flex-direction: column; justify-content: flex-end; }
-.palette__kicker { display: block; margin-bottom: 1em; font-size: 11px; letter-spacing: .38em; text-transform: uppercase; color: var(--ink-faint); }
-.elsewhere { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+.palette__links { display: flex; }
+.elsewhere {
+  list-style: none; margin: 0; padding: 0; width: 100%; height: 100%;
+  display: grid; grid-template-rows: repeat(3, minmax(64px, 1fr));
+  border-top: 1px solid var(--rule);
+}
 .elsewhere li { position: relative; border-bottom: 1px solid var(--rule); }
 .elsewhere li::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px;
@@ -579,8 +582,8 @@ html:not(.no-intro) .home .mast-line { opacity: 1; transition: transform 2.2s va
   transition: transform .8s var(--ease-film); pointer-events: none;
 }
 .elsewhere a {
-  display: grid; grid-template-columns: 18px auto 1fr auto; align-items: baseline; gap: 14px;
-  padding: 20px 2px; color: var(--ink-soft); transition: color .35s var(--ease-out);
+  display: grid; grid-template-columns: 18px auto 1fr auto; align-items: center; gap: 14px;
+  height: 100%; padding: 0 2px; color: var(--ink-soft); transition: color .35s var(--ease-out);
 }
 .elsewhere svg { width: 16px; height: 16px; align-self: center; stroke: currentColor; fill: none; stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; opacity: .72; transition: opacity .35s, color .35s; }
 .elsewhere__name { font-size: 16px; font-weight: 400; letter-spacing: .12em; color: var(--ink); transition: transform .6s var(--ease-out), color .35s; }
