@@ -742,6 +742,13 @@ html.vt-close::view-transition-new(kata-hero) { animation-delay: calc(var(--vt-d
   .pull { padding: 0 var(--gutter); }
   .peek { display: none; }
 }
+/* 手机/触屏端：文章头图与章节开场取消 sticky 跑道与逐帧 mask-image 重绘，走纯原生合成滚动防卡顿跳变 */
+@media (max-width: 720px), (hover: none) and (pointer: coarse) {
+  .opener, .post-hero { height: 100vh; height: 100svh; }
+  .opener__stage { position: relative; -webkit-mask-image: none; mask-image: none; }
+  .opener__stage .depth, .post-hero .opener__stage .depth { transform: none; will-change: auto; }
+  .opener__title, .opener__time { opacity: 1; transform: none; }
+}
 @media (max-width: 480px) {
   .bar__btn span { display: none; }
   .bar__btn { padding: 8px; }

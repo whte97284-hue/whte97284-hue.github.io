@@ -187,14 +187,24 @@
     });
   }
 
-  /* ---------- 章节开场：镜头缓推 + 标题出入 ---------- */
+  /* ---------- 章节开场：镜头缓推 + 标题出入（手机/触屏端交给原生滚动，不做逐帧 mask/dolly） ---------- */
   function setupOpeners() {
     const ops = $$(".opener, .post-hero");
     if (!ops.length) return;
-    const data = ops.map((el) => ({ el, stage: $(".opener__stage", el), top: 0, h: 1, hero: el.classList.contains("post-hero") }));
-    const layout = () => data.forEach((d) => { d.top = d.el.getBoundingClientRect().top + scrollY; d.h = d.el.offsetHeight; });
+    const isTouchMobile = () => innerWidth <= 720 || matchMedia("(hover: none) and (pointer: coarse)").matches;
+    const data = ops.map((el) => ({ el, stage: $(".opener__stage", el), head: $(".post-hero__head", el), top: 0, h: 1, hero: el.classList.contains("post-hero") }));
+    const resetMobile = () => data.forEach((d) => {
+      const s = d.stage.style;
+      s.removeProperty("--dolly"); s.removeProperty("--shade"); s.removeProperty("--mask-from"); s.removeProperty("--t-in");
+      if (d.head) { d.head.style.opacity = ""; d.head.style.transform = ""; }
+    });
+    const layout = () => {
+      if (isTouchMobile()) { resetMobile(); return; }
+      data.forEach((d) => { d.top = d.el.getBoundingClientRect().top + scrollY; d.h = d.el.offsetHeight; });
+    };
     onResizeFns.push(layout);
     onScrollFns.push((y) => {
+      if (isTouchMobile()) return;
       for (const d of data) {
         const p = clamp((y - d.top) / Math.max(1, d.h - vh));
         if (y + vh < d.top - 50 || y > d.top + d.h + vh) continue;
@@ -207,10 +217,9 @@
           s.setProperty("--dolly", (1.04 + 0.05 * p).toFixed(4));
           s.setProperty("--shade", (0.9 + Math.min(1, r) * 0.1).toFixed(3));
           s.setProperty("--mask-from", (100 - smooth(clamp(r / 1.1)) * 46).toFixed(2) + "%");
-          const head = $(".post-hero__head", d.el);
-          if (head) {
-            head.style.opacity = (1 - smooth(clamp((r - 0.12) / 0.62))).toFixed(3);
-            head.style.transform = `translate3d(0, ${(-r * vh * 0.22).toFixed(1)}px, 0)`;
+          if (d.head) {
+            d.head.style.opacity = (1 - smooth(clamp((r - 0.12) / 0.62))).toFixed(3);
+            d.head.style.transform = `translate3d(0, ${(-r * vh * 0.22).toFixed(1)}px, 0)`;
           }
         } else {
           s.setProperty("--dolly", (1.14 - 0.12 * ease(p)).toFixed(4));
@@ -721,18 +730,20 @@
         bloom.style.setProperty("--bc", S.bloom);
         activeAnims = [
           bloom.animate([{ opacity: 0 }, { opacity: 0.45, offset: 0.4 }, { opacity: 0 }], { duration: FADE + 300, easing: "ease-in-out" }),
-          to.animate([{ opacity: 0, transform: "scale(1.04)" }, { opacity: 1, transform: "scale(1)" }], { duration: FADE, easing: "cubic-bezier(.22, 1, .36, 1)" }),
+          to.animate([{ opacity: 0, transform: "scale(1.04)" }, { opacity: 1, transform: "scale(1)" }], { duration: FADE, easing: "cubic-bezier(.22, 1, .36, 1)", fill: "forwards" }),
           from.animate([{ transform: "scale(1)" }, { transform: "scale(1.025)" }], { duration: FADE + 200, easing: "cubic-bezier(.3, 0, .4, 1)" }),
         ];
         await wait(FADE);
         if (myId !== navId) return;
       }
-      to.classList.remove("is-next");
       cur = next;
       slides.forEach((s, j) => {
         s.classList.toggle("is-on", j === cur);
         if (j !== cur && s.__live) release(j);
       });
+      to.classList.remove("is-next");
+      activeAnims.forEach((a) => { try { a.cancel(); } catch (e) {} });
+      activeAnims = [];
       warm(cur + 1);
       schedule(HOLD);
     }
@@ -773,39 +784,52 @@
       host.classList.add("has-reel");
 
       const slides = $$(".reel__slide", reel), marks = $$("i", nav);
-      const HOLD = 7500, FADE = 1800;
-      let cur = Math.max(0, REEL.findIndex((s) => s.ph === nowPh)), timer = 0, busy = false, onScreen = true, t0 = 0, left = HOLD;
+      const HOLD = 7500, FADE = 900;
+      let cur = Math.max(0, REEL.findIndex((s) => s.ph === nowPh)), timer = 0, navId = 0, onScreen = true, t0 = 0, left = HOLD, activeAnims = [];
       if (host.classList.contains("arch-hero")) cur = (cur + 2) % REEL.length; // 文库与首页错开，不显示同一张
       const show = (i) => slides.forEach((s, j) => s.classList.toggle("is-on", j === i));
       const mark = (i) => marks.forEach((m, j) => { m.classList.toggle("is-on", j === i); m.classList.toggle("is-past", j < i); m.style.setProperty("--hold", HOLD + "ms"); });
       show(cur); mark(cur);
-      const ready = (slide) => new Promise((res) => {               // 等下一张的图解码完、视差上线（最多 1.6s）
-        const img = $("img", slide), d = $(".depth", slide), t = performance.now();
-        (img.decode ? img.decode() : Promise.resolve()).catch(() => {}).then(function poll() {
-          if (d.classList.contains("is-live") || performance.now() - t > 1600 || reduce) res(); else requestAnimationFrame(poll);
-        });
+      const ready = (slide) => new Promise((res) => {               // 只等静态图解码（上限 350ms），不死等 WebGL
+        const img = $("img", slide);
+        if (!img || reduce) return res();
+        const done = () => { clearTimeout(cap); res(); };
+        const cap = setTimeout(done, 350);
+        if (img.complete && img.naturalWidth) (img.decode ? img.decode() : Promise.resolve()).catch(() => {}).then(done);
+        else { img.addEventListener("load", done, { once: true }); img.addEventListener("error", done, { once: true }); }
       });
       async function go(next) {
-        if (busy || next === cur) return;
-        busy = true; clearTimeout(timer);
+        if (next === cur) return;
+        const myId = ++navId;
+        clearTimeout(timer);
+        activeAnims.forEach((a) => { try { a.cancel(); } catch (e) {} });
+        activeAnims = [];
+        slides.forEach((s, j) => { if (j !== cur) s.classList.remove("is-next"); });
         const from = slides[cur], to = slides[next];
-        to.classList.add("is-next");                                // 先在下层显示出来，让视差在后台上线
+        mark(next);
+        to.classList.add("is-next");
         await ready(to);
+        if (myId !== navId) return;
         if (!reduce) {
-          to.animate([{ opacity: 0, transform: "scale(1.06)" }, { opacity: 1, transform: "scale(1)" }], { duration: FADE, easing: "cubic-bezier(.4,0,.2,1)" });
-          from.animate([{ transform: "scale(1)" }, { transform: "scale(1.04)" }], { duration: FADE, easing: "cubic-bezier(.4,0,.2,1)" });
+          activeAnims = [
+            to.animate([{ opacity: 0, transform: "scale(1.04)" }, { opacity: 1, transform: "scale(1)" }], { duration: FADE, easing: "cubic-bezier(.22, 1, .36, 1)", fill: "forwards" }),
+            from.animate([{ transform: "scale(1)" }, { transform: "scale(1.025)" }], { duration: FADE, easing: "cubic-bezier(.3, 0, .4, 1)" }),
+          ];
           await new Promise((r) => setTimeout(r, FADE));
+          if (myId !== navId) return;
         }
+        cur = next; show(cur);
         to.classList.remove("is-next");
-        cur = next; show(cur); mark(cur);
-        busy = false; schedule(HOLD);
+        activeAnims.forEach((a) => { try { a.cancel(); } catch (e) {} });
+        activeAnims = [];
+        schedule(HOLD);
       }
       function schedule(ms) {
         clearTimeout(timer); left = ms; t0 = performance.now();
         if (onScreen && !document.hidden) timer = setTimeout(() => go((cur + 1) % REEL.length), ms);
       }
       function pause() { clearTimeout(timer); left = Math.max(400, left - (performance.now() - t0)); nav.classList.add("is-paused"); }
-      function resume() { nav.classList.remove("is-paused"); if (!busy) schedule(left); }
+      function resume() { nav.classList.remove("is-paused"); schedule(left); }
       new IntersectionObserver((es) => { onScreen = es[0].isIntersecting; onScreen ? resume() : pause(); }, { threshold: 0.2 }).observe(host);
       document.addEventListener("visibilitychange", () => (document.hidden ? pause() : resume()));
       // 左右滑动换张

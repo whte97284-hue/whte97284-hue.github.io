@@ -135,8 +135,9 @@
       this.ready = false;  // 第一帧已画好
       this.extra = { x: 0, y: 0 };   // 外部（滚动叙事）可以推一下镜头
       const stage = el.closest(".opener__stage");
-      this.sticky = !!stage;
-      this.host = stage ? stage.parentElement : el;
+      const touchMobile = innerWidth <= 720 || matchMedia("(hover: none) and (pointer: coarse)").matches;
+      this.sticky = !!(stage && !touchMobile);
+      this.host = this.sticky ? stage.parentElement : el;
       this.host.__depthOf = this;
       this.box = null; this.hid = null; this.css = null;
       scenes.add(this);
