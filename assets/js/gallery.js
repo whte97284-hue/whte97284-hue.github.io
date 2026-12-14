@@ -12,6 +12,10 @@
 (function () {
   "use strict";
   const A = window.KataAPI;
+  const _scriptSrc = document.currentScript && document.currentScript.src;
+  const _waterV = (_scriptSrc && _scriptSrc.split("v=")[1]) || "1";
+  const WATER_LOCAL_URL = new URL("assets/js/gallery-water.js?v=" + _waterV, location.href).href;
+  const WATER_OSS_URL = _scriptSrc ? new URL("gallery-water.js?v=" + _waterV, _scriptSrc).href : WATER_LOCAL_URL;
   const $ = (s, r = document) => r.querySelector(s);
   const wall = $("[data-slot=wall]");
   if (!wall || !A) return;
@@ -308,17 +312,30 @@
 
     function inWorker() {
       const off = canvas.transferControlToOffscreen();
-      const w = new Worker("assets/js/gallery-water.js?v=" + ((document.currentScript && document.currentScript.src.split("v=")[1]) || "1"));
-      const post = (m, t) => w.postMessage(m, t || []);
-      let docMax = 1, alive = false, paused = false;
+      let w = null, docMax = 1, alive = false, paused = false;
+      const post = (m, t) => w && w.postMessage(m, t || []);
       const measure = () => { docMax = Math.max(1, document.documentElement.scrollHeight - innerHeight); post({ type: "measure", docMax }); };
-      w.onmessage = (e) => {
-        if (e.data.type === "ready") { alive = true; requestAnimationFrame(() => box.classList.add("is-live")); }
-      };
-      w.onerror = () => {};
-      // 背景图在后台解码成位图，连同画布一起交给工作线程
+      // 并行拉取上海 OSS 上的 gallery-water.js（Blob URL 秒启）与背景图解码
+      const workerP = (async () => {
+        if (new URL(WATER_OSS_URL).origin === location.origin) return [new Worker(WATER_OSS_URL), null];
+        try {
+          const res = await fetch(WATER_OSS_URL, { mode: "cors" });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const blobUrl = URL.createObjectURL(new Blob([await res.text()], { type: "application/javascript" }));
+          return [new Worker(blobUrl), blobUrl];
+        } catch (e) {
+          return [new Worker(WATER_LOCAL_URL), null];
+        }
+      })();
       const im = new Image(); im.crossOrigin = "anonymous"; im.src = photo.currentSrc || photo.src;
-      im.decode().then(() => createImageBitmap(im)).then((bitmap) => {
+      const bitmapP = im.decode().then(() => createImageBitmap(im));
+      Promise.all([workerP, bitmapP]).then(([[wk, blobUrl], bitmap]) => {
+        w = wk;
+        w.onmessage = (e) => {
+          if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
+          if (e.data.type === "ready") { alive = true; requestAnimationFrame(() => box.classList.add("is-live")); }
+        };
+        w.onerror = () => { if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; } };
         measure();
         post({ type: "init", canvas: off, bitmap, w: innerWidth, h: innerHeight, dpr: devicePixelRatio || 1, sy: scrollY, docMax }, [off, bitmap]);
         api.ripple = (x, y, amp) => post({ type: "ripple", x, y, amp });

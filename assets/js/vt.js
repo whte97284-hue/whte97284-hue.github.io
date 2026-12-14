@@ -143,14 +143,34 @@
     if (a) closePost(a.getAttribute("href"));
   });
 
-  /* ---------- 预取：悬停约 200ms 即在后台取回要去的那一页（文章，以及文库 / 画廊 / 追番 / 首页之间的导航） ----------
-     用 prefetch 而不是 prerender：实测预渲染的长文页在激活时会卡住（导航不提交），
-     而文章页首帧本就由缓存同步画好（FCP 约 50–90ms），预渲染收益很小，风险与开销（重复的 API / WebGL）不小。 */
+  /* ---------- 预取：核心导航页（首页/文库/画廊/追番，共 ~18KB）在空闲时立即预取，手机无悬停也能秒切；
+     其余文章链接在悬停/按下时预取（moderate）。用 prefetch 而非 prerender，不重复触发 API / WebGL。 ---------- */
   if (HTMLScriptElement.supports && HTMLScriptElement.supports("speculationrules")) {
     const s = document.createElement("script");
     s.type = "speculationrules";
     s.textContent = JSON.stringify({
-      prefetch: [{ where: { and: [{ href_matches: "/*" }, { selector_matches: "a[href*='.html']" }, { not: { selector_matches: "[data-close-post], [download], [target=_blank]" } }] }, eagerness: "moderate" }],
+      prefetch: [
+        {
+          where: {
+            and: [
+              { href_matches: "/*" },
+              { selector_matches: "a[href$='index.html'], a[href$='archive.html'], a[href$='gallery.html'], a[href$='bangumi.html']" },
+              { not: { selector_matches: "[data-close-post], [download], [target=_blank]" } },
+            ],
+          },
+          eagerness: "eager",
+        },
+        {
+          where: {
+            and: [
+              { href_matches: "/*" },
+              { selector_matches: "a[href*='.html']" },
+              { not: { selector_matches: "[data-close-post], [download], [target=_blank]" } },
+            ],
+          },
+          eagerness: "moderate",
+        },
+      ],
     });
     document.head.appendChild(s);
   }

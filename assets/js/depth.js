@@ -16,21 +16,46 @@
   };
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
-  const _coreSearch = (document.currentScript && new URL(document.currentScript.src).search) || "";
+  const _scriptSrc = document.currentScript && document.currentScript.src;
+  const _coreSearch = (_scriptSrc && new URL(_scriptSrc).search) || "";
   const _inSubdir = /\/posts\//.test(location.pathname);
-  const CORE_URL = new URL((_inSubdir ? "../" : "") + "assets/js/depth-gl.js" + _coreSearch, location.href).href;
+  const LOCAL_CORE_URL = new URL((_inSubdir ? "../" : "") + "assets/js/depth-gl.js" + _coreSearch, location.href).href;
+  const CORE_URL = _scriptSrc ? new URL("depth-gl.js" + _coreSearch, _scriptSrc).href : LOCAL_CORE_URL;
   const abs = (u) => new URL(u, location.href).href;
 
-  /* —— 渲染端：worker（首选）或主线程上的同一套核心（退路） —— */
+  /* —— 渲染端：worker（首选，跨域 OSS 走 Blob URL 秒启）或主线程上的同一套核心（退路） —— */
   const OFF = !!(HTMLCanvasElement.prototype.transferControlToOffscreen && window.Worker && window.OffscreenCanvas);
-  let worker = null, coreP = null, seq = 0;
+  let worker = null, workerP = null, coreP = null, seq = 0;
   const waiting = new Map();   // id -> resolve(ok, msg)
+  function bindWorker(w, blobUrl) {
+    worker = w;
+    w.onmessage = (e) => {
+      if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
+      const r = waiting.get(e.data.id);
+      if (r) { waiting.delete(e.data.id); r(e.data); }
+    };
+    w.onerror = () => {
+      if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
+      waiting.forEach((r) => r({ type: "fail", msg: "worker error" }));
+      waiting.clear();
+    };
+    return w;
+  }
   function getWorker() {
-    if (worker) return worker;
-    worker = new Worker(CORE_URL);
-    worker.onmessage = (e) => { const r = waiting.get(e.data.id); if (r) { waiting.delete(e.data.id); r(e.data); } };
-    worker.onerror = () => { waiting.forEach((r) => r({ type: "fail", msg: "worker error" })); waiting.clear(); };
-    return worker;
+    if (worker) return Promise.resolve(worker);
+    if (workerP) return workerP;
+    workerP = (async () => {
+      if (new URL(CORE_URL).origin === location.origin) return bindWorker(new Worker(CORE_URL), null);
+      try {
+        const res = await fetch(CORE_URL, { mode: "cors" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const blobUrl = URL.createObjectURL(new Blob([await res.text()], { type: "application/javascript" }));
+        return bindWorker(new Worker(blobUrl), blobUrl);
+      } catch (e) {
+        return bindWorker(new Worker(LOCAL_CORE_URL), null);
+      }
+    })();
+    return workerP;
   }
   function loadCore() {
     return coreP || (coreP = new Promise((res, rej) => {
@@ -205,13 +230,15 @@
         await sized;
         if (!this.live) return;
         if (OFF) {
-          // 画布控制权交给 worker；画布先挂进页面（透明），worker 画好第一帧后再淡入
+          // 先异步就绪 Worker（上海 OSS 走 Blob URL），再移交画布控制权
+          const w = await getWorker();
+          if (!this.live) return;
           const off = canvas.transferControlToOffscreen(), id = ++seq;
           this.wid = id;
           this.el.appendChild(canvas);
           const done = new Promise((res) => waiting.set(id, res));
           this.sizeKey = this.css.join("x") + "@" + (devicePixelRatio || 1);
-          getWorker().postMessage({ type: "add", id, canvas: off, urls, o: this.o, css: this.css, dpr: devicePixelRatio || 1, vis: this.visible,
+          w.postMessage({ type: "add", id, canvas: off, urls, o: this.o, css: this.css, dpr: devicePixelRatio || 1, vis: this.visible,
             st: { mx: this.mx, my: this.my, sy: this.sy, reveal: this.reveal } }, [off]);
           const m = await done;
           if (!this.live || this.wid !== id) return;
@@ -237,7 +264,7 @@
     resize(force) {
       if (!this.ready || !this.css || this.hidden()) return;
       const [w, h] = this.css, dpr = devicePixelRatio || 1;
-      if (this.wid) {
+      if (this.wid && worker) {
         const k = w + "x" + h + "@" + dpr;
         if (k !== this.sizeKey) { this.sizeKey = k; worker.postMessage({ type: "size", id: this.wid, css: [w, h], dpr }); }
       } else if (this.core && (this.core.fit(w, h, dpr, Q.scale) || force)) {
