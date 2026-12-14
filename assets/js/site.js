@@ -996,7 +996,7 @@
     if (barTools && !$("[data-open-hud]", barTools)) {
       const b = document.createElement("button");
       b.type = "button"; b.className = "bar__btn"; b.setAttribute("data-open-hud", "");
-      b.setAttribute("aria-label", "快捷终端（/ 或 ⌘K）"); b.title = "终端（/ 或 ⌘K）";
+      b.setAttribute("aria-label", "快捷终端（` 或 ⌘K）"); b.title = "终端（` / ⌘K 开关）";
       b.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 6.5 9 10l-4 3.5M10.5 13.5h4.5"/></svg><span>检索</span>';
       barTools.insertBefore(b, $("[data-open-drawer]", barTools) || null);
     }
@@ -1004,20 +1004,29 @@
     if (homeNav && !$("[data-open-hud]", homeNav)) {
       const b = document.createElement("button");
       b.type = "button"; b.setAttribute("data-open-hud", "");
-      b.setAttribute("aria-label", "快捷终端（/ 或 ⌘K）"); b.title = "终端（/ 或 ⌘K）";
+      b.setAttribute("aria-label", "快捷终端（` 或 ⌘K）"); b.title = "终端（` / ⌘K 开关）";
       b.style.cssText = "display:inline-flex;align-items:center;opacity:.88;transition:opacity .3s";
       b.innerHTML = '<svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" style="stroke:currentColor;fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round"><path d="M4.5 6.5 8.5 10l-4 3.5M10.5 13.5h5"/></svg>';
       homeNav.appendChild(b);
     }
 
+    const toggleHud = () => (window.KataHUD ? window.KataHUD.toggle() : openHud());
     document.addEventListener("click", (e) => {
-      if (e.target.closest && e.target.closest("[data-open-hud]")) { e.preventDefault(); openHud(""); }
+      if (e.target.closest && e.target.closest("[data-open-hud]")) { e.preventDefault(); toggleHud(); }
     });
     addEventListener("keydown", (e) => {
-      const tag = (document.activeElement && document.activeElement.tagName) || "";
-      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (document.activeElement && document.activeElement.isContentEditable);
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); window.KataHUD ? window.KataHUD.toggle() : openHud(""); return; }
-      if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); openHud(""); }
+      const activeEl = document.activeElement;
+      const inHud = !!(activeEl && activeEl.classList && activeEl.classList.contains("khud__in"));
+      const tag = (activeEl && activeEl.tagName) || "";
+      const typingOther = !inHud && (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (activeEl && activeEl.isContentEditable));
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); toggleHud(); return; }
+      // 反引号键（` / ~，Esc 下方）：单键随时连续开关终端，开关过程保留输入内容
+      if ((e.code === "Backquote" || e.key === "`") && !typingOther && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        toggleHud();
+        return;
+      }
+      if (e.key === "/" && !typingOther && !inHud && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); openHud(); }
     });
   }
 

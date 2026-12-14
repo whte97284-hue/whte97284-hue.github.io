@@ -48,7 +48,7 @@
     return m ? `${m[2]}.${m[3]}` : "—";
   };
   const normPost = (p, catMap) => {
-    if (p.local) return { ...p, href: pre + p.href.replace(/^\.\.\//, ""), catNames: p.catNames || ["特辑"] };
+    if (p.local) return { ...p, excerpt: [p.sub, p.excerpt].filter(Boolean).join(" "), href: pre + p.href.replace(/^\.\.\//, ""), catNames: p.catNames || ["特辑"] };
     const title = typeof p.title === "string" ? p.title : stripHtml(p.title && p.title.rendered);
     const excerpt = typeof p.excerpt === "string" ? p.excerpt : stripHtml(p.excerpt && p.excerpt.rendered);
     const ids = p.catIds || p.categories || [];
@@ -179,7 +179,7 @@
         <ul class="khud__list" role="listbox"></ul>
         <div class="khud__foot">
           <span class="khud__stat"></span>
-          <span class="khud__hints"><code>s 词</code><code>s 分类 词</code><code>ls</code><code>go</code><code>rand</code><code>?</code></span>
+          <span class="khud__hints"><code>&#96; 开关</code><code>s 词</code><code>s 分类 词</code><code>ls</code><code>go</code><code>rand</code><code>?</code></span>
         </div>
       </div>`;
     document.body.appendChild(root);
@@ -187,11 +187,25 @@
     listEl = root.querySelector(".khud__list");
     statusEl = root.querySelector(".khud__stat");
 
+    try {
+      const saved = sessionStorage.getItem("kata:hud:q");
+      if (saved) input.value = saved;
+    } catch (e) {}
     root.addEventListener("mousedown", (e) => { if (e.target === root) close(); });
     root.querySelector(".khud__esc").addEventListener("click", close);
-    input.addEventListener("input", () => evaluate(input.value));
+    input.addEventListener("input", () => {
+      try { sessionStorage.setItem("kata:hud:q", input.value); } catch (e) {}
+      evaluate(input.value);
+    });
     input.addEventListener("keydown", (e) => {
       if (e.key === "Escape") { e.preventDefault(); close(); return; }
+      if (e.ctrlKey && e.key.toLowerCase() === "l") {
+        e.preventDefault();
+        input.value = "";
+        try { sessionStorage.removeItem("kata:hud:q"); } catch (err) {}
+        evaluate("");
+        return;
+      }
       if (e.key === "ArrowDown") { e.preventDefault(); if (rows.length) select((active + 1) % rows.length); return; }
       if (e.key === "ArrowUp") { e.preventDefault(); if (rows.length) select((active - 1 + rows.length) % rows.length); return; }
       if (e.key === "Enter") { e.preventDefault(); if (rows[active]) runRow(rows[active]); }
@@ -252,6 +266,7 @@
     if (r.action) { r.action(); return; }
     if (r.fill != null) {
       input.value = r.fill;
+      try { sessionStorage.setItem("kata:hud:q", input.value); } catch (e) {}
       input.focus();
       evaluate(input.value);
       if (r.run && rows[0]) runRow(rows[0]);
@@ -419,6 +434,8 @@
     if (!root || !isOpen) return;
     isOpen = false;
     clearTimeout(remoteTimer);
+    try { sessionStorage.setItem("kata:hud:q", input.value); } catch (e) {}
+    input.blur();
     root.classList.remove("is-open");
   }
 
