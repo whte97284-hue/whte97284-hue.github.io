@@ -656,17 +656,22 @@
 .mist__layer {
   position: absolute; left: 0; bottom: 0; width: calc(100% + var(--tile)); height: 100%;
   background-color: var(--bg); transition: background-color var(--phase-dur) var(--ease-out);
-  -webkit-mask: url("../img/mist-base.webp") 0 100% / var(--tile) 100% repeat-x; mask: url("../img/mist-base.webp") 0 100% / var(--tile) 100% repeat-x;
+  -webkit-mask: url("https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/mist-base.webp?v=cors1") 0 100% / var(--tile) 100% repeat-x; mask: url("https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/mist-base.webp?v=cors1") 0 100% / var(--tile) 100% repeat-x;
   will-change: transform; /* 横向漂移由 site.js 用 Web Animations（像素值）驱动，全程在合成线程 */
 }
 .mist__wisps { position: absolute; inset: 0; transform: translate3d(0, calc(var(--mp, 0) * -6svh), 0); }
 /* 薄云带一点天光（首页黄昏的桃色 / 文库清晨的天蓝；入夜后与夜色相混，成了月下的蓝雾） */
-.mist__layer--wisp { -webkit-mask-image: url("../img/mist-wisp.webp"); mask-image: url("../img/mist-wisp.webp"); height: 78%; bottom: 34%; opacity: .5; background-color: color-mix(in srgb, var(--bg) 72%, var(--mist-glow, #fff)); }
+.mist__layer--wisp { -webkit-mask-image: url("https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/mist-wisp.webp?v=cors1"); mask-image: url("https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/mist-wisp.webp?v=cors1"); height: 78%; bottom: 34%; opacity: .5; background-color: color-mix(in srgb, var(--bg) 72%, var(--mist-glow, #fff)); }
 .home-hero { --mist-glow: #efc39c; }
 .arch-hero { --mist-glow: #c3ddf3; }
 .mist__layer--near { height: 64%; bottom: 22%; opacity: .7; -webkit-mask-position: calc(var(--tile) * .37) 100%; mask-position: calc(var(--tile) * .37) 100%; }
 /* 下一段从云里浮出来：往上叠进云海的底部 */
 .home-hero + .section, .arch-hero + .arch { position: relative; z-index: 1; margin-top: calc(var(--mist-h) * -.95); }
+/* 手机 / 触屏端：关闭主线程 --mp 滚动位移（防止与触屏异步滚动冲突导致卡顿跳变），并隐藏多余的第三层云雾减轻 GPU 合成压力 */
+@media (max-width: 720px), (hover: none) and (pointer: coarse) {
+  .mist, .mist__wisps { transform: none !important; will-change: auto; }
+  .mist__layer--near { display: none; }
+}
 @media (prefers-reduced-motion: reduce) { .mist, .mist__wisps { transform: none; } }
 @media print { .mist { display: none; } }
 

@@ -883,18 +883,22 @@
     layout();
   }
 
-  /* ---------- 云海：随滚动缓缓升起；离开视口就停止漂移 ---------- */
+  /* ---------- 云海：桌面端随滚动缓缓升起；手机/触屏端跳过主线程滚动位移防卡顿跳变；离开视口停止漂移 ---------- */
   function setupMist() {
     const mists = $$(".mist");
     if (!mists.length) return;
+    const isTouchMobile = () => innerWidth <= 720 || matchMedia("(hover: none) and (pointer: coarse)").matches;
     const data = mists.map((m) => ({ m, host: m.parentElement, top: 0, h: 1, last: -1 }));
     onResizeFns.push(() => data.forEach((d) => { d.top = d.host.getBoundingClientRect().top + scrollY; d.h = d.host.offsetHeight; }));
-    if (!reduce) onScrollFns.push((y) => data.forEach((d) => {
-      const p = clamp((y - d.top) / d.h);
-      if (Math.abs(p - d.last) < 0.002) return;
-      d.last = p;
-      d.m.style.setProperty("--mp", p.toFixed(4));
-    }));
+    if (!reduce) onScrollFns.push((y) => {
+      if (isTouchMobile()) return;
+      data.forEach((d) => {
+        const p = clamp((y - d.top) / d.h);
+        if (Math.abs(p - d.last) < 0.002) return;
+        d.last = p;
+        d.m.style.setProperty("--mp", p.toFixed(4));
+      });
+    });
     // 横向漂移：Web Animations + 像素位移（关键帧里不能有 CSS 变量，否则只能在主线程逐帧计算）。
     // 一个纹理周期 = 云层高度 × 3.2（遮罩图 2048×640 的比例），平移正好一个周期再循环，无缝。
     const SPEED = { base: 180e3, wisp: 110e3, near: 70e3 };
@@ -903,10 +907,17 @@
       if (reduce) return;
       data.forEach((d) => {
         const tile = d.m.offsetHeight * 3.2;
+        if (!tile) return;
         $$(".mist__layer", d.m).forEach((layer) => {
+          if (getComputedStyle(layer).display === "none") {
+            const old = anims.get(layer);
+            if (old) { old.cancel(); anims.delete(layer); }
+            return;
+          }
           const kind = layer.classList.contains("mist__layer--near") ? "near" : layer.classList.contains("mist__layer--wisp") ? "wisp" : "base";
           const old = anims.get(layer);
-          if (old && Math.abs(old.__tile - tile) < 1) return;
+          // 忽略手机地址栏伸缩引起的微小高度抖动（< 24px），避免频繁重建动画导致云层跳变
+          if (old && Math.abs(old.__tile - tile) < 24) return;
           const progress = old ? (old.currentTime % SPEED[kind]) / SPEED[kind] : Math.random();
           old && old.cancel();
           const a = layer.animate([{ transform: "translate3d(0,0,0)" }, { transform: `translate3d(${-tile.toFixed(1)}px,0,0)` }], { duration: SPEED[kind], iterations: Infinity });
