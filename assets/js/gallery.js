@@ -317,7 +317,7 @@
       };
       w.onerror = () => {};
       // 背景图在后台解码成位图，连同画布一起交给工作线程
-      const im = new Image(); im.src = photo.currentSrc || photo.src;
+      const im = new Image(); im.crossOrigin = "anonymous"; im.src = photo.currentSrc || photo.src;
       im.decode().then(() => createImageBitmap(im)).then((bitmap) => {
         measure();
         post({ type: "init", canvas: off, bitmap, w: innerWidth, h: innerHeight, dpr: devicePixelRatio || 1, sy: scrollY, docMax }, [off, bitmap]);
@@ -388,7 +388,7 @@ void main(){
       gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
       // 并行编译：逐帧问一下好了没有，不在主线程上干等；同时在后台解码背景图
       const par = gl.getExtension("KHR_parallel_shader_compile");
-      const bmpP = (async () => { const im = new Image(); im.src = photo.currentSrc || photo.src; await im.decode(); return window.createImageBitmap ? createImageBitmap(im) : im; })();
+      const bmpP = (async () => { const im = new Image(); im.crossOrigin = "anonymous"; im.src = photo.currentSrc || photo.src; await im.decode(); return window.createImageBitmap ? createImageBitmap(im) : im; })();
       if (par) while (!gl.getProgramParameter(prog, par.COMPLETION_STATUS_KHR)) await new Promise((r) => requestAnimationFrame(r));
       if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
       gl.useProgram(prog);

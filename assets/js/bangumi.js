@@ -100,13 +100,17 @@
     more.hidden = true;
     shelf.after(more);
 
-    // 封面按显示尺寸取：手机与 1 倍屏 200 宽就够，2 倍屏才要 400
+    // 封面按显示尺寸取：手机与 1 倍屏 200 宽就够，2 倍屏才要 400；直连 lain.bgm.tv 失败时自动回退 Worker /bgm/image 代理
+    const bgmProxy = (u) => {
+      const api = (window.KATA_CONFIG && window.KATA_CONFIG.api) || "";
+      return api ? `${api}/bgm/image?url=${encodeURIComponent(u)}` : "";
+    };
     const covers = (it) => {
       const im = it.images || {};
       const src = (im.large || im.common || im.medium || "").replace(/^http:/, "https:");
       if (!src) return null;
       const r = (w) => src.replace("lain.bgm.tv/pic/", `lain.bgm.tv/r/${w}/pic/`);
-      return { src: r(400), srcset: `${r(200)} 200w, ${r(400)} 400w` };
+      return { src: r(400), srcset: `${r(200)} 200w, ${r(400)} 400w`, fallback: bgmProxy(r(400)) };
     };
     const cardHTML = (it, i) => {
       const title = it.name_cn || it.name;
@@ -115,7 +119,8 @@
       const watching = (it.collection && it.collection.doing) || 0;
       const isMine = mine.has(norm(title)) || mine.has(norm(it.name));
       const c = covers(it);
-      const img = c ? `<img src="${esc(c.src)}" srcset="${esc(c.srcset)}" sizes="(max-width: 720px) 32vw, 180px" alt="${esc(title)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="this.classList.add('is-loaded')" onerror="this.remove()">` : "";
+      const fbAttr = c && c.fallback ? ` data-fb="${esc(c.fallback)}"` : "";
+      const img = c ? `<img src="${esc(c.src)}" srcset="${esc(c.srcset)}" sizes="(max-width: 720px) 32vw, 180px"${fbAttr} alt="${esc(title)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="this.classList.add('is-loaded')" onerror="if(!this.dataset.retried&&this.dataset.fb){this.dataset.retried='1';this.removeAttribute('srcset');this.src=this.dataset.fb;}else{this.remove();}">` : "";
       return `<a class="bg-card${isMine ? " is-mine" : ""}" href="https://bgm.tv/subject/${it.id}" target="_blank" rel="noopener" style="--i:${i}">
         <span class="bg-card__cover" data-cover><span class="bg-card__ph" aria-hidden="true">${esc(title.slice(0, 1))}</span>${img}${i < 3 ? `<span class="bg-card__rank latin" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span>` : ""}${isMine ? '<span class="bg-card__mine">在追</span>' : ""}</span>
         <span class="bg-card__t">${esc(title)}</span>
