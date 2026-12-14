@@ -742,12 +742,30 @@ html.vt-close::view-transition-new(kata-hero) { animation-delay: calc(var(--vt-d
   .pull { padding: 0 var(--gutter); }
   .peek { display: none; }
 }
-/* 手机/触屏端：文章头图与章节开场取消 sticky 跑道与逐帧 mask-image 重绘，走纯原生合成滚动防卡顿跳变 */
+/* 手机/触屏端：文章头图与章节开场取消 sticky 跑道与逐帧 mask-image 重绘，走纯原生合成滚动防卡顿跳变；
+   底部用纯静态 CSS 渐变柔和溶入纸色 --bg（零主线程重绘、自动适配昼夜纸色） */
 @media (max-width: 720px), (hover: none) and (pointer: coarse) {
   .opener, .post-hero { height: 100vh; height: 100svh; }
   .opener__stage { position: relative; -webkit-mask-image: none; mask-image: none; }
   .opener__stage .depth, .post-hero .opener__stage .depth { transform: none; will-change: auto; }
   .opener__title, .opener__time { opacity: 1; transform: none; }
+  .post-hero > .opener__stage::after {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background:
+      linear-gradient(to top, var(--bg) 0%, color-mix(in srgb, var(--bg) 82%, transparent) 6%, color-mix(in srgb, var(--bg) 36%, transparent) 14%, transparent 25%),
+      linear-gradient(to top, rgb(6 12 30 / .44) 15%, transparent 54%);
+  }
+  .opener > .opener__stage::after {
+    background:
+      linear-gradient(to top, var(--bg) 0%, color-mix(in srgb, var(--bg) 82%, transparent) 6%, color-mix(in srgb, var(--bg) 36%, transparent) 14%, transparent 25%),
+      linear-gradient(to top, rgb(6 12 30 / .52) 15%, transparent 54%),
+      linear-gradient(to right, rgb(6 12 30 / .32), transparent 55%);
+    opacity: 1;
+  }
+  .post-hero__head { padding-bottom: clamp(92px, 16vh, 140px); }
+  .opener__title { bottom: clamp(88px, 16vh, 140px); }
+  .post-hero__cue { bottom: 26px; opacity: .45; }
+  .post-intro { padding-top: clamp(32px, 6vh, 64px); }
 }
 @media (max-width: 480px) {
   .bar__btn span { display: none; }
