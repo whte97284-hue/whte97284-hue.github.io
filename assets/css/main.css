@@ -568,9 +568,31 @@ html:not(.no-intro) .home .mast-line { opacity: 1; transition: transform 2.2s va
 .peek img.is-on { opacity: 1; }
 
 .palette { display: grid; gap: clamp(28px, 4vw, 48px); }
-@media (min-width: 900px) { .palette { grid-template-columns: 1fr 1.6fr; align-items: start; } }
-.palette__text { color: var(--ink-soft); line-height: 2.05; }
-.palette__text p { margin: 0 0 1.1em; text-align: justify; }
+@media (min-width: 900px) { .palette { grid-template-columns: 1fr 1.6fr; align-items: stretch; } }
+.palette__links { display: flex; flex-direction: column; justify-content: flex-end; }
+.palette__kicker { display: block; margin-bottom: 1em; font-size: 11px; letter-spacing: .38em; text-transform: uppercase; color: var(--ink-faint); }
+.elsewhere { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+.elsewhere li { position: relative; border-bottom: 1px solid var(--rule); }
+.elsewhere li::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px;
+  background: var(--thread); transform: scaleX(0); transform-origin: left;
+  transition: transform .8s var(--ease-film); pointer-events: none;
+}
+.elsewhere a {
+  display: grid; grid-template-columns: 18px auto 1fr auto; align-items: baseline; gap: 14px;
+  padding: 20px 2px; color: var(--ink-soft); transition: color .35s var(--ease-out);
+}
+.elsewhere svg { width: 16px; height: 16px; align-self: center; stroke: currentColor; fill: none; stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; opacity: .72; transition: opacity .35s, color .35s; }
+.elsewhere__name { font-size: 16px; font-weight: 400; letter-spacing: .12em; color: var(--ink); transition: transform .6s var(--ease-out), color .35s; }
+.elsewhere__note { font-size: 12.5px; letter-spacing: .12em; color: var(--ink-faint); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.elsewhere__arrow { font-style: normal; font-size: 13px; color: var(--ink-faint); transition: transform .5s var(--ease-out), color .35s; }
+@media (hover: hover) {
+  .elsewhere li:hover::after { transform: scaleX(1); }
+  .elsewhere a:hover { color: var(--ink); }
+  .elsewhere a:hover svg { opacity: 1; color: var(--thread); }
+  .elsewhere a:hover .elsewhere__name { transform: translateX(4px); color: var(--accent); }
+  .elsewhere a:hover .elsewhere__arrow { transform: translate(3px, -3px); color: var(--thread); }
+}
 .swatches { display: grid; gap: 14px; }
 .swatch-row { display: grid; grid-template-columns: 5.2em 1fr; align-items: stretch; gap: 14px; }
 .swatch-row__name { font-size: 14px; letter-spacing: .3em; display: flex; flex-direction: column; justify-content: center; }
