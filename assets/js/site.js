@@ -7,6 +7,7 @@
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const _siteSrc = document.currentScript && document.currentScript.src;
   const html = document.documentElement;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -974,6 +975,52 @@
     mists.forEach((m) => io.observe(m));
   }
 
+  /* ---------- 快捷终端 HUD（按需懒加载：首次按下 /、⌘K 或点按钮才从 OSS 拉取 hud.js，首屏 0 字节开销） ---------- */
+  function setupHud() {
+    let loadP = null;
+    const hudUrl = () => {
+      const q = (_siteSrc && new URL(_siteSrc).search) || "";
+      return _siteSrc ? new URL("hud.js" + q, _siteSrc).href : ((/\/posts\//.test(location.pathname) ? "../" : "") + "assets/js/hud.js" + q);
+    };
+    const openHud = (prefill) => {
+      if (window.KataHUD) { window.KataHUD.open(prefill); return; }
+      loadP = loadP || new Promise((res, rej) => {
+        const s = document.createElement("script");
+        s.src = hudUrl(); s.onload = res; s.onerror = rej;
+        document.head.appendChild(s);
+      });
+      loadP.then(() => window.KataHUD && window.KataHUD.open(prefill)).catch(() => { loadP = null; });
+    };
+
+    const barTools = $(".bar__tools");
+    if (barTools && !$("[data-open-hud]", barTools)) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "bar__btn"; b.setAttribute("data-open-hud", "");
+      b.setAttribute("aria-label", "快捷终端（/ 或 ⌘K）"); b.title = "终端（/ 或 ⌘K）";
+      b.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 6.5 9 10l-4 3.5M10.5 13.5h4.5"/></svg><span>检索</span>';
+      barTools.insertBefore(b, $("[data-open-drawer]", barTools) || null);
+    }
+    const homeNav = $(".home-hero__top nav");
+    if (homeNav && !$("[data-open-hud]", homeNav)) {
+      const b = document.createElement("button");
+      b.type = "button"; b.setAttribute("data-open-hud", "");
+      b.setAttribute("aria-label", "快捷终端（/ 或 ⌘K）"); b.title = "终端（/ 或 ⌘K）";
+      b.style.cssText = "display:inline-flex;align-items:center;opacity:.88;transition:opacity .3s";
+      b.innerHTML = '<svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" style="stroke:currentColor;fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round"><path d="M4.5 6.5 8.5 10l-4 3.5M10.5 13.5h5"/></svg>';
+      homeNav.appendChild(b);
+    }
+
+    document.addEventListener("click", (e) => {
+      if (e.target.closest && e.target.closest("[data-open-hud]")) { e.preventDefault(); openHud(""); }
+    });
+    addEventListener("keydown", (e) => {
+      const tag = (document.activeElement && document.activeElement.tagName) || "";
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (document.activeElement && document.activeElement.isContentEditable);
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); window.KataHUD ? window.KataHUD.toggle() : openHud(""); return; }
+      if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); openHud(""); }
+    });
+  }
+
   /* ---------- 启动 ---------- */
   function boot() {
     setupReel();          // 手机竖屏：先换成竖版海报轮播，再让 Depth 初始化（避免先给横版大图建 WebGL）
@@ -984,6 +1031,7 @@
     setupOpeners();
     setupSidenotes();
     setupDrawer();
+    setupHud();
     setupReveal();
     setupDiptychs();
     setupLightbox();
