@@ -765,9 +765,11 @@
     const afterIntro = () => (document.querySelector(".intro") ? setTimeout(afterIntro, 400) : setTimeout(begin, 600));
     afterIntro();
   }
-  function setupReel() {
+  function setupReel(afterVt = false) {
     const hosts = $$("[data-reel]");
     if (!hosts.length || !isPortraitPhone()) return;
+    const vt = window.KataVT && window.KataVT.busy;
+    if (!afterVt && vt && !vt.done) { vt.then(() => setupReel(true)); return; }
     const hr = new Date().getHours();
     const nowPh = hr >= 5 && hr < 10 ? "asa" : hr >= 10 && hr < 16 ? "hiru" : hr >= 16 && hr < 19 ? "tasogare" : "yoru";
     hosts.forEach((host, hi) => {
@@ -780,7 +782,7 @@
       nav.className = "reel__nav";
       nav.setAttribute("aria-hidden", "true");
       nav.innerHTML = REEL.map((s) => `<i data-label="${s.label}"><b></b></i>`).join("");
-      if (old) old.replaceWith(reel); else host.prepend(reel);
+      if (old) { window.Depth && window.Depth.drop && window.Depth.drop(old); old.replaceWith(reel); } else host.prepend(reel);
       host.appendChild(nav);
       host.classList.add("has-reel");
 
@@ -841,6 +843,7 @@
         if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) go((cur + (dx < 0 ? 1 : REEL.length - 1)) % REEL.length);
       }, { passive: true });
       if (!reduce) schedule(HOLD);
+      if (afterVt && window.Depth) window.Depth.init(host);
     });
   }
 

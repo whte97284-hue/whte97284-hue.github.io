@@ -770,6 +770,11 @@ html.vt-close::view-transition-new(kata-hero) { animation-delay: calc(var(--vt-d
 /* 手机/触屏端：文章头图与章节开场取消 sticky 跑道与逐帧 mask-image 重绘，走纯原生合成滚动防卡顿跳变；
    底部用纯静态 CSS 渐变柔和溶入纸色 --bg（零主线程重绘、自动适配昼夜纸色） */
 @media (max-width: 720px), (hover: none) and (pointer: coarse) {
+  :root { --vt-dur: .68s; }
+  html:not(.vt-open):not(.vt-close)::view-transition-old(root) { animation: none; opacity: 1; }
+  html:not(.vt-open):not(.vt-close)::view-transition-new(root) { animation: vt-fade-in .35s var(--ease-out) both; }
+  html.vt-open::view-transition-old(root) { animation: none; opacity: 1; }
+  html.vt-close::view-transition-new(root) { animation: vt-fade-in calc(var(--vt-dur) * .65) calc(var(--vt-dur) * .1) var(--ease-out) both; }
   .opener, .post-hero { height: 100vh; height: 100svh; }
   .opener__stage { position: relative; -webkit-mask-image: none; mask-image: none; }
   .opener__stage .depth, .post-hero .opener__stage .depth { transform: none; will-change: auto; }
