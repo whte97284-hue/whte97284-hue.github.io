@@ -91,8 +91,9 @@ void main(){
   gl_FragColor = vec4(col, 1.0);
 }`;
 
-  const bitmap = async (url) => {
-    const res = await fetch(url);
+  const bitmap = async (urlOrBm) => {
+    if (typeof ImageBitmap !== "undefined" && urlOrBm instanceof ImageBitmap) return urlOrBm;
+    const res = await fetch(urlOrBm);
     if (!res.ok) throw new Error("HTTP " + res.status);
     return createImageBitmap(await res.blob(), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
   };

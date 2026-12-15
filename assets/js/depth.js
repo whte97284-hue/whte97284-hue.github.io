@@ -218,6 +218,11 @@
         far.destroy();
       }
       const urls = [abs(this.img.currentSrc || this.img.src), abs(this.depthUrl)];
+      const loadBm = async (u) => {
+        const res = await fetch(u, { mode: "cors" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return createImageBitmap(await res.blob(), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
+      };
       const canvas = document.createElement("canvas");
       canvas.setAttribute("aria-hidden", "true");
       this.canvas = canvas; this.live = true; liveCount++;
@@ -226,28 +231,33 @@
         this.ro = new ResizeObserver((es) => { const b = es[es.length - 1].contentRect; this.css = [b.width, b.height]; res(); this.resize(); });
         this.ro.observe(this.el);
       });
+      let bms = null;
       try {
-        await sized;
-        if (!this.live) return;
+        // 主线程加载并解码为 ImageBitmap（携带页面 Referer，绕过 blob: Worker 空 Referer 限制）
+        const [, loaded] = await Promise.all([sized, Promise.all(urls.map(loadBm))]);
+        bms = loaded;
+        if (!this.live) { bms.forEach((b) => b.close()); return; }
         if (OFF) {
-          // 先异步就绪 Worker（上海 OSS 走 Blob URL），再移交画布控制权
+          // 先异步就绪 Worker（上海 OSS 走 Blob URL），再零拷贝移交画布与 ImageBitmap
           const w = await getWorker();
-          if (!this.live) return;
+          if (!this.live) { bms.forEach((b) => b.close()); return; }
           const off = canvas.transferControlToOffscreen(), id = ++seq;
           this.wid = id;
           this.el.appendChild(canvas);
           const done = new Promise((res) => waiting.set(id, res));
           this.sizeKey = this.css.join("x") + "@" + (devicePixelRatio || 1);
-          w.postMessage({ type: "add", id, canvas: off, urls, o: this.o, css: this.css, dpr: devicePixelRatio || 1, vis: this.visible,
-            st: { mx: this.mx, my: this.my, sy: this.sy, reveal: this.reveal } }, [off]);
+          w.postMessage({ type: "add", id, canvas: off, urls: bms, o: this.o, css: this.css, dpr: devicePixelRatio || 1, vis: this.visible,
+            st: { mx: this.mx, my: this.my, sy: this.sy, reveal: this.reveal } }, [off, bms[0], bms[1]]);
+          bms = null;
           const m = await done;
           if (!this.live || this.wid !== id) return;
           if (m.type !== "ready") throw new Error(m.msg || "worker failed");
         } else {
           const Core = await loadCore();
-          if (!this.live) return;
+          if (!this.live) { bms.forEach((b) => b.close()); return; }
           this.core = new Core(canvas, this.o);
-          if (!(await this.core.init(urls, nextFrame)) || !this.live) return;
+          const pass = bms; bms = null;
+          if (!(await this.core.init(pass, nextFrame)) || !this.live) return;
           this.core.fit(this.css[0], this.css[1], devicePixelRatio || 1, Q.scale);
           this.core.draw(performance.now(), this);   // 先在页面外画好第一帧
           this.el.appendChild(canvas);
@@ -255,6 +265,7 @@
         this.ready = true;
         requestAnimationFrame(() => this.el.classList.add("is-live"));
       } catch (err) {
+        if (bms) bms.forEach((b) => b.close());
         console.warn("[depth] fallback to static image:", err && err.message);
         this.failed = true;
         this.destroy();
