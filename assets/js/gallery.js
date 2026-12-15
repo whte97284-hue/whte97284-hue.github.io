@@ -27,6 +27,8 @@
   const thumb = (u) => variant(u, "600x1200_90_webp");
   const large = (u) => variant(u, "1200x1200_90_webp");
   const master = (u) => u.replace(/\/c\/[^/]+\/img-master\//, "/img-master/");
+  const OSS_MANIFEST_URL = "https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/pixiv-daily/manifest.json";
+  let ossItems = {};
 
   /* ---------- 瀑布流 ---------- */
   let items = [], cards = [], laidW = 0;
@@ -63,7 +65,18 @@
       const ok = () => (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => { frame.classList.add("is-loaded"); resolve(true); });
       img.addEventListener("load", ok);
       img.addEventListener("error", () => {
-        if (!img.__fb) { img.__fb = 1; img.src = el.__it.url; return; }   // WebP 不行就回退到接口给的 JPEG
+        if (!img.__fb) {
+          img.__fb = 1;
+          img.referrerPolicy = "no-referrer";
+          img.src = el.__it.ossSrc ? thumb(el.__it.url) : el.__it.url;
+          return;
+        }
+        if (img.__fb === 1 && el.__it.ossSrc) {
+          img.__fb = 2;
+          img.referrerPolicy = "no-referrer";
+          img.src = el.__it.url;
+          return;
+        }
         frame.classList.add("is-loaded"); resolve(false);
       });
       img.src = img.dataset.src;
@@ -103,9 +116,12 @@
     a.href = "https://www.pixiv.net/artworks/" + it.id;
     a.target = "_blank"; a.rel = "noopener";
     a.setAttribute("aria-label", `${it.title} — ${it.author}`);
-    const src = it.feature && cols(wall.clientWidth) >= 3 ? large(it.url) : thumb(it.url);     // 横跨两栏的那张用 1200；窄屏上它只占一栏，600 就够（少下四分之三）
+    const ossSrc = ossItems && ossItems[String(it.id)];
+    const src = ossSrc || (it.feature && cols(wall.clientWidth) >= 3 ? large(it.url) : thumb(it.url));
+    it.ossSrc = ossSrc || "";
+    const refAttr = ossSrc ? "" : ' referrerpolicy="no-referrer"';
     a.innerHTML = `<div class="gl-card__in"><div class="gl-card__frame">` +
-      `<img data-src="${esc(src)}" alt="${esc(it.title)}" decoding="async" referrerpolicy="no-referrer" fetchpriority="${i < 8 ? "high" : "low"}">` +
+      `<img data-src="${esc(src)}" alt="${esc(it.title)}" decoding="async"${refAttr} fetchpriority="${i < 8 ? "high" : "low"}">` +
       `<i class="gl-card__glint" aria-hidden="true"></i>` +
       `<span class="gl-card__rank" aria-hidden="true">${pad(it.rank)}</span></div></div>`;
     a.__it = it; a.__i = i;
@@ -167,7 +183,14 @@
     waiting(true);
     wall.setAttribute("aria-busy", "true");
     try {
-      const data = await A.pixiv({ onUpdate: render });
+      const mCtrl = new AbortController();
+      setTimeout(() => mCtrl.abort(), 800);
+      const manifestP = fetch(OSS_MANIFEST_URL, { signal: mCtrl.signal, cache: "no-cache" })
+        .then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      const [data, manifest] = await Promise.all([A.pixiv({ onUpdate: render }), manifestP]);
+      if (manifest && manifest.date && String(manifest.date) === String(data.date || "") && manifest.items) {
+        ossItems = manifest.items;
+      }
       if (!data.list.length) throw new Error("empty");
       render(data);
     } catch (e) {

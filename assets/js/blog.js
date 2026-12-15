@@ -1103,6 +1103,42 @@
     document.addEventListener("focusin", go);
   }
 
+  /* ---------- 跨视图空闲预热：补齐不支持 Speculation Rules 的浏览器，并提前拉取画廊/追番的专属框架与接口 ---------- */
+  function warmViews() {
+    if (navigator.connection && navigator.connection.saveData) return;
+    if (sessionStorage.getItem("kata:warmed-views")) return;
+    sessionStorage.setItem("kata:warmed-views", "1");
+    const oss = "https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/";
+    const hasSR = !!(HTMLScriptElement.supports && HTMLScriptElement.supports("speculationrules"));
+    if (!hasSR) {
+      ["archive.html", "gallery.html", "bangumi.html"].forEach((p) => {
+        fetch(new URL(p, location.href).href, { priority: "low" }).catch(() => {});
+      });
+    }
+    // 从当前页已加载的标签里提取版本号，精准命中其他视图将要请求的 OSS 静态资源
+    const verOf = (name, def) => {
+      const el = document.querySelector(`[src*="${name}"], [href*="${name}"]`);
+      const u = el && (el.src || el.href);
+      const m = u && /\?v=([^&]+)/.exec(u);
+      return m ? m[1] : def;
+    };
+    const subAssets = [
+      `${oss}css/gallery.css?v=${verOf("blog.css", "20261214d")}`,
+      `${oss}css/bangumi.css?v=${verOf("blog.css", "20261214d")}`,
+      `${oss}js/gallery.js?v=${verOf("blog.js", "20261215b")}`,
+      `${oss}js/gallery-water.js?v=${verOf("blog.js", "20261215b")}`,
+      `${oss}js/bangumi.js?v=${verOf("blog.js", "20261214d")}`,
+    ];
+    subAssets.forEach((u) => fetch(u, { mode: "no-cors", priority: "low" }).catch(() => {}));
+    const isMob = innerWidth <= 720;
+    [
+      `${oss}img/${isMob ? "gl-water-900.webp" : "gl-water-1440.webp"}?v=cors1`,
+      `${oss}img/${isMob ? "st01-960.webp" : "st01-1600.webp"}?v=cors1`,
+    ].forEach((u) => { const im = new Image(); im.crossOrigin = "anonymous"; im.decoding = "async"; im.src = u; });
+    if (!A.peek("/pixiv/rank")) A.pixiv().catch(() => {});
+    if (!A.peek("/bgm/calendar")) A.bgmCalendar().catch(() => {});
+  }
+
   /* ---------- 空闲时预热：把最近 30 篇的完整正文取回本地缓存（一次请求，边缘缓存 5 分钟）----------
      之后从首页 / 文库点开任何一篇，第一帧就有完整题图与正文 */
   function warmLibrary() {
@@ -1112,7 +1148,10 @@
     // 正文入缓存之后，顺手把最靠前的两篇（最可能被点开的）要用的字体分层也取回来
     const leads = () => [...document.querySelectorAll('a[href*="post.html?id="]')].map((a) => +(/id=(\d+)/.exec(a.getAttribute("href")) || [])[1]).filter((id, i, all) => id && all.indexOf(id) === i).slice(0, 2)
       .forEach((id) => { const raw = A.peekRaw(id); if (raw && raw.content) A.fonts.warmPost(rawText(raw)); });
-    const go = () => A.posts(onHome ? { perPage: 23, offset: 7, seedOnly: true } : { perPage: 30, seedOnly: true }).then(leads).catch(() => {});
+    const go = () => {
+      A.posts(onHome ? { perPage: 23, offset: 7, seedOnly: true } : { perPage: 30, seedOnly: true }).then(leads).catch(() => {});
+      warmViews();
+    };
     const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1200));
     // 等开场动画结束、首页稳定下来再开始（不和开场的最后一幕抢主线程）
     const start = () => setTimeout(() => idle(go, { timeout: 4000 }), 1500);

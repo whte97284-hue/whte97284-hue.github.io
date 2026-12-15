@@ -7,3 +7,4 @@ README.md
 *.log
 .DS_Store
 Thumbs.db
+.tmp-pixiv-daily/
