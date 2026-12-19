@@ -251,7 +251,7 @@
   function caption(it) {
     const tags = (it.tags || []).filter((t) => !/users入り$/.test(t)).slice(0, 5).map((t) => "#" + esc(t)).join("  ");
     $(".gl-lb__cap", lb).innerHTML = `<span class="latin">No. ${pad(it.rank)}</span><b>${esc(it.title)}</b><span>${esc(it.author)}</span>` +
-      `<a href="https://www.pixiv.net/artworks/${it.id}" target="_blank" rel="noopener">在 Pixiv 查看 ↗</a>${tags ? `<small>${tags}</small>` : ""}`;
+      `<a href="https://www.pixiv.net/artworks/${it.id}" target="_blank" rel="noopener">在 Pixiv 查看 &#x2197;&#xFE0E;</a>${tags ? `<small>${tags}</small>` : ""}`;
   }
   function makeImg(el, it, g) {
     const t = $("img", el);

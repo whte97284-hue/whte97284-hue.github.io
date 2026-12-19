@@ -472,7 +472,7 @@
     if (cmd === "go" || cmd === "cd" || cmd === "open") {
       const q = args.join(" ").toLowerCase();
       const matched = DESTS.filter((d) => !q || d.name.toLowerCase().includes(q) || d.sub.toLowerCase().includes(q) || d.keys.some((k) => k.includes(q)));
-      render(matched.map((d) => ({ tag: d.ext ? "ext ↗" : "page", title: d.name, sub: d.sub, href: d.href, ext: d.ext })), `直达 ${matched.length} 处`, q);
+      render(matched.map((d) => ({ tag: d.ext ? "ext" : "page", title: d.name, sub: d.sub, href: d.href, ext: d.ext })), `直达 ${matched.length} 处`, q);
       return;
     }
 
