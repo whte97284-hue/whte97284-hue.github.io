@@ -18,7 +18,7 @@
 
   /* ---------- 画面片段（与阅读页首屏共用 api.js 里的实现） ---------- */
   const sceneHTML = A.view.sceneHTML;
-  const peekSrc = (p) => (p.img ? p.img.src : `https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/${p.local ? p.cover : p.scene.key}-960.webp`);
+  const peekSrc = (p) => (p.img ? p.img.src : `https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/${p.local ? p.cover : p.scene.key}-960.webp?v=cors1`);
   const phaseLabel = (p) => { const ph = A.PHASES[p.phase]; return `${ph.name}<span class="latin">${ph.latin}</span>`; };
   /* 从文章“返回”且整页重载（没走 bfcache）：列表直接处于显影后的状态——
      转场那一刻卡片必须是看得见的，否则标题飞回来落在一片空白上 */
@@ -250,7 +250,13 @@
         try { const r = await A.posts({ search: q, perPage: 50, lite: true }); if (q !== state.q) return; r.forEach((p) => remoteHits.add(p.id)); if (r.length) render(); } catch (e) {}
       }, 450);
     });
-    addEventListener("keydown", (e) => { if (e.key === "/" && document.activeElement !== input && !/input|textarea/i.test(document.activeElement.tagName)) { e.preventDefault(); input.focus(); } });
+    addEventListener("keydown", (e) => {
+      const ae = document.activeElement;
+      if (e.key === "/" && !e.defaultPrevented && !e.metaKey && !e.ctrlKey && !e.altKey && ae !== input && !/^(INPUT|TEXTAREA|SELECT)$/.test((ae && ae.tagName) || "") && !(ae && ae.isContentEditable)) {
+        e.preventDefault();
+        input.focus();
+      }
+    });
 
     const build = (wp) => {
       all = wp.concat(A.LOCAL.map((l) => ({ ...l, phase: A.phaseOf(A.parse(l.date).h), catIds: [], cats: ["特辑"] })))
@@ -870,7 +876,7 @@
     if (!root) return;
     const id = new URLSearchParams(location.search).get("id");
     const done = () => document.dispatchEvent(new CustomEvent("kata:content"));
-    if (!id || !/^\d+$/.test(id)) { location.replace("archive.html"); return; }
+    if (!id || !/^\d+$/.test(id)) { location.replace("/archive"); return; }
 
     const t0 = performance.now();
     // 文库列表（只为算上一篇/下一篇）与正文没有依赖，先发出去，别等正文回来再串一次
@@ -879,7 +885,7 @@
     try { post = await A.post(id); }
     catch (e) {
       root.classList.add("is-error");
-      $("[data-slot=body]", root).innerHTML = `<div class="prose lost"><p class="lost__title">${e.status === 404 ? "页面不存在" : "加载失败"}</p><p>${esc(e.status === 404 ? "这篇文章可能已被移除，或链接有误。" : (e.message || "暂时无法连接到服务器。"))}</p><p><a href="archive.html">返回文库</a> · <a href="index.html">返回首页</a></p></div>`;
+      $("[data-slot=body]", root).innerHTML = `<div class="prose lost"><p class="lost__title">${e.status === 404 ? "页面不存在" : "加载失败"}</p><p>${esc(e.status === 404 ? "这篇文章可能已被移除，或链接有误。" : (e.message || "暂时无法连接到服务器。"))}</p><p><a href="/archive">返回文库</a> · <a href="/">返回首页</a></p></div>`;
       $(".post-hero__head h1", root).textContent = e.status === 404 ? "404" : "加载失败";
       $("[data-slot=kicker]", root).innerHTML = `<span>${e.status === 404 ? "未找到" : "连接失败"}</span>`;
       $("[data-slot=sub]", root).textContent = e.status === 404 ? "文章不存在或已被移除。" : "暂时无法获取内容，请稍后重试。";
@@ -973,10 +979,10 @@
       const list = await (pending || A.posts({ perPage: 100, lite: true }));
       const i = list.findIndex((p) => p.id === post.id);
       const newer = i > 0 ? list[i - 1] : null, older = i >= 0 ? list[i + 1] : null;
-      const cell = (p, label) => p ? `<a href="${p.href}" data-peek="${esc(peekSrc(p))}"><small>${label} · ${A.fmt.short(p.date)} ${A.PHASES[p.phase].name}</small><strong>${esc(p.title)}</strong></a>` : `<a href="archive.html"><small>${label}</small><strong>返回文库</strong></a>`;
+      const cell = (p, label) => p ? `<a href="${p.href}" data-peek="${esc(peekSrc(p))}"><small>${label} · ${A.fmt.short(p.date)} ${A.PHASES[p.phase].name}</small><strong>${esc(p.title)}</strong></a>` : `<a href="/archive"><small>${label}</small><strong>返回文库</strong></a>`;
       nav.innerHTML = cell(older, "上一篇") + cell(newer, "下一篇");
       enhance(nav);
-    } catch (e) { nav.innerHTML = `<a href="archive.html"><small>文库</small><strong>全部文章</strong></a><a href="index.html"><small>首页</small><strong>かたわれ時</strong></a>`; }
+    } catch (e) { nav.innerHTML = `<a href="/archive"><small>文库</small><strong>全部文章</strong></a><a href="/"><small>首页</small><strong>かたわれ時</strong></a>`; }
   }
 
   /* ---------- 留言 ---------- */
@@ -1063,12 +1069,13 @@
   const rawText = (raw) => ({ title: A.text(raw.title && raw.title.rendered), excerpt: A.text(raw.excerpt && raw.excerpt.rendered), html: raw.content && raw.content.rendered });
   function setupPrefetch() {
     const seen = new Set();
-    const warm = (src) => { const i = new Image(); i.decoding = "async"; i.src = src; };
+    const warmImg = (src) => { const i = new Image(); i.crossOrigin = "anonymous"; i.decoding = "async"; i.src = src; };
+    const warmCors = (src) => { fetch(src, { mode: "cors", priority: "low" }).catch(() => {}); };
     // 指向画廊 / 追番的链接：先把那一页要的数据取回本地缓存（画廊再顺手取首屏的几张图），点进去第一帧就能排好
     let wall = false, week = false;
     const page = (a) => {
       const href = a.getAttribute("href") || "";
-      if (!wall && /gallery\.html/.test(href)) {
+      if (!wall && /(?:^|\/)gallery(?:\.html)?(?:[?#]|$)/.test(href)) {
         wall = true;
         A.pixiv().then((d) => {
           const n = innerWidth >= 1150 ? 4 : innerWidth >= 760 ? 3 : 2;
@@ -1078,22 +1085,22 @@
           });
         }).catch(() => { wall = false; });
       }
-      if (!week && /bangumi\.html/.test(href)) { week = true; A.bgmCalendar().catch(() => { week = false; }); }
+      if (!week && /(?:^|\/)bangumi(?:\.html)?(?:[?#]|$)/.test(href)) { week = true; A.bgmCalendar().catch(() => { week = false; }); }
     };
     const go = (e) => {
-      const any = e.target.closest && e.target.closest('a[href*=".html"]');
-      if (any) page(any);
-      const a = any && any.matches('a[href*="post.html?id="]') ? any : null;
-      if (!a) return;
-      const m = /post\.html\?id=(\d+)/.exec(a.getAttribute("href") || "");
+      const any = e.target.closest && e.target.closest("a[href]");
+      if (!any) return;
+      page(any);
+      const href = any.getAttribute("href") || "";
+      const m = /(?:^|\/)post(?:\.html)?\?id=(\d+)/.exec(href);
       const id = m && +m[1];
       if (!id || seen.has(id)) return;
       seen.add(id);
       const raw = A.peekRaw(id);
       if (raw && raw.date) {
         const sc = A.sceneFor(raw);
-        warm(`https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/${sc.key}-${innerWidth > 960 ? 1600 : 960}.webp`);
-        warm(`https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/depth/${sc.key}.webp`);
+        warmImg(`https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/${sc.key}-${innerWidth > 960 ? 1600 : 960}.webp?v=cors1`);
+        warmCors(`https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/depth/${sc.key}.webp?v=cors1`);
       }
       if (raw && raw.content) A.fonts.warmPost(rawText(raw));
       if (!A.cached(id)) A.post(id).then((m) => A.fonts.warmPost(m)).catch(() => seen.delete(id));
@@ -1111,7 +1118,7 @@
     const oss = "https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/";
     const hasSR = !!(HTMLScriptElement.supports && HTMLScriptElement.supports("speculationrules"));
     if (!hasSR) {
-      ["archive.html", "gallery.html", "bangumi.html"].forEach((p) => {
+      ["/archive", "/gallery", "/bangumi"].forEach((p) => {
         fetch(new URL(p, location.href).href, { priority: "low" }).catch(() => {});
       });
     }
@@ -1122,14 +1129,14 @@
       const m = u && /\?v=([^&]+)/.exec(u);
       return m ? m[1] : def;
     };
-    const subAssets = [
+    const subNoCors = [
       `${oss}css/gallery.css?v=${verOf("blog.css", "20261214d")}`,
       `${oss}css/bangumi.css?v=${verOf("blog.css", "20261214d")}`,
-      `${oss}js/gallery.js?v=${verOf("blog.js", "20261215b")}`,
-      `${oss}js/gallery-water.js?v=${verOf("blog.js", "20261215b")}`,
-      `${oss}js/bangumi.js?v=${verOf("blog.js", "20261214d")}`,
+      `${oss}js/gallery.js?v=${verOf("blog.js", "20261227a")}`,
+      `${oss}js/bangumi.js?v=${verOf("config.js", "20261214d")}`,
     ];
-    subAssets.forEach((u) => fetch(u, { mode: "no-cors", priority: "low" }).catch(() => {}));
+    subNoCors.forEach((u) => fetch(u, { mode: "no-cors", priority: "low" }).catch(() => {}));
+    fetch(`${oss}js/gallery-water.js?v=${verOf("blog.js", "20261227a")}`, { mode: "cors", priority: "low" }).catch(() => {});
     const isMob = innerWidth <= 720;
     [
       `${oss}img/${isMob ? "gl-water-900.webp" : "gl-water-1440.webp"}?v=cors1`,
@@ -1146,7 +1153,7 @@
     if (navigator.connection && navigator.connection.saveData) return;
     const onHome = !!$("[data-journal]");
     // 正文入缓存之后，顺手把最靠前的两篇（最可能被点开的）要用的字体分层也取回来
-    const leads = () => [...document.querySelectorAll('a[href*="post.html?id="]')].map((a) => +(/id=(\d+)/.exec(a.getAttribute("href")) || [])[1]).filter((id, i, all) => id && all.indexOf(id) === i).slice(0, 2)
+    const leads = () => [...document.querySelectorAll('a[href*="post?id="], a[href*="post.html?id="]')].map((a) => +(/id=(\d+)/.exec(a.getAttribute("href")) || [])[1]).filter((id, i, all) => id && all.indexOf(id) === i).slice(0, 2)
       .forEach((id) => { const raw = A.peekRaw(id); if (raw && raw.content) A.fonts.warmPost(rawText(raw)); });
     const go = () => {
       A.posts(onHome ? { perPage: 23, offset: 7, seedOnly: true } : { perPage: 30, seedOnly: true }).then(leads).catch(() => {});

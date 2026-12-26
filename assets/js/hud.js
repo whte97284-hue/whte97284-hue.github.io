@@ -17,19 +17,18 @@
   const pre = inSub ? "../" : "";
   const API_BASE = ((window.KATA_CONFIG && window.KATA_CONFIG.api) || "https://api-worker.wh1te.top").replace(/\/$/, "");
   const LOCAL_ESSAYS = (window.KataAPI && window.KataAPI.LOCAL) || [
-    { id: "local:tasogare", local: true, href: "posts/tasogare.html", title: "誰そ彼", excerpt: "以一天之中光线的流转为线索，重看《你的名字。》里的五段时刻。", date: "2026-10-04T17:30:00", catNames: ["特辑"] },
-    { id: "local:two-cities", local: true, href: "posts/two-cities.html", title: "两座城的色温", excerpt: "东京与糸守，两种光线与空间密度。", date: "2026-10-04T12:15:00", catNames: ["特辑"] },
-    { id: "local:kumihimo", local: true, href: "posts/kumihimo.html", title: "组纽", excerpt: "结与时间。", date: "2026-10-04T20:40:00", catNames: ["特辑"] },
+    { id: "local:tasogare", local: true, href: "/posts/tasogare", title: "誰そ彼", excerpt: "以一天之中光线的流转为线索，重看《你的名字。》里的五段时刻。", date: "2026-10-04T17:30:00", catNames: ["特辑"] },
+    { id: "local:two-cities", local: true, href: "/posts/two-cities", title: "两座城的色温", excerpt: "东京与糸守，两种光线与空间密度。", date: "2026-10-04T12:15:00", catNames: ["特辑"] },
+    { id: "local:kumihimo", local: true, href: "/posts/kumihimo", title: "组纽", excerpt: "结与时间。", date: "2026-10-04T20:40:00", catNames: ["特辑"] },
   ];
 
   const DESTS = [
-    { keys: ["home", "index", "首页", "主页", "/"], name: "首页", sub: "index.html", href: pre + "index.html" },
-    { keys: ["archive", "文库", "归档", "全部"], name: "文库", sub: "archive.html", href: pre + "archive.html" },
-    { keys: ["gallery", "画廊", "pixiv", "图"], name: "画廊", sub: "gallery.html", href: pre + "gallery.html" },
-    { keys: ["bangumi", "追番", "番剧", "bgm"], name: "追番", sub: "bangumi.html", href: pre + "bangumi.html" },
+    { keys: ["home", "index", "首页", "主页", "/"], name: "首页", sub: "/", href: "/" },
+    { keys: ["archive", "文库", "归档", "全部"], name: "文库", sub: "/archive", href: "/archive" },
+    { keys: ["gallery", "画廊", "pixiv", "图"], name: "画廊", sub: "/gallery", href: "/gallery" },
+    { keys: ["bangumi", "追番", "番剧", "bgm"], name: "追番", sub: "/bangumi", href: "/bangumi" },
     { keys: ["github", "gh", "代码"], name: "GitHub", sub: "@whte97284-hue", href: "https://github.com/whte97284-hue", ext: true },
     { keys: ["bilibili", "b站", "bili"], name: "Bilibili", sub: "space.bilibili.com", href: "https://space.bilibili.com/551898501", ext: true },
-    { keys: ["wh1te", "旧站", "主站", "log"], name: "WH1TE_LOG", sub: "wh1te.top", href: "https://wh1te.top/", ext: true },
   ];
 
   const HELP_ROWS = [
@@ -112,7 +111,8 @@
     if (p.local) {
       const excerpt = [p.sub, p.excerpt].filter(Boolean).join(" ");
       const titleIdx = indexChars(p.title);
-      return { ...p, excerpt, href: pre + p.href.replace(/^\.\.\//, ""), catNames: p.catNames || ["特辑"], titleIdx, exInits: indexChars(excerpt).inits };
+      const href = p.href.startsWith("/") ? p.href : (pre + p.href.replace(/^\.\.\//, ""));
+      return { ...p, excerpt, href, catNames: p.catNames || ["特辑"], titleIdx, exInits: indexChars(excerpt).inits };
     }
     const title = typeof p.title === "string" ? p.title : stripHtml(p.title && p.title.rendered);
     const excerpt = typeof p.excerpt === "string" ? p.excerpt : stripHtml(p.excerpt && p.excerpt.rendered);
@@ -120,7 +120,7 @@
     const catNames = (p.catNames && p.catNames.length) ? p.catNames : ids.map((id) => catMap[id]).filter(Boolean);
     const catsFinal = catNames.length ? catNames : ["未分类"];
     return {
-      id: p.id, href: `${pre}post.html?id=${p.id}`, title, excerpt, date: p.date || "",
+      id: p.id, href: `/post?id=${p.id}`, title, excerpt, date: p.date || "",
       catNames: catsFinal, titleIdx: indexChars(title), exInits: indexChars(excerpt).inits,
     };
   };
@@ -267,6 +267,7 @@
       evaluate(input.value);
     });
     input.addEventListener("keydown", (e) => {
+      if (e.isComposing || e.keyCode === 229) return;
       if (e.key === "Escape") { e.preventDefault(); close(); return; }
       if (e.ctrlKey && e.key.toLowerCase() === "l") {
         e.preventDefault();

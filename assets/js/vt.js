@@ -17,8 +17,8 @@
     try {
       const u = new URL(url, location.href);
       if (u.origin !== location.origin) return null;
-      if (/\/post\.html$/.test(u.pathname)) { const id = u.searchParams.get("id"); return id && /^\d+$/.test(id) ? "wp:" + id : null; }
-      const m = u.pathname.match(/\/posts\/([\w-]+)\.html$/);
+      if (/\/post(?:\.html)?$/.test(u.pathname)) { const id = u.searchParams.get("id"); return id && /^\d+$/.test(id) ? "wp:" + id : null; }
+      const m = u.pathname.match(/\/posts\/([\w-]+)(?:\.html)?$/);
       return m ? "local:" + m[1] : null;
     } catch (e) { return null; }
   }
@@ -37,7 +37,7 @@
   function name(el, n) { if (!inView(el)) return false; el.style.viewTransitionName = n; named.push(el); return true; }
   /* 首页没有顶栏（用的是封面里自带的导航）：和首页之间切换时，顶栏不能单独成一组——
      否则只有一边有它，它会悬在新页面上方慢慢淡出：在深色封面上就是一条发白的长条。让它跟着整页一起走 */
-  const isHome = (u) => { try { return /\/(index\.html)?$/.test(new URL(u, location.href).pathname); } catch (e) { return false; } };
+  const isHome = (u) => { try { return /^\/(?:index(?:\.html)?)?$/.test(new URL(u, location.href).pathname); } catch (e) { return false; } };
   function barWithPage() { const b = document.querySelector(".bar"); if (b) { b.style.viewTransitionName = "none"; named.push(b); } }
   function clear() { named.forEach((e) => (e.style.viewTransitionName = "")); named = []; html.classList.remove("vt-open", "vt-close"); }
   function note(side, type) {
@@ -154,7 +154,7 @@
           where: {
             and: [
               { href_matches: "/*" },
-              { selector_matches: "a[href$='index.html'], a[href$='archive.html'], a[href$='gallery.html'], a[href$='bangumi.html']" },
+              { selector_matches: "a[href='/'], a[href='/archive'], a[href='/gallery'], a[href='/bangumi'], a[href$='index.html'], a[href$='archive.html'], a[href$='gallery.html'], a[href$='bangumi.html']" },
               { not: { selector_matches: "[data-close-post], [download], [target=_blank]" } },
             ],
           },
@@ -164,7 +164,7 @@
           where: {
             and: [
               { href_matches: "/*" },
-              { selector_matches: "a[href*='.html']" },
+              { selector_matches: "a[href^='/post?'], a[href^='/posts/'], a[href*='.html']" },
               { not: { selector_matches: "[data-close-post], [download], [target=_blank]" } },
             ],
           },
@@ -177,10 +177,6 @@
 
   // busy：当前转场的 Promise（.done 表示已结束）；没有转场时是已完成的 Promise
   const idle = Promise.resolve(); idle.done = true;
-  // warm：本地已有文章列表的缓存——列表页的脚本能在第一帧之前把内容同步画好。
-  // 这时让那几个脚本阻塞首帧（blocking="render"）：没有“骨架 → 内容”的一跳，返回时卡片也赶得上转场；
-  // 第一次来（没有缓存，等脚本也画不出内容）则由页面里的一行内联脚本摘掉 blocking，先把骨架画出来
-  const warm = (() => { try { for (let i = 0; i < localStorage.length; i++) if (localStorage.key(i).startsWith("kata:api:/blog/posts")) return true; } catch (e) {} return false; })();
-  const api = { keyOf, close: closePost, busy: idle, warm };
+  const api = { keyOf, close: closePost, busy: idle };
   window.KataVT = api;
 })();

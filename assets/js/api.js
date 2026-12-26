@@ -277,9 +277,9 @@
 
   /* ---------- 文章模型 ---------- */
   const LOCAL = [ // 站内特辑（静态长文），与 WordPress 文章一起出现在首页与文库
-    { local: true, id: "tasogare", href: "posts/tasogare.html", title: "誰そ彼", sub: "光、时间与名字", date: "2026-10-04T17:40:00", cat: "特辑", minutes: 25, cover: "kt09" },
-    { local: true, id: "two-cities", href: "posts/two-cities.html", title: "两座城的色温", sub: "东京与糸守", date: "2026-09-12T14:20:00", cat: "特辑", minutes: 10, cover: "bg02" },
-    { local: true, id: "kumihimo", href: "posts/kumihimo.html", title: "组纽", sub: "结与时间", date: "2026-08-21T18:05:00", cat: "特辑", minutes: 8, cover: "pr12" },
+    { local: true, id: "tasogare", href: "/posts/tasogare", title: "誰そ彼", sub: "光、时间与名字", date: "2026-10-04T17:40:00", cat: "特辑", minutes: 25, cover: "kt09" },
+    { local: true, id: "two-cities", href: "/posts/two-cities", title: "两座城的色温", sub: "东京与糸守", date: "2026-09-12T14:20:00", cat: "特辑", minutes: 10, cover: "bg02" },
+    { local: true, id: "kumihimo", href: "/posts/kumihimo", title: "组纽", sub: "结与时间", date: "2026-08-21T18:05:00", cat: "特辑", minutes: 8, cover: "pr12" },
   ];
 
   function model(p, cats) {
@@ -306,7 +306,7 @@
     const scene = sceneFor(p);
     const img = media && media.source_url ? { src: media.source_url.replace(/^http:/, "https:"), alt: media.alt_text || "", w: media.media_details && media.media_details.width, h: media.media_details && media.media_details.height } : null;
     return {
-      id: p.id, href: "post.html?id=" + p.id, title: text(p.title && p.title.rendered) || "无题",
+      id: p.id, href: "/post?id=" + p.id, title: text(p.title && p.title.rendered) || "无题",
       excerpt: tidyExcerpt(text(p.excerpt && p.excerpt.rendered).replace(/\s*\[…\]$|\s*\[&hellip;\]$/, "…")
         .replace(/(^|\s)(#{1,6}|>)\s+/g, "$1").replace(/\*\*|`/g, "").replace(/\s{2,}/g, " ").trim()),
       html: p.content && p.content.rendered, date: p.date, modified: p.modified, hour: t.h,

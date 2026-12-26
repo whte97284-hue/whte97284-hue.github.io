@@ -601,7 +601,7 @@
     $$("a[data-peek]", root).filter((a) => !a.__peek).forEach((a) => {
       a.__peek = true;
       const src = a.dataset.peek;
-      const ensure = () => { if (!s.imgs[src]) { const i = new Image(); i.src = src; i.alt = ""; i.decoding = "async"; peek.appendChild(i); s.imgs[src] = i; } };
+      const ensure = () => { if (!s.imgs[src]) { const i = new Image(); if (src.startsWith("https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/")) i.crossOrigin = "anonymous"; i.src = src; i.alt = ""; i.decoding = "async"; peek.appendChild(i); s.imgs[src] = i; } };
       a.addEventListener("mouseenter", (e) => {
         ensure();
         s.on = true; peek.classList.add("is-on");
@@ -776,8 +776,8 @@
       const old = $(":scope > .depth", host);
       const reel = document.createElement("div");
       reel.className = "reel";
-      reel.innerHTML = REEL.map((s) => `<div class="reel__slide" data-ph="${s.ph}"><div class="depth" style="--tint:#3c4567" data-depth="https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/depth/${s.key}.webp" data-strength=".034" data-focus=".55" data-haze=".14" data-haze-color="${s.haze}" data-motes="${s.motes}" data-reveal="off">
-        <img crossorigin="anonymous" src="https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/${s.key}-800.webp" srcset="https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/${s.key}-800.webp 800w, https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/${s.key}-1200.webp 1200w" sizes="100vw" alt="${s.alt}" decoding="async" loading="lazy"></div></div>`).join("");
+      reel.innerHTML = REEL.map((s) => `<div class="reel__slide" data-ph="${s.ph}"><div class="depth" style="--tint:#3c4567" data-depth="https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/depth/${s.key}.webp?v=cors1" data-strength=".034" data-focus=".55" data-haze=".14" data-haze-color="${s.haze}" data-motes="${s.motes}" data-reveal="off">
+        <img crossorigin="anonymous" src="https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/${s.key}-800.webp?v=cors1" srcset="https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/${s.key}-800.webp?v=cors1 800w, https://kata-assets-wh1te.oss-cn-shanghai.aliyuncs.com/assets/img/${s.key}-1200.webp?v=cors1 1200w" sizes="100vw" alt="${s.alt}" decoding="async" loading="lazy"></div></div>`).join("");
       const nav = document.createElement("div");
       nav.className = "reel__nav";
       nav.setAttribute("aria-hidden", "true");
@@ -1008,7 +1008,7 @@
       const b = document.createElement("button");
       b.type = "button"; b.setAttribute("data-open-hud", "");
       b.setAttribute("aria-label", "快捷终端（` 或 ⌘K）"); b.title = "终端（` / ⌘K 开关）";
-      b.style.cssText = "display:inline-flex;align-items:center;opacity:.88;transition:opacity .3s";
+      b.style.cssText = "display:inline-flex;align-items:center;justify-content:center;padding:6px;margin:-6px;opacity:.88;transition:opacity .3s";
       b.innerHTML = '<svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true" style="stroke:currentColor;fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round"><path d="M4.5 6.5 8.5 10l-4 3.5M10.5 13.5h5"/></svg>';
       homeNav.appendChild(b);
     }
@@ -1029,7 +1029,11 @@
         toggleHud();
         return;
       }
-      if (e.key === "/" && !typingOther && !inHud && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); openHud(); }
+      if (e.key === "/" && !typingOther && !inHud && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        if ($("[data-archive] input[type=search]")) return;
+        e.preventDefault();
+        openHud();
+      }
     });
   }
 
