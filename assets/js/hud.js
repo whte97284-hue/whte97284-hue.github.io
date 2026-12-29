@@ -172,10 +172,16 @@
 .khud__prompt{flex:none;color:var(--thread);font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:13.5px;font-weight:600;line-height:1}
 .khud__in{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--ink);font-family:var(--serif);font-size:14.5px;letter-spacing:.03em;line-height:1.4}
 .khud__in::placeholder{color:var(--ink-faint);font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:12.5px}
-.khud__esc{flex:none;font-family:var(--latin);font-size:10px;letter-spacing:.12em;color:var(--ink-faint);border:1px solid var(--rule);padding:2px 6px;border-radius:2px;cursor:pointer;transition:color .2s,border-color .2s}
-.khud__esc:hover{color:var(--ink);border-color:var(--ink-faint)}
-.khud__list{list-style:none;margin:0;padding:4px 0;max-height:min(48vh,320px);overflow-y:auto;text-align:left}
+.khud__list{list-style:none;margin:0;padding:4px 0;max-height:min(48vh,320px);overflow-y:auto;text-align:left;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 18%,transparent) transparent;transition:opacity .16s ease,height .18s var(--ease-out)}
+.khud__list.is-busy{opacity:.42;pointer-events:none}
+.khud__list.is-fade{animation:khudFade .15s ease-out}
 .khud__list:empty{display:none}
+.khud__list::-webkit-scrollbar,.khud__log::-webkit-scrollbar{width:3px;height:3px}
+.khud__list::-webkit-scrollbar-track,.khud__log::-webkit-scrollbar-track{background:transparent}
+.khud__list::-webkit-scrollbar-thumb,.khud__log::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ink) 20%,transparent);border-radius:2px}
+.khud__list::-webkit-scrollbar-thumb:hover,.khud__log::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--ink) 36%,transparent)}
+.khud__list::-webkit-scrollbar-button,.khud__log::-webkit-scrollbar-button{display:none;width:0;height:0}
+@keyframes khudFade{from{opacity:.25}to{opacity:1}}
 .khud__item{position:relative;display:grid;grid-template-columns:3.8em 1fr auto;gap:10px;align-items:baseline;padding:9px 16px;cursor:pointer;transition:background-color .14s;text-align:left}
 .khud__item::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:2px;background:var(--thread);opacity:0;transition:opacity .14s}
 .khud__item.is-act,.khud__item:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
@@ -184,9 +190,9 @@
 .khud__title{font-size:14px;letter-spacing:.04em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .khud__title mark{background:none;color:var(--thread);font-weight:600;border-bottom:1px solid color-mix(in srgb,var(--thread) 48%,transparent)}
 .khud__sub{font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11px;color:var(--ink-faint);white-space:nowrap;max-width:12em;overflow:hidden;text-overflow:ellipsis}
-.khud__log{margin:0;padding:8px 16px;list-style:none;border-top:1px solid var(--rule);font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11.5px;line-height:1.65;color:var(--ink-faint);text-align:left;max-height:124px;overflow-y:auto}
+.khud__log{margin:0;padding:8px 16px;list-style:none;border-top:1px solid var(--rule);font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11.5px;line-height:1.65;color:var(--ink-faint);text-align:left;max-height:124px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 18%,transparent) transparent}
 .khud__log:empty{display:none}
-.khud__log li{display:flex;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.khud__log li{display:flex;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:khudFade .16s ease-out}
 .khud__log b{font-weight:500;color:var(--ink-soft)}
 .khud__log .is-err{color:var(--thread)}
 .khud__foot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 16px;border-top:1px solid var(--rule);font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11px;color:var(--ink-faint);text-align:left}
@@ -288,25 +294,22 @@
   function setMode(next) {
     mode = next;
     if (!input || !promptEl) return;
+    input.placeholder = "";
     if (next === "auth") {
       promptEl.textContent = "pass>";
       input.type = "password";
       input.value = "";
-      input.placeholder = "password";
     } else if (next === "vault") {
       promptEl.textContent = vault.prefix ? `wj/${vault.prefix.replace(/\/$/, "")}>` : "wj>";
       input.type = "text";
       input.value = "";
-      input.placeholder = "filter";
     } else if (next === "file") {
       promptEl.textContent = "1/2>";
       input.type = "text";
       input.value = "";
-      input.placeholder = "1 / 2";
     } else {
       promptEl.textContent = ">";
       input.type = "text";
-      input.placeholder = "s / wj / dl / ?";
     }
     updateStatus();
   }
@@ -318,13 +321,18 @@
     evaluate("");
   }
 
-  /* ---------- 登录（极简无废话） ---------- */
+  /* ---------- 登录（已登录禁止重复登录） ---------- */
   function startAuth(after) {
+    const existing = readAuth();
+    if (existing) {
+      pushLog("dl", `already logged in (${existing.user && existing.user.id || "Wh1te"})`);
+      if (after && after.type === "wj") { loadVault(after.prefix || ""); return; }
+      exitSubMode();
+      return;
+    }
     authTarget = after || null;
     setMode("auth");
-    rows = [];
-    listEl.innerHTML = "";
-    updateStatus("Wh1te");
+    render([], "Wh1te", "", { animate: true });
     requestAnimationFrame(() => input.focus());
   }
 
@@ -372,11 +380,11 @@
     vault.prefix = norm && !norm.endsWith("/") ? norm + "/" : norm;
     vault.selected = null;
     setMode("vault");
-    rows = [];
-    listEl.innerHTML = "";
+    if (listEl) listEl.classList.add("is-busy");
     updateStatus(`/${vault.prefix} …`);
     try {
       const res = await fetch(`${API_BASE}/vault/list?prefix=${encodeURIComponent(vault.prefix)}`, { headers: authHeaders() });
+      if (listEl) listEl.classList.remove("is-busy");
       if (res.status === 401) { clearAuth(); pushLog("wj", "401 expired", true); startAuth({ type: "wj", prefix: vault.prefix }); return; }
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) {
@@ -387,14 +395,15 @@
       vault.dirs = Array.isArray(data.dirs) ? data.dirs : [];
       vault.files = Array.isArray(data.files) ? data.files : [];
       pushLog(`wj /${vault.prefix}`, `${vault.dirs.length}d ${vault.files.length}f`);
-      renderVaultList("");
+      renderVaultList("", true);
     } catch (e) {
+      if (listEl) listEl.classList.remove("is-busy");
       pushLog("wj", "network error", true);
       updateStatus("offline");
     }
   }
 
-  function renderVaultList(q) {
+  function renderVaultList(q, animate = false) {
     const list = [];
     if (vault.prefix && !q) {
       const parent = vault.prefix.replace(/[^/]+\/$/, "");
@@ -406,7 +415,7 @@
     vault.files.filter((f) => matchNamePy(f.name, q)).forEach((f) => {
       list.push({ tag: extTag(f.name), title: f.name, titleIdx: indexChars(f.name), sub: fmtSize(f.size), action: () => probeFile(f) });
     });
-    render(list, `/${vault.prefix} (${vault.dirs.length}d ${vault.files.length}f)`, q);
+    render(list, `/${vault.prefix} (${vault.dirs.length}d ${vault.files.length}f)`, q, { animate });
   }
 
   async function probeFile(file) {
@@ -416,7 +425,7 @@
       oss: { ok: false, pending: true, sub: "…" },
     };
     setMode("file");
-    renderFileRows(file.name);
+    renderFileRows(file.name, true);
 
     const t0 = performance.now();
     try {
@@ -468,7 +477,7 @@
     }
   }
 
-  function renderFileRows(stat) {
+  function renderFileRows(stat, animate = false) {
     const f = vault.selected;
     if (!f) return;
     const p = vault.probe;
@@ -476,8 +485,8 @@
       { tag: "1", title: "R2", sub: p.r2.sub, action: () => downloadFile("r2") },
       { tag: "2", title: "OSS", sub: p.oss.sub, action: () => downloadFile("oss") },
       { tag: "r", title: "reprobe", sub: "", action: () => probeFile(f) },
-      { tag: "..", title: "..", sub: `/${vault.prefix}`, action: () => { setMode("vault"); renderVaultList(""); } },
-    ], stat, "");
+      { tag: "..", title: "..", sub: `/${vault.prefix}`, action: () => { setMode("vault"); renderVaultList("", true); } },
+    ], stat, "", { animate });
   }
 
   async function downloadFile(source) {
@@ -530,8 +539,7 @@
       <div class="khud__box">
         <div class="khud__bar">
           <span class="khud__prompt" aria-hidden="true">&gt;</span>
-          <input class="khud__in" type="text" autocomplete="off" spellcheck="false" placeholder="s / wj / dl / ?">
-          <button type="button" class="khud__esc" aria-label="关闭">ESC</button>
+          <input class="khud__in" type="text" autocomplete="off" spellcheck="false">
         </div>
         <ul class="khud__list" role="listbox"></ul>
         <ul class="khud__log" aria-live="polite"></ul>
@@ -553,7 +561,6 @@
       if (saved) input.value = saved;
     } catch (e) {}
     root.addEventListener("mousedown", (e) => { if (e.target === root) close(); });
-    root.querySelector(".khud__esc").addEventListener("click", close);
 
     input.addEventListener("input", () => {
       if (mode === "auth") return;
@@ -650,10 +657,15 @@
     return safe;
   }
 
-  function render(items, stat, q) {
+  let heightTimer = 0;
+  function render(items, stat, q, { animate = false } = {}) {
     rows = items;
     active = 0;
     updateStatus(stat);
+    const prevH = listEl.getBoundingClientRect().height;
+    clearTimeout(heightTimer);
+    listEl.style.height = "";
+    listEl.classList.remove("is-fade");
     if (!items.length) {
       listEl.innerHTML = "";
       return;
@@ -664,6 +676,17 @@
         <span class="khud__title">${r.rawTitle ? r.rawTitle : hl(r.title, q, r.titleIdx)}</span>
         <span class="khud__sub">${esc(r.sub || "")}</span>
       </li>`).join("");
+    const nextH = listEl.getBoundingClientRect().height;
+    if (prevH > 0 && Math.abs(nextH - prevH) > 6) {
+      listEl.style.height = prevH + "px";
+      void listEl.offsetHeight;
+      listEl.style.height = nextH + "px";
+      heightTimer = setTimeout(() => { if (listEl) listEl.style.height = ""; }, 195);
+    }
+    if (animate) {
+      void listEl.offsetWidth;
+      listEl.classList.add("is-fade");
+    }
   }
 
   function setTheme(m) {
@@ -776,7 +799,17 @@
     }
 
     if (cmd === "login" || cmd === "dl" || cmd === "denglu" || cmd === "su") {
-      render([{ tag: "dl", title: "login Wh1te", sub: "↵", action: () => startAuth(null) }], "auth", "");
+      const cur = readAuth();
+      if (cur) {
+        render([{
+          tag: "ok",
+          title: `already logged in · ${cur.user && cur.user.id || "Wh1te"}`,
+          sub: "tc to logout",
+          action: () => { pushLog("dl", `already logged in (${cur.user && cur.user.id || "Wh1te"})`); exitSubMode(); },
+        }], "auth", "");
+      } else {
+        render([{ tag: "dl", title: "login Wh1te", sub: "↵", action: () => startAuth(null) }], "auth", "");
+      }
       return;
     }
     if (cmd === "logout" || cmd === "tc" || cmd === "tuichu") {
