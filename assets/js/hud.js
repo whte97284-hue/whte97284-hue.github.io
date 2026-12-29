@@ -28,6 +28,8 @@
   const HELP_ROWS = [
     { tag: "s", title: "搜索文章", sub: "s [分类] 词", fill: "s " },
     { tag: "wj", title: "文件库", sub: "R2 / OSS", fill: "wj", run: true },
+    { tag: "zt", title: "服务状态", sub: "服务器 / 双源", fill: "zt", run: true },
+    { tag: "sx", title: "刷新缓存", sub: "edge refresh", fill: "sx", run: true },
     { tag: "dl", title: "登录", sub: "tc 退出", fill: "dl", run: true },
     { tag: "ls", title: "分类", sub: "fl", fill: "ls" },
     { tag: "go", title: "直达", sub: "tz", fill: "go " },
@@ -288,7 +290,7 @@
   function updateStatus(leftText) {
     const auth = readAuth();
     const who = auth ? (auth.user && auth.user.id || "Wh1te") : "guest";
-    if (statLeft) statLeft.textContent = leftText || (mode === "vault" ? `/${vault.prefix}` : mode === "auth" ? "auth" : who);
+    if (statLeft) statLeft.textContent = leftText || (mode === "vault" ? `/${vault.prefix}` : mode === "ops" ? "ops · r" : mode === "auth" ? "auth" : who);
     if (statRight) statRight.textContent = auth ? `${who} · online` : "guest";
   }
 
@@ -306,6 +308,10 @@
       input.value = "";
     } else if (next === "file") {
       promptEl.textContent = "1/2>";
+      input.type = "text";
+      input.value = "";
+    } else if (next === "ops") {
+      promptEl.textContent = "zt>";
       input.type = "text";
       input.value = "";
     } else {
@@ -328,6 +334,8 @@
     if (existing) {
       pushLog("dl", `already logged in (${existing.user && existing.user.id || "Wh1te"})`);
       if (after && after.type === "wj") { loadVault(after.prefix || ""); return; }
+      if (after && after.type === "zt") { runOps(false); return; }
+      if (after && after.type === "sx") { runRefresh(); return; }
       exitSubMode();
       return;
     }
@@ -362,6 +370,10 @@
       authTarget = null;
       if (next && next.type === "wj") {
         loadVault(next.prefix || "");
+      } else if (next && next.type === "zt") {
+        runOps(false);
+      } else if (next && next.type === "sx") {
+        runRefresh();
       } else {
         setMode("normal");
         evaluate("");
@@ -419,8 +431,8 @@
     render(list, `/${vault.prefix} (${vault.dirs.length}d ${vault.files.length}f)`, q, { animate });
   }
 
-  function updateFileSub(idx, text, stat) {
-    if (mode !== "file" || !listEl) return;
+  function updateRowSub(idx, text, stat) {
+    if (!listEl) return;
     const li = listEl.children[idx];
     const sub = li && li.querySelector(".khud__sub");
     if (sub && sub.textContent !== text) {
@@ -429,6 +441,99 @@
       requestAnimationFrame(() => sub.classList.remove("is-tick"));
     }
     if (stat !== undefined) updateStatus(stat);
+  }
+  function updateFileSub(idx, text, stat) {
+    if (mode !== "file") return;
+    updateRowSub(idx, text, stat);
+  }
+
+  /* ---------- 服务状态探活 zt（家里服务器 + R2 + 上海 OSS + 边缘缓存） ---------- */
+  let opsSeq = 0;
+  const fmtAge = (s) => (s == null ? "—" : s < 60 ? `${s}s` : s < 3600 ? `${Math.round(s / 60)}m` : `${(s / 3600).toFixed(1)}h`);
+  const fmtSvc = (x) => (!x ? "—" : x.up ? `up ${x.ms}ms` : (x.err || `down ${x.status || ""}`).trim());
+
+  async function runOps(isReprobe = false) {
+    if (!readAuth()) { startAuth({ type: "zt" }); return; }
+    const seq = ++opsSeq;
+    const initRows = [
+      { tag: "srv", title: "WordPress (api)", sub: "…", action: () => runOps(true) },
+      { tag: "srv", title: "AList (files)", sub: "…", action: () => runOps(true) },
+      { tag: "srv", title: "Pixiv Proxy", sub: "…", action: () => runOps(true) },
+      { tag: "r2", title: "R2 (kata-vault)", sub: "…", action: () => runOps(true) },
+      { tag: "oss", title: "OSS (kata-vault-sh)", sub: "…", action: () => runOps(true) },
+      { tag: "cf", title: "Edge & Cache", sub: "…", action: () => runOps(true) },
+    ];
+    if (isReprobe && mode === "ops" && listEl && listEl.children.length === 6) {
+      for (let i = 0; i < 6; i++) updateRowSub(i, "…");
+      updateStatus("probing…");
+    } else {
+      setMode("ops");
+      render(initRows, "probing…", "", { animate: true });
+    }
+
+    try {
+      const res = await fetch(`${API_BASE}/edge/ops`, { headers: authHeaders() });
+      if (seq !== opsSeq || mode !== "ops") return;
+      if (res.status === 401) { clearAuth(); startAuth({ type: "zt" }); return; }
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok || !d.ok) {
+        pushLog("zt", `err ${res.status}`, true);
+        updateStatus(`err ${res.status}`);
+        return;
+      }
+      const h = d.home || {};
+      updateRowSub(0, fmtSvc(h.wp));
+      updateRowSub(1, fmtSvc(h.alist));
+      updateRowSub(2, fmtSvc(h.pixiv));
+      updateRowSub(3, fmtSvc(d.r2));
+      const c = d.cache || {};
+      updateRowSub(5, `${d.colo || "CF"} · L2 ${fmtAge(c.l2AgeS)} · cron ${fmtAge(c.cronAgeS)}`, `${d.colo || "CF"} · r reprobe`);
+
+      const upCount = [h.wp, h.alist, h.pixiv].filter((x) => x && x.up).length;
+      if (d.oss && d.oss.configured && d.oss.probeUrl) {
+        const tOss = performance.now();
+        try {
+          const oRes = await fetch(d.oss.probeUrl, { method: "HEAD", mode: "cors" });
+          if (seq !== opsSeq || mode !== "ops") return;
+          const oms = Math.round(performance.now() - tOss);
+          updateRowSub(4, oRes.ok ? `up ${oms}ms · SH` : `err ${oRes.status}`);
+          pushLog("zt", `home ${upCount}/3 · r2 ${d.r2 && d.r2.up ? "ok" : "err"} · oss ${oRes.ok ? oms + "ms" : oRes.status}`);
+        } catch {
+          if (seq !== opsSeq || mode !== "ops") return;
+          updateRowSub(4, "err");
+          pushLog("zt", `home ${upCount}/3 · oss err`, true);
+        }
+      } else {
+        updateRowSub(4, "—");
+        pushLog("zt", `home ${upCount}/3 · r2 ${d.r2 && d.r2.up ? "ok" : "err"}`);
+      }
+    } catch {
+      if (seq !== opsSeq || mode !== "ops") return;
+      for (let i = 0; i < 6; i++) updateRowSub(i, "offline");
+      pushLog("zt", "offline", true);
+      updateStatus("offline");
+    }
+  }
+
+  /* ---------- 一键刷新博客边缘缓存 sx ---------- */
+  async function runRefresh() {
+    if (!readAuth()) { startAuth({ type: "sx" }); return; }
+    updateStatus("refreshing…");
+    try {
+      const res = await fetch(`${API_BASE}/edge/refresh`, { method: "POST", headers: authHeaders() });
+      if (res.status === 401 || res.status === 403) { clearAuth(); startAuth({ type: "sx" }); return; }
+      const d = await res.json().catch(() => ({}));
+      if (res.ok && d.ok) {
+        pushLog("sx", "ok · warming L1/L2");
+        exitSubMode();
+      } else {
+        pushLog("sx", `err ${res.status}`, true);
+        updateStatus(`err ${res.status}`);
+      }
+    } catch {
+      pushLog("sx", "offline", true);
+      updateStatus("offline");
+    }
   }
 
   let probeSeq = 0;
@@ -591,6 +696,12 @@
     input.addEventListener("input", () => {
       if (mode === "auth") return;
       if (mode === "vault") { renderVaultList(input.value.trim()); return; }
+      if (mode === "ops") {
+        const v = input.value.trim().toLowerCase();
+        if (v === "r") { input.value = ""; runOps(true); return; }
+        if (v === "q" || v === "..") { input.value = ""; exitSubMode(); return; }
+        return;
+      }
       if (mode === "file") {
         const v = input.value.trim().toLowerCase();
         if (v === "1") { input.value = ""; downloadFile("r2"); return; }
@@ -608,7 +719,7 @@
       if (e.key === "Escape") {
         e.preventDefault();
         if (mode === "file") { setMode("vault"); renderVaultList(""); return; }
-        if (mode === "vault" || mode === "auth") { exitSubMode(); return; }
+        if (mode === "vault" || mode === "auth" || mode === "ops") { exitSubMode(); return; }
         close();
         return;
       }
@@ -622,6 +733,11 @@
       if (mode === "auth") {
         if (e.key === "Enter") { e.preventDefault(); submitAuth(); }
         return;
+      }
+      if (mode === "ops") {
+        if (e.key === "ArrowLeft" || (e.key === "Backspace" && !input.value)) {
+          e.preventDefault(); exitSubMode(); return;
+        }
       }
       if (mode === "file") {
         if (e.key === "ArrowLeft" || (e.key === "Backspace" && !input.value)) {
@@ -850,7 +966,19 @@
       return;
     }
 
-    if (cmd === "theme" || cmd === "zhuti" || cmd === "zt" || cmd === "t") {
+    if (cmd === "zt" || cmd === "status" || cmd === "zhuangtai" || cmd === "ops") {
+      const authed = !!readAuth();
+      render([{ tag: authed ? "zt" : "lock", title: "server & edge status", sub: authed ? "↵" : "login", action: () => runOps(false) }], "zt", "");
+      return;
+    }
+
+    if (cmd === "sx" || cmd === "refresh" || cmd === "shuaxin") {
+      const authed = !!readAuth();
+      render([{ tag: authed ? "sx" : "lock", title: "refresh blog cache", sub: authed ? "↵" : "login", action: () => runRefresh() }], "sx", "");
+      return;
+    }
+
+    if (cmd === "theme" || cmd === "zhuti" || cmd === "t") {
       const arg = args[0] || "";
       const opts = [
         { tag: "day", title: "昼", sub: "day", action: () => { setTheme("day"); close(); } },
@@ -929,6 +1057,8 @@
       renderVaultList(input.value.trim());
     } else if (mode === "file") {
       renderFileRows(vault.selected ? vault.selected.name : "");
+    } else if (mode === "ops") {
+      runOps(true);
     } else if (mode === "auth") {
       startAuth(authTarget);
     } else {
