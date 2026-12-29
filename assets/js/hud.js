@@ -1,14 +1,5 @@
 /* ==========================================================================
-   かたわれ時 — 极简浮层终端 HUD（按需懒加载，首屏 0 字节开销）
-   指令（兼容拼音缩写）：
-     s <词> / s <类> <词>  全站搜索 / 分类搜索（支持拼音首字母）
-     ls / fl [分类]        列出全部分类或指定分类文章
-     go / tz <去处>        跳转 首页 / 文库 / 画廊 / 追番 / 站外
-     rand / sj             随机漫步一篇站内文章
-     theme / t <昼|夜|随>  切换纸色
-     login / dl · tc       指挥官登录 / 退出（JWT）
-     wj [路径]             私有文件库（↑↓ 选 · Enter 进目录/探活 · 1/2 选源下载）
-     ? / help / bz         指令速查
+   かたわれ時 — 极简终端 HUD（按需懒加载，首屏 0 字节开销）
    ========================================================================== */
 (function () {
   "use strict";
@@ -20,29 +11,28 @@
   const AUTH_KEY = "kata:auth";
 
   const LOCAL_ESSAYS = (window.KataAPI && window.KataAPI.LOCAL) || [
-    { id: "local:tasogare", local: true, href: "/posts/tasogare", title: "誰そ彼", excerpt: "以一天之中光线的流转为线索，重看《你的名字。》里的五段时刻。", date: "2026-10-04T17:30:00", catNames: ["特辑"] },
-    { id: "local:two-cities", local: true, href: "/posts/two-cities", title: "两座城的色温", excerpt: "东京与糸守，两种光线与空间密度。", date: "2026-10-04T12:15:00", catNames: ["特辑"] },
-    { id: "local:kumihimo", local: true, href: "/posts/kumihimo", title: "组纽", excerpt: "结与时间。", date: "2026-10-04T20:40:00", catNames: ["特辑"] },
+    { id: "local:tasogare", local: true, href: "/posts/tasogare", title: "誰そ彼", excerpt: "光、时间与名字", date: "2026-10-04T17:30:00", catNames: ["特辑"] },
+    { id: "local:two-cities", local: true, href: "/posts/two-cities", title: "两座城的色温", excerpt: "东京与糸守", date: "2026-10-04T12:15:00", catNames: ["特辑"] },
+    { id: "local:kumihimo", local: true, href: "/posts/kumihimo", title: "组纽", excerpt: "结与时间", date: "2026-10-04T20:40:00", catNames: ["特辑"] },
   ];
 
   const DESTS = [
-    { keys: ["home", "index", "sy", "shouye", "首页", "主页", "/"], name: "首页", sub: "/", href: "/" },
-    { keys: ["archive", "wk", "wenku", "文库", "归档", "全部"], name: "文库", sub: "/archive", href: "/archive" },
-    { keys: ["gallery", "hl", "hualang", "画廊", "pixiv", "图"], name: "画廊", sub: "/gallery", href: "/gallery" },
-    { keys: ["bangumi", "zf", "zhuifan", "追番", "番剧", "bgm"], name: "追番", sub: "/bangumi", href: "/bangumi" },
-    { keys: ["github", "gh", "代码"], name: "GitHub", sub: "@whte97284-hue", href: "https://github.com/whte97284-hue", ext: true },
-    { keys: ["bilibili", "b站", "bili"], name: "Bilibili", sub: "space.bilibili.com", href: "https://space.bilibili.com/551898501", ext: true },
+    { keys: ["home", "index", "sy", "首页", "/"], name: "首页", sub: "/", href: "/" },
+    { keys: ["archive", "wk", "文库"], name: "文库", sub: "/archive", href: "/archive" },
+    { keys: ["gallery", "hl", "画廊", "pixiv"], name: "画廊", sub: "/gallery", href: "/gallery" },
+    { keys: ["bangumi", "zf", "追番", "bgm"], name: "追番", sub: "/bangumi", href: "/bangumi" },
+    { keys: ["github", "gh"], name: "GitHub", sub: "github.com", href: "https://github.com/whte97284-hue", ext: true },
+    { keys: ["bilibili", "bili", "b站"], name: "Bilibili", sub: "bilibili.com", href: "https://space.bilibili.com/551898501", ext: true },
   ];
 
   const HELP_ROWS = [
-    { tag: "s 词", title: "全站搜索文章（支持拼音）", sub: "例：s 近况 · s richang", fill: "s " },
-    { tag: "s 分类 词", title: "按分类检索关键词", sub: "例：s 日常 近况", fill: "s 日常 " },
-    { tag: "ls / fl", title: "列出全部分类或分类文章", sub: "例：ls · fl 特辑", fill: "ls" },
-    { tag: "go / tz", title: "直达首页 / 文库 / 画廊 / 追番", sub: "例：go 画廊 · tz zf", fill: "go " },
-    { tag: "rand / sj", title: "随机漫步一篇站内文章", sub: "回车即跳转", fill: "rand", run: true },
-    { tag: "t / theme", title: "切换纸色（day / night / story）", sub: "例：t 昼 · t 夜 · t 随", fill: "t " },
-    { tag: "wj", title: "私有文件库（需登录）", sub: "↑↓ 浏览 · Enter 探活 · 1/2 下载", fill: "wj", run: true },
-    { tag: "dl / tc", title: "登录 (login) / 退出 (logout)", sub: "指挥官权限验证", fill: "dl", run: true },
+    { tag: "s", title: "搜索文章", sub: "s [分类] 词", fill: "s " },
+    { tag: "wj", title: "文件库", sub: "R2 / OSS", fill: "wj", run: true },
+    { tag: "dl", title: "登录", sub: "tc 退出", fill: "dl", run: true },
+    { tag: "ls", title: "分类", sub: "fl", fill: "ls" },
+    { tag: "go", title: "直达", sub: "tz", fill: "go " },
+    { tag: "t", title: "纸色", sub: "昼 / 夜 / 随", fill: "t " },
+    { tag: "sj", title: "随机", sub: "rand", fill: "sj", run: true },
   ];
 
   const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -58,8 +48,12 @@
     const m = String(name || "").match(/\.([a-z0-9]{1,4})$/i);
     return m ? m[1].toLowerCase() : "file";
   };
+  const nowHm = () => {
+    const d = new Date();
+    return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  };
 
-  /* ---------- 鉴权状态（对接 eva-proxy JWT） ---------- */
+  /* ---------- 鉴权 ---------- */
   function readAuth() {
     try {
       const a = JSON.parse(localStorage.getItem(AUTH_KEY) || "null");
@@ -75,7 +69,7 @@
     return a && a.token ? { Authorization: `Bearer ${a.token}`, ...extra } : { ...extra };
   }
 
-  /* ---------- 零词库拼音检索：借助浏览器内置 zh-CN ICU 排序表 + 轻量 DP 音节切分 ---------- */
+  /* ---------- 零词库拼音检索 ---------- */
   const COL = typeof Intl !== "undefined" ? new Intl.Collator("zh-CN") : null;
   const PY_ALPHA = "abcdefghjklmnopqrstwxyz";
   const PY_BOUNDS = "啊芭擦搭蛾发噶哈击喀垃妈拿哦啪期然撒塌挖昔压匝";
@@ -164,7 +158,7 @@
     };
   };
 
-  /* ---------- 样式：保持原版极简克制设计，零多余装饰 ---------- */
+  /* ---------- 样式：极简克制 + 贴左真实终端日志 ---------- */
   function injectStyle() {
     if (document.getElementById("kata-hud-style")) return;
     const st = document.createElement("style");
@@ -172,33 +166,36 @@
     st.textContent = `
 .khud{position:fixed;inset:0;z-index:160;display:grid;place-items:start center;padding:clamp(56px,13vh,140px) 16px 24px;background:color-mix(in srgb,var(--bg) 28%,rgb(6 12 30 / .28));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .22s var(--ease-out)}
 .khud.is-open{opacity:1;pointer-events:auto}
-.khud__box{width:min(92vw,560px);background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(18px) saturate(1.1);-webkit-backdrop-filter:blur(18px) saturate(1.1);color:var(--ink);border:1px solid var(--rule);border-radius:3px;box-shadow:0 28px 80px -28px rgb(6 12 30 / .38);overflow:hidden;transform:translateY(-8px) scale(.985);transition:transform .28s var(--ease-out)}
+.khud__box{width:min(92vw,540px);background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(18px) saturate(1.1);-webkit-backdrop-filter:blur(18px) saturate(1.1);color:var(--ink);border:1px solid var(--rule);border-radius:3px;box-shadow:0 28px 80px -28px rgb(6 12 30 / .38);overflow:hidden;transform:translateY(-8px) scale(.985);transition:transform .28s var(--ease-out)}
 .khud.is-open .khud__box{transform:none}
-.khud__bar{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--rule)}
-.khud__prompt{flex:none;color:var(--thread);font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:14px;font-weight:600;line-height:1}
-.khud__in{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--ink);font-family:var(--serif);font-size:15px;letter-spacing:.04em;line-height:1.4}
-.khud__in::placeholder{color:var(--ink-faint);font-size:13.5px}
-.khud__esc{flex:none;font-family:var(--latin);font-size:10.5px;letter-spacing:.14em;color:var(--ink-faint);border:1px solid var(--rule);padding:2px 6px;border-radius:2px;cursor:pointer;transition:color .2s,border-color .2s}
+.khud__bar{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--rule)}
+.khud__prompt{flex:none;color:var(--thread);font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:13.5px;font-weight:600;line-height:1}
+.khud__in{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--ink);font-family:var(--serif);font-size:14.5px;letter-spacing:.03em;line-height:1.4}
+.khud__in::placeholder{color:var(--ink-faint);font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:12.5px}
+.khud__esc{flex:none;font-family:var(--latin);font-size:10px;letter-spacing:.12em;color:var(--ink-faint);border:1px solid var(--rule);padding:2px 6px;border-radius:2px;cursor:pointer;transition:color .2s,border-color .2s}
 .khud__esc:hover{color:var(--ink);border-color:var(--ink-faint)}
-.khud__list{list-style:none;margin:0;padding:6px 0;max-height:min(52vh,360px);overflow-y:auto}
-.khud__item{position:relative;display:grid;grid-template-columns:4.8em 1fr auto;gap:10px;align-items:baseline;padding:10px 16px;cursor:pointer;transition:background-color .16s}
-.khud__item::before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:2px;background:var(--thread);opacity:0;transition:opacity .16s}
+.khud__list{list-style:none;margin:0;padding:4px 0;max-height:min(48vh,320px);overflow-y:auto;text-align:left}
+.khud__list:empty{display:none}
+.khud__item{position:relative;display:grid;grid-template-columns:3.8em 1fr auto;gap:10px;align-items:baseline;padding:9px 16px;cursor:pointer;transition:background-color .14s;text-align:left}
+.khud__item::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:2px;background:var(--thread);opacity:0;transition:opacity .14s}
 .khud__item.is-act,.khud__item:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
 .khud__item.is-act::before{opacity:1}
-.khud__tag{font-family:var(--latin);font-style:italic;font-size:12.5px;letter-spacing:.04em;color:var(--ink-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.khud__title{font-size:14.5px;letter-spacing:.05em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.khud__tag{font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11.5px;color:var(--ink-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.khud__title{font-size:14px;letter-spacing:.04em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .khud__title mark{background:none;color:var(--thread);font-weight:600;border-bottom:1px solid color-mix(in srgb,var(--thread) 48%,transparent)}
-.khud__sub{font-size:11.5px;letter-spacing:.12em;color:var(--ink-faint);white-space:nowrap;max-width:13em;overflow:hidden;text-overflow:ellipsis}
-.khud__empty{padding:24px 16px;text-align:center;font-size:13px;letter-spacing:.12em;color:var(--ink-faint)}
-.khud__foot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 16px;border-top:1px solid var(--rule);font-size:11px;letter-spacing:.1em;color:var(--ink-faint)}
-.khud__hints{display:flex;gap:10px;flex-wrap:wrap}
-.khud__hints code{font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:10.5px;color:var(--ink-soft)}
-@media (max-width:560px){.khud{padding-top:14px}.khud__hints{display:none}.khud__item{grid-template-columns:4.2em 1fr auto;padding:11px 14px}}
+.khud__sub{font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11px;color:var(--ink-faint);white-space:nowrap;max-width:12em;overflow:hidden;text-overflow:ellipsis}
+.khud__log{margin:0;padding:8px 16px;list-style:none;border-top:1px solid var(--rule);font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11.5px;line-height:1.65;color:var(--ink-faint);text-align:left;max-height:124px;overflow-y:auto}
+.khud__log:empty{display:none}
+.khud__log li{display:flex;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.khud__log b{font-weight:500;color:var(--ink-soft)}
+.khud__log .is-err{color:var(--thread)}
+.khud__foot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 16px;border-top:1px solid var(--rule);font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11px;color:var(--ink-faint);text-align:left}
+@media (max-width:560px){.khud{padding-top:14px}.khud__item{grid-template-columns:3.4em 1fr auto;padding:10px 14px}}
 `;
     document.head.appendChild(st);
   }
 
-  /* ---------- 数据索引：优先零延迟读本地缓存，后台静默补全 ---------- */
+  /* ---------- 数据索引 ---------- */
   let posts = [], cats = [], catMap = {}, loadedFull = false, loadingP = null;
 
   function hydrateFromCache() {
@@ -261,45 +258,57 @@
     return loadingP;
   }
 
-  /* ---------- DOM 与交互 ---------- */
-  let root, promptEl, input, listEl, statusEl;
+  /* ---------- DOM 与终端状态 ---------- */
+  let root, promptEl, input, listEl, logEl, statLeft, statRight;
   let rows = [], active = 0, isOpen = false, remoteTimer = 0, remoteSeq = 0;
+  let mode = "normal"; // normal | auth | vault | file
+  let authTarget = null, authBusy = false;
+  const logs = [];
+  const vault = { prefix: "", dirs: [], files: [], selected: null, probe: null };
 
-  // 轻量交互态：normal | auth | vault | file（全部共用同一个输入框与列表）
-  let mode = "normal";
-  let authTarget = null; // 登录成功后跳转的目标（例如 "wj"）
-  let authBusy = false;
-  const vault = {
-    prefix: "",
-    dirs: [],
-    files: [],
-    selected: null,
-    probe: null,
-  };
+  function pushLog(cmd, out, isErr = false) {
+    logs.push({ t: nowHm(), cmd, out, isErr });
+    if (logs.length > 6) logs.shift();
+    renderLog();
+  }
+  function renderLog() {
+    if (!logEl) return;
+    if (!logs.length) { logEl.innerHTML = ""; return; }
+    logEl.innerHTML = logs.map((l) => `<li><span>${l.t}</span><b>$${l.cmd ? " " + esc(l.cmd) : ""}</b><span class="${l.isErr ? "is-err" : ""}">${esc(l.out)}</span></li>`).join("");
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function updateStatus(leftText) {
+    const auth = readAuth();
+    const who = auth ? (auth.user && auth.user.id || "Wh1te") : "guest";
+    if (statLeft) statLeft.textContent = leftText || (mode === "vault" ? `/${vault.prefix}` : mode === "auth" ? "auth" : who);
+    if (statRight) statRight.textContent = auth ? `${who} · online` : "guest";
+  }
 
   function setMode(next) {
     mode = next;
     if (!input || !promptEl) return;
     if (next === "auth") {
-      promptEl.textContent = "key>";
+      promptEl.textContent = "pass>";
       input.type = "password";
       input.value = "";
-      input.placeholder = "输入 Wh1te 暗号键后回车登录（Esc 取消）";
+      input.placeholder = "password";
     } else if (next === "vault") {
       promptEl.textContent = vault.prefix ? `wj/${vault.prefix.replace(/\/$/, "")}>` : "wj>";
       input.type = "text";
       input.value = "";
-      input.placeholder = "输入名称或拼音筛选 · ↑↓ 选 · Enter 进目录 · ← 上级";
+      input.placeholder = "filter";
     } else if (next === "file") {
       promptEl.textContent = "1/2>";
       input.type = "text";
       input.value = "";
-      input.placeholder = "按 1 (R2) 或 2 (上海OSS) 下载 · r 重测 · ← 返回";
+      input.placeholder = "1 / 2";
     } else {
       promptEl.textContent = ">";
       input.type = "text";
-      input.placeholder = "s 关键词 · wj 文件 · dl 登录 · ls · go · t 纸色 · ?";
+      input.placeholder = "s / wj / dl / ?";
     }
+    updateStatus();
   }
 
   function exitSubMode() {
@@ -309,25 +318,22 @@
     evaluate("");
   }
 
-  /* ---------- 极简 CLI 登录（复用同一输入栏） ---------- */
-  function startAuth(afterAction) {
-    authTarget = afterAction || null;
+  /* ---------- 登录（极简无废话） ---------- */
+  function startAuth(after) {
+    authTarget = after || null;
     setMode("auth");
-    render([{
-      tag: "auth",
-      title: "Pilot ID: Wh1te · 在上方输入暗号键并回车",
-      sub: "POST /auth",
-      action: submitAuth,
-    }], "输入密码回车验证 · Esc 返回", "");
+    rows = [];
+    listEl.innerHTML = "";
+    updateStatus("Wh1te");
     requestAnimationFrame(() => input.focus());
   }
 
   async function submitAuth() {
     if (authBusy) return;
     const key = input.value;
-    if (!key) { statusEl.textContent = "请输入暗号键"; return; }
+    if (!key) return;
     authBusy = true;
-    statusEl.textContent = "正在验证…";
+    updateStatus("auth…");
     try {
       const res = await fetch(`${API_BASE}/auth`, {
         method: "POST",
@@ -335,52 +341,56 @@
         body: JSON.stringify({ id: "Wh1te", key }),
       });
       const data = await res.json().catch(() => ({}));
+      input.value = "";
       if (!res.ok || !data.success || !data.token) {
-        input.value = "";
-        statusEl.textContent = data.message || `认证失败 (${res.status})`;
+        pushLog("dl", `err ${res.status}`, true);
+        updateStatus(`err ${res.status}`);
         return;
       }
       saveAuth({ token: data.token, exp: data.exp || 0, user: data.user || { id: "Wh1te" } });
-      input.value = "";
+      pushLog("dl", "ok · Wh1te");
       const next = authTarget;
       authTarget = null;
       if (next && next.type === "wj") {
         loadVault(next.prefix || "");
       } else {
         setMode("normal");
-        render([
-          { tag: "ok", title: data.message || "已登录 Wh1te", sub: "JWT 7天", action: () => loadVault("") },
-          { tag: "wj", title: "打开私有文件库", sub: "Cloudflare R2 + 上海 OSS", action: () => loadVault("") },
-        ], "已登录 · 回车进入 wj 或继续输入指令", "");
+        evaluate("");
       }
     } catch (e) {
-      statusEl.textContent = "网络异常，无法连接认证节点";
+      pushLog("dl", "network error", true);
+      updateStatus("offline");
     } finally {
       authBusy = false;
     }
   }
 
-  /* ---------- 极简 CLI 文件库 wj（完全复用原生列表） ---------- */
+  /* ---------- 文件库 wj ---------- */
   async function loadVault(prefix) {
     if (!readAuth()) { startAuth({ type: "wj", prefix: prefix || "" }); return; }
     const norm = String(prefix || "").replace(/^\/+/, "");
     vault.prefix = norm && !norm.endsWith("/") ? norm + "/" : norm;
     vault.selected = null;
     setMode("vault");
-    render([], `正在读取 /${vault.prefix}…`, "");
+    rows = [];
+    listEl.innerHTML = "";
+    updateStatus(`/${vault.prefix} …`);
     try {
       const res = await fetch(`${API_BASE}/vault/list?prefix=${encodeURIComponent(vault.prefix)}`, { headers: authHeaders() });
-      if (res.status === 401) { clearAuth(); startAuth({ type: "wj", prefix: vault.prefix }); return; }
+      if (res.status === 401) { clearAuth(); pushLog("wj", "401 expired", true); startAuth({ type: "wj", prefix: vault.prefix }); return; }
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) {
-        render([], data.message || `读取失败 (${res.status})`, "");
+        pushLog(`wj /${vault.prefix}`, `err ${res.status}`, true);
+        updateStatus(`err ${res.status}`);
         return;
       }
       vault.dirs = Array.isArray(data.dirs) ? data.dirs : [];
       vault.files = Array.isArray(data.files) ? data.files : [];
+      pushLog(`wj /${vault.prefix}`, `${vault.dirs.length}d ${vault.files.length}f`);
       renderVaultList("");
     } catch (e) {
-      render([], "无法连接到私有文件节点", "");
+      pushLog("wj", "network error", true);
+      updateStatus("offline");
     }
   }
 
@@ -388,26 +398,25 @@
     const list = [];
     if (vault.prefix && !q) {
       const parent = vault.prefix.replace(/[^/]+\/$/, "");
-      list.push({ tag: "..", title: "返回上级目录", sub: parent ? `/${parent}` : "/", action: () => loadVault(parent) });
+      list.push({ tag: "..", title: "..", sub: parent ? `/${parent}` : "/", action: () => loadVault(parent) });
     }
     vault.dirs.filter((d) => matchNamePy(d.name, q)).forEach((d) => {
-      list.push({ tag: "dir", title: d.name + "/", titleIdx: indexChars(d.name), sub: "目录", action: () => loadVault(d.prefix) });
+      list.push({ tag: "dir", title: d.name + "/", titleIdx: indexChars(d.name), sub: "", action: () => loadVault(d.prefix) });
     });
     vault.files.filter((f) => matchNamePy(f.name, q)).forEach((f) => {
       list.push({ tag: extTag(f.name), title: f.name, titleIdx: indexChars(f.name), sub: fmtSize(f.size), action: () => probeFile(f) });
     });
-    const stat = `/${vault.prefix} · ${vault.dirs.length} 目录 ${vault.files.length} 文件 · ← 上级 · Esc 退出`;
-    render(list, stat, q);
+    render(list, `/${vault.prefix} (${vault.dirs.length}d ${vault.files.length}f)`, q);
   }
 
   async function probeFile(file) {
     vault.selected = file;
     vault.probe = {
-      r2: { ok: false, pending: true, sub: "探活中…" },
-      oss: { ok: false, pending: true, sub: "探活中…" },
+      r2: { ok: false, pending: true, sub: "…" },
+      oss: { ok: false, pending: true, sub: "…" },
     };
     setMode("file");
-    renderFileRows(`正在探活 ${file.name}…`);
+    renderFileRows(file.name);
 
     const t0 = performance.now();
     try {
@@ -420,40 +429,42 @@
       if (res.status === 401) { clearAuth(); startAuth({ type: "wj", prefix: vault.prefix }); return; }
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) {
-        vault.probe.r2 = { ok: false, pending: false, sub: `探活失败 (${res.status})` };
-        vault.probe.oss = { ok: false, pending: false, sub: "未探活" };
-        if (mode === "file") renderFileRows("探活失败 · 按 r 重试或 ← 返回");
+        vault.probe.r2 = { ok: false, pending: false, sub: `err ${res.status}` };
+        vault.probe.oss = { ok: false, pending: false, sub: "—" };
+        pushLog(`probe ${file.name}`, `err ${res.status}`, true);
+        if (mode === "file") renderFileRows(file.name);
         return;
       }
 
       vault.probe.r2 = data.r2 && data.r2.available
-        ? { ok: true, pending: false, sub: `${r2Ms} ms · ${data.colo || "APAC"}` }
-        : { ok: false, pending: false, sub: "不存在" };
+        ? { ok: true, pending: false, sub: `${r2Ms}ms · ${data.colo || "APAC"}` }
+        : { ok: false, pending: false, sub: "404" };
 
       if (!data.oss || !data.oss.configured || !data.oss.probeUrl) {
-        vault.probe.oss = { ok: false, pending: false, sub: "未配置私有 OSS" };
-        if (mode === "file") renderFileRows(`${file.name} (${fmtSize(file.size)}) · 按 1 或 2 下载`);
+        vault.probe.oss = { ok: false, pending: false, sub: "—" };
+        pushLog(`probe ${file.name}`, `r2:${r2Ms}ms oss:—`);
+        if (mode === "file") renderFileRows(`${file.name} · ${fmtSize(file.size)}`);
         return;
       }
 
-      vault.probe.oss = { ok: false, pending: true, sub: "直连测速中…" };
-      if (mode === "file") renderFileRows(`源 1 就绪 · 正在直连上海 OSS 探活…`);
-
+      if (mode === "file") renderFileRows(`${file.name} · ${fmtSize(file.size)}`);
       const t1 = performance.now();
       try {
         const oRes = await fetch(data.oss.probeUrl, { method: "HEAD", mode: "cors" });
         const ossMs = Math.round(performance.now() - t1);
         vault.probe.oss = oRes.ok
-          ? { ok: true, pending: false, sub: `${ossMs} ms · 上海直连` }
-          : { ok: false, pending: false, sub: oRes.status === 404 ? "OSS 无此文件" : `HTTP ${oRes.status}` };
+          ? { ok: true, pending: false, sub: `${ossMs}ms` }
+          : { ok: false, pending: false, sub: String(oRes.status) };
       } catch (oe) {
-        vault.probe.oss = { ok: false, pending: false, sub: "直连失败" };
+        vault.probe.oss = { ok: false, pending: false, sub: "err" };
       }
-      if (mode === "file") renderFileRows(`${file.name} (${fmtSize(file.size)}) · 按 1 或 2 下载`);
+      pushLog(`probe ${file.name}`, `r2:${vault.probe.r2.sub} oss:${vault.probe.oss.sub}`);
+      if (mode === "file") renderFileRows(`${file.name} · ${fmtSize(file.size)}`);
     } catch (e) {
-      vault.probe.r2 = { ok: false, pending: false, sub: "网络错误" };
-      vault.probe.oss = { ok: false, pending: false, sub: "未探活" };
-      if (mode === "file") renderFileRows("网络异常 · 按 r 重试或 ← 返回");
+      vault.probe.r2 = { ok: false, pending: false, sub: "err" };
+      vault.probe.oss = { ok: false, pending: false, sub: "—" };
+      pushLog(`probe ${file.name}`, "offline", true);
+      if (mode === "file") renderFileRows(file.name);
     }
   }
 
@@ -462,10 +473,10 @@
     if (!f) return;
     const p = vault.probe;
     render([
-      { tag: "1 · R2", title: `${f.name}（Cloudflare R2 免费层）`, sub: p.r2.sub, action: () => downloadFile("r2") },
-      { tag: "2 · OSS", title: `${f.name}（阿里云上海 OSS 急用）`, sub: p.oss.sub, action: () => downloadFile("oss") },
-      { tag: "r", title: "重新探活", sub: "刷新双源延迟", action: () => probeFile(f) },
-      { tag: "..", title: "返回目录", sub: `/${vault.prefix}`, action: () => { setMode("vault"); renderVaultList(""); } },
+      { tag: "1", title: "R2", sub: p.r2.sub, action: () => downloadFile("r2") },
+      { tag: "2", title: "OSS", sub: p.oss.sub, action: () => downloadFile("oss") },
+      { tag: "r", title: "reprobe", sub: "", action: () => probeFile(f) },
+      { tag: "..", title: "..", sub: `/${vault.prefix}`, action: () => { setMode("vault"); renderVaultList(""); } },
     ], stat, "");
   }
 
@@ -474,10 +485,11 @@
     if (!f) return;
     const info = vault.probe && vault.probe[source];
     if (info && !info.pending && !info.ok) {
-      statusEl.textContent = source === "oss" ? "源 2 不可用（尚未配置私有上海 OSS）" : "源 1 不可用";
+      pushLog(`dl ${source}`, "unavailable", true);
+      updateStatus(`${source} unavailable`);
       return;
     }
-    statusEl.textContent = `正在签发 ${source === "oss" ? "上海 OSS" : "R2"} 下载链接…`;
+    updateStatus(`ticket ${source}…`);
     try {
       const res = await fetch(`${API_BASE}/vault/ticket`, {
         method: "POST",
@@ -487,10 +499,12 @@
       if (res.status === 401) { clearAuth(); startAuth({ type: "wj", prefix: vault.prefix }); return; }
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok || !data.url) {
-        statusEl.textContent = data.message || `签发失败 (${res.status})`;
+        pushLog(`get ${f.name}`, `err ${res.status}`, true);
+        updateStatus(`err ${res.status}`);
         return;
       }
-      statusEl.textContent = `已触发下载 · ${source === "oss" ? "上海 OSS" : "Cloudflare R2"}`;
+      pushLog(`get ${f.name}`, `${source} ok`);
+      updateStatus(`downloading (${source})`);
       const a = document.createElement("a");
       a.href = data.url;
       a.download = f.name;
@@ -499,7 +513,8 @@
       a.click();
       a.remove();
     } catch (e) {
-      statusEl.textContent = "签发失败，请重试";
+      pushLog(`get ${f.name}`, "offline", true);
+      updateStatus("offline");
     }
   }
 
@@ -510,25 +525,28 @@
     root.className = "khud";
     root.setAttribute("role", "dialog");
     root.setAttribute("aria-modal", "true");
-    root.setAttribute("aria-label", "快捷终端");
+    root.setAttribute("aria-label", "终端");
     root.innerHTML = `
       <div class="khud__box">
         <div class="khud__bar">
           <span class="khud__prompt" aria-hidden="true">&gt;</span>
-          <input class="khud__in" type="text" autocomplete="off" spellcheck="false" placeholder="s 关键词 · wj 文件 · dl 登录 · ls · go · t 纸色 · ?">
+          <input class="khud__in" type="text" autocomplete="off" spellcheck="false" placeholder="s / wj / dl / ?">
           <button type="button" class="khud__esc" aria-label="关闭">ESC</button>
         </div>
         <ul class="khud__list" role="listbox"></ul>
+        <ul class="khud__log" aria-live="polite"></ul>
         <div class="khud__foot">
-          <span class="khud__stat"></span>
-          <span class="khud__hints"><code>&#96; 开关</code><code>s 词</code><code>wj</code><code>dl</code><code>ls</code><code>go</code><code>?</code></span>
+          <span class="khud__statL"></span>
+          <span class="khud__statR"></span>
         </div>
       </div>`;
     document.body.appendChild(root);
     promptEl = root.querySelector(".khud__prompt");
     input = root.querySelector(".khud__in");
     listEl = root.querySelector(".khud__list");
-    statusEl = root.querySelector(".khud__stat");
+    logEl = root.querySelector(".khud__log");
+    statLeft = root.querySelector(".khud__statL");
+    statRight = root.querySelector(".khud__statR");
 
     try {
       const saved = sessionStorage.getItem("kata:hud:q");
@@ -563,6 +581,8 @@
       }
       if (e.ctrlKey && e.key.toLowerCase() === "l") {
         e.preventDefault();
+        logs.length = 0;
+        renderLog();
         exitSubMode();
         return;
       }
@@ -633,9 +653,9 @@
   function render(items, stat, q) {
     rows = items;
     active = 0;
-    statusEl.textContent = stat || "";
+    updateStatus(stat);
     if (!items.length) {
-      listEl.innerHTML = `<li class="khud__empty">${mode === "vault" ? "此目录暂无匹配项" : "无匹配结果 · 试试 <code>?</code> 查看指令"}</li>`;
+      listEl.innerHTML = "";
       return;
     }
     listEl.innerHTML = items.map((r, i) => `
@@ -647,13 +667,14 @@
   }
 
   function setTheme(m) {
-    const map = { day: "day", "昼": "day", zhou: "day", light: "day", night: "night", "夜": "night", ye: "night", dark: "night", story: "story", "随": "story", sui: "story", "随时段": "story", "随叙事": "story", auto: "story" };
+    const map = { day: "day", "昼": "day", zhou: "day", light: "day", night: "night", "夜": "night", ye: "night", dark: "night", story: "story", "随": "story", sui: "story", auto: "story" };
     const v = map[(m || "").toLowerCase()];
     if (!v) return false;
     try { localStorage.setItem("kata:theme", v); } catch (e) {}
     if (v === "story") delete document.documentElement.dataset.theme;
     else document.documentElement.dataset.theme = v;
     document.querySelectorAll('.seg[data-pref="theme"] button').forEach((b) => b.setAttribute("aria-pressed", String(b.value === v)));
+    pushLog(`t ${v}`, "ok");
     return v;
   }
 
@@ -732,7 +753,7 @@
         const have = new Set(rows.map((r) => r.href));
         const merged = [...rows];
         extra.forEach((p) => { if (!have.has(p.href)) { have.add(p.href); merged.push(postRow(p)); } });
-        if (merged.length !== rows.length) render(merged.slice(0, 12), `命中 ${merged.length} 篇（含正文）`, q);
+        if (merged.length !== rows.length) render(merged.slice(0, 12), `${merged.length} hits`, q);
       } catch (e) {}
     }, 280);
   }
@@ -742,111 +763,84 @@
     const s = (raw || "").trim();
     if (!s) {
       const recent = posts.slice(0, 5).map(postRow);
-      const auth = readAuth();
-      const suffix = auth ? ` · 已登录 ${auth.user && auth.user.id || "Wh1te"}` : "";
-      render(recent, posts.length ? `最近 ${posts.length} 篇${suffix}` : "加载索引中…", "");
+      render(recent, posts.length ? `${posts.length} posts` : "…", "");
       return;
     }
     const parts = s.split(/\s+/);
     const cmd = parts[0].toLowerCase();
     const args = parts.slice(1);
 
-    // 1. 帮助
-    if (cmd === "?" || cmd === "help" || cmd === "h" || cmd === "bz" || cmd === "bangzhu") {
-      render(HELP_ROWS.map((h) => ({ tag: h.tag, title: h.title, sub: h.sub, fill: h.fill, run: h.run })), "指令速查 · 回车填入或执行", "");
+    if (cmd === "?" || cmd === "help" || cmd === "h" || cmd === "bz") {
+      render(HELP_ROWS.map((h) => ({ tag: h.tag, title: h.title, sub: h.sub, fill: h.fill, run: h.run })), "help", "");
       return;
     }
 
-    // 2. 登录 / 退出
     if (cmd === "login" || cmd === "dl" || cmd === "denglu" || cmd === "su") {
-      const cur = readAuth();
-      render([{
-        tag: "auth",
-        title: cur ? `重新登录（当前：${cur.user && cur.user.id || "Wh1te"}）` : "指挥官登录（Wh1te）",
-        sub: "回车输入密码",
-        action: () => startAuth(null),
-      }], "回车输入暗号键", "");
+      render([{ tag: "dl", title: "login Wh1te", sub: "↵", action: () => startAuth(null) }], "auth", "");
       return;
     }
     if (cmd === "logout" || cmd === "tc" || cmd === "tuichu") {
-      const cur = readAuth();
-      render([{
-        tag: "auth",
-        title: cur ? `退出登录（${cur.user && cur.user.id || "Wh1te"}）` : "当前未登录",
-        sub: "清除本地 JWT",
-        action: () => { clearAuth(); exitSubMode(); },
-      }], "回车退出登录", "");
+      render([{ tag: "tc", title: "logout", sub: "↵", action: () => { clearAuth(); pushLog("tc", "logged out"); exitSubMode(); } }], "auth", "");
       return;
     }
 
-    // 3. 私有文件库 wj
     if (cmd === "wj" || cmd === "wenjian" || cmd === "vault" || cmd === "f") {
       const target = args.join("/");
       const authed = !!readAuth();
-      render([{
-        tag: authed ? "R2" : "lock",
-        title: authed ? `打开私有文件库 ${target ? "/" + target : "/"}` : "私有文件库已锁定 · 回车登录后打开",
-        sub: authed ? "R2 + 上海 OSS" : "需指挥官权限",
-        action: () => loadVault(target),
-      }], authed ? "回车浏览目录" : "回车登录解锁", "");
+      render([{ tag: authed ? "wj" : "lock", title: target ? `/${target}` : "/vault", sub: authed ? "R2" : "login", action: () => loadVault(target) }], "wj", "");
       return;
     }
 
-    // 4. 主题切换
     if (cmd === "theme" || cmd === "zhuti" || cmd === "zt" || cmd === "t") {
       const arg = args[0] || "";
       const opts = [
-        { tag: "theme", title: "昼 · 日间暖纸", sub: "day", action: () => { setTheme("day"); close(); } },
-        { tag: "theme", title: "夜 · 深夜靛蓝", sub: "night", action: () => { setTheme("night"); close(); } },
-        { tag: "theme", title: "随时段 · 自动流转", sub: "story", action: () => { setTheme("story"); close(); } },
+        { tag: "day", title: "昼", sub: "day", action: () => { setTheme("day"); close(); } },
+        { tag: "night", title: "夜", sub: "night", action: () => { setTheme("night"); close(); } },
+        { tag: "auto", title: "随", sub: "story", action: () => { setTheme("story"); close(); } },
       ];
       const al = arg.toLowerCase();
       const matched = al ? opts.filter((o) => o.sub.startsWith(al) || o.title.includes(arg)) : opts;
-      render(matched.length ? matched : opts, "回车切换纸色", "");
+      render(matched.length ? matched : opts, "theme", "");
       return;
     }
 
-    // 5. 随机漫步
     if (cmd === "rand" || cmd === "random" || cmd === "sj" || cmd === "suiji") {
       render([{
-        tag: "rand", title: "随机打开一篇站内文章", sub: `共 ${posts.length} 篇可选`,
+        tag: "sj", title: "random post", sub: String(posts.length),
         action: () => {
           if (!posts.length) return;
           const pick = posts[Math.floor(Math.random() * posts.length)];
           close();
           location.href = pick.href;
         },
-      }], "回车立即跳转", "");
+      }], "rand", "");
       return;
     }
 
-    // 6. 站内/站外直达
-    if (cmd === "go" || cmd === "cd" || cmd === "open" || cmd === "tz" || cmd === "tiaozhuan") {
+    if (cmd === "go" || cmd === "cd" || cmd === "open" || cmd === "tz") {
       const q = args.join(" ").toLowerCase();
       const matched = DESTS.filter((d) => !q || d.name.toLowerCase().includes(q) || d.sub.toLowerCase().includes(q) || d.keys.some((k) => k.includes(q)));
-      render(matched.map((d) => ({ tag: d.ext ? "ext" : "page", title: d.name, sub: d.sub, href: d.href, ext: d.ext })), `直达 ${matched.length} 处`, q);
+      render(matched.map((d) => ({ tag: d.ext ? "ext" : "go", title: d.name, sub: d.sub, href: d.href, ext: d.ext })), `${matched.length}`, q);
       return;
     }
 
-    // 7. 列表：ls / fl 或 ls <分类>
-    if (cmd === "ls" || cmd === "fl" || cmd === "fenlei" || cmd === "cat") {
+    if (cmd === "ls" || cmd === "fl" || cmd === "cat") {
       const target = args.join(" ");
       if (!target) {
         const counts = {};
         posts.forEach((p) => (p.catNames || []).forEach((c) => { counts[c] = (counts[c] || 0) + 1; }));
         const list = Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([name, n]) => ({
-          tag: `${n} 篇`, title: name, sub: `s ${name} `, fill: `s ${name} `,
+          tag: String(n), title: name, sub: `s ${name}`, fill: `s ${name} `,
         }));
-        render(list, `共 ${list.length} 个分类 · 回车进入分类搜索`, "");
+        render(list, `${list.length} cats`, "");
         return;
       }
       const cat = matchCategory(target);
       const list = filterPosts(cat || target, "").slice(0, 12).map(postRow);
-      render(list, cat ? `分类「${cat}」· ${list.length} 篇` : `未找到分类「${target}」`, "");
+      render(list, cat ? `${cat} (${list.length})` : "0", "");
       return;
     }
 
-    // 8. 搜索：s <关键词> 或 s <分类> <关键词>，或直接输入文字
     let tokens = (cmd === "s" || cmd === "ss" || cmd === "search" || cmd === "find") ? args : parts;
     let catName = null;
     if (tokens.length >= 2) {
@@ -858,10 +852,7 @@
     }
     const q = tokens.join(" ");
     const hits = filterPosts(catName, q);
-    const stat = catName
-      ? (q ? `分类「${catName}」检索「${q}」· ${hits.length} 篇` : `分类「${catName}」· ${hits.length} 篇`)
-      : (q ? `检索「${q}」· ${hits.length} 篇` : `共 ${hits.length} 篇`);
-    render(hits.slice(0, 12).map(postRow), stat, q);
+    render(hits.slice(0, 12).map(postRow), `${hits.length} hits`, q);
     if (q) scheduleRemoteSearch(catName, q);
   }
 
@@ -870,6 +861,7 @@
     hydrateFromCache();
     isOpen = true;
     root.classList.add("is-open");
+    renderLog();
     if (typeof prefill === "string") {
       setMode("normal");
       input.value = prefill;
@@ -877,7 +869,7 @@
     } else if (mode === "vault") {
       renderVaultList(input.value.trim());
     } else if (mode === "file") {
-      renderFileRows(`${vault.selected ? vault.selected.name : ""} · 按 1 或 2 下载`);
+      renderFileRows(vault.selected ? vault.selected.name : "");
     } else if (mode === "auth") {
       startAuth(authTarget);
     } else {
