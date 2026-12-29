@@ -1023,9 +1023,16 @@
       const tag = (activeEl && activeEl.tagName) || "";
       const typingOther = !inHud && (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (activeEl && activeEl.isContentEditable));
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); toggleHud(); return; }
-      // 反引号键（` / ~，Esc 下方）：单键随时连续开关终端，开关过程保留输入内容
-      if ((e.code === "Backquote" || e.key === "`") && !typingOther && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      // 反引号键（` / ·，Esc 下方）：捕获阶段拦截，兼容中文输入法避免把 · 写入终端输入框
+      if ((e.code === "Backquote" || e.key === "`" || e.key === "·") && !typingOther && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
+        e.stopImmediatePropagation();
+        window.__kataBqAt = performance.now();
+        if (e.repeat) return;
+        if (inHud && activeEl) {
+          activeEl.__preBq = activeEl.value;
+          activeEl.blur();
+        }
         toggleHud();
         return;
       }
@@ -1034,7 +1041,7 @@
         e.preventDefault();
         openHud();
       }
-    });
+    }, { capture: true });
   }
 
   /* ---------- 启动 ---------- */
