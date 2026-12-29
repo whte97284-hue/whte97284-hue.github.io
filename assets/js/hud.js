@@ -189,7 +189,8 @@
 .khud__tag{font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11.5px;color:var(--ink-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .khud__title{font-size:14px;letter-spacing:.04em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .khud__title mark{background:none;color:var(--thread);font-weight:600;border-bottom:1px solid color-mix(in srgb,var(--thread) 48%,transparent)}
-.khud__sub{font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11px;color:var(--ink-faint);white-space:nowrap;max-width:12em;overflow:hidden;text-overflow:ellipsis}
+.khud__sub{font-family:var(--mono,ui-monospace,Consolas,monospace);font-variant-numeric:tabular-nums;font-size:11px;color:var(--ink-faint);white-space:nowrap;max-width:12em;overflow:hidden;text-overflow:ellipsis;transition:opacity .16s ease}
+.khud__sub.is-tick{opacity:.38}
 .khud__log{margin:0;padding:8px 16px;list-style:none;border-top:1px solid var(--rule);font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11.5px;line-height:1.65;color:var(--ink-faint);text-align:left;max-height:124px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 18%,transparent) transparent}
 .khud__log:empty{display:none}
 .khud__log li{display:flex;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:khudFade .16s ease-out}
@@ -418,14 +419,33 @@
     render(list, `/${vault.prefix} (${vault.dirs.length}d ${vault.files.length}f)`, q, { animate });
   }
 
-  async function probeFile(file) {
+  function updateFileSub(idx, text, stat) {
+    if (mode !== "file" || !listEl) return;
+    const li = listEl.children[idx];
+    const sub = li && li.querySelector(".khud__sub");
+    if (sub && sub.textContent !== text) {
+      sub.classList.add("is-tick");
+      sub.textContent = text;
+      requestAnimationFrame(() => sub.classList.remove("is-tick"));
+    }
+    if (stat !== undefined) updateStatus(stat);
+  }
+
+  let probeSeq = 0;
+  async function probeFile(file, isReprobe = false) {
+    const seq = ++probeSeq;
     vault.selected = file;
     vault.probe = {
       r2: { ok: false, pending: true, sub: "…" },
       oss: { ok: false, pending: true, sub: "…" },
     };
-    setMode("file");
-    renderFileRows(file.name, true);
+    if (isReprobe && mode === "file" && listEl && listEl.children.length >= 2) {
+      updateFileSub(0, "…");
+      updateFileSub(1, "…", `${file.name} · ${fmtSize(file.size)}`);
+    } else {
+      setMode("file");
+      renderFileRows(`${file.name} · ${fmtSize(file.size)}`, true);
+    }
 
     const t0 = performance.now();
     try {
@@ -434,46 +454,52 @@
         headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ key: file.key }),
       });
+      if (seq !== probeSeq) return;
       const r2Ms = Math.round(performance.now() - t0);
       if (res.status === 401) { clearAuth(); startAuth({ type: "wj", prefix: vault.prefix }); return; }
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) {
         vault.probe.r2 = { ok: false, pending: false, sub: `err ${res.status}` };
         vault.probe.oss = { ok: false, pending: false, sub: "—" };
+        updateFileSub(0, vault.probe.r2.sub);
+        updateFileSub(1, vault.probe.oss.sub);
         pushLog(`probe ${file.name}`, `err ${res.status}`, true);
-        if (mode === "file") renderFileRows(file.name);
         return;
       }
 
       vault.probe.r2 = data.r2 && data.r2.available
         ? { ok: true, pending: false, sub: `${r2Ms}ms · ${data.colo || "APAC"}` }
         : { ok: false, pending: false, sub: "404" };
+      updateFileSub(0, vault.probe.r2.sub);
 
       if (!data.oss || !data.oss.configured || !data.oss.probeUrl) {
         vault.probe.oss = { ok: false, pending: false, sub: "—" };
+        updateFileSub(1, vault.probe.oss.sub);
         pushLog(`probe ${file.name}`, `r2:${r2Ms}ms oss:—`);
-        if (mode === "file") renderFileRows(`${file.name} · ${fmtSize(file.size)}`);
         return;
       }
 
-      if (mode === "file") renderFileRows(`${file.name} · ${fmtSize(file.size)}`);
       const t1 = performance.now();
       try {
         const oRes = await fetch(data.oss.probeUrl, { method: "HEAD", mode: "cors" });
+        if (seq !== probeSeq) return;
         const ossMs = Math.round(performance.now() - t1);
         vault.probe.oss = oRes.ok
-          ? { ok: true, pending: false, sub: `${ossMs}ms` }
+          ? { ok: true, pending: false, sub: `${ossMs}ms · SH` }
           : { ok: false, pending: false, sub: String(oRes.status) };
       } catch (oe) {
+        if (seq !== probeSeq) return;
         vault.probe.oss = { ok: false, pending: false, sub: "err" };
       }
+      updateFileSub(1, vault.probe.oss.sub);
       pushLog(`probe ${file.name}`, `r2:${vault.probe.r2.sub} oss:${vault.probe.oss.sub}`);
-      if (mode === "file") renderFileRows(`${file.name} · ${fmtSize(file.size)}`);
     } catch (e) {
+      if (seq !== probeSeq) return;
       vault.probe.r2 = { ok: false, pending: false, sub: "err" };
       vault.probe.oss = { ok: false, pending: false, sub: "—" };
+      updateFileSub(0, "err");
+      updateFileSub(1, "—");
       pushLog(`probe ${file.name}`, "offline", true);
-      if (mode === "file") renderFileRows(file.name);
     }
   }
 
@@ -484,7 +510,7 @@
     render([
       { tag: "1", title: "R2", sub: p.r2.sub, action: () => downloadFile("r2") },
       { tag: "2", title: "OSS", sub: p.oss.sub, action: () => downloadFile("oss") },
-      { tag: "r", title: "reprobe", sub: "", action: () => probeFile(f) },
+      { tag: "r", title: "reprobe", sub: "", action: () => probeFile(f, true) },
       { tag: "..", title: "..", sub: `/${vault.prefix}`, action: () => { setMode("vault"); renderVaultList("", true); } },
     ], stat, "", { animate });
   }
@@ -569,7 +595,7 @@
         const v = input.value.trim().toLowerCase();
         if (v === "1") { input.value = ""; downloadFile("r2"); return; }
         if (v === "2") { input.value = ""; downloadFile("oss"); return; }
-        if (v === "r") { input.value = ""; probeFile(vault.selected); return; }
+        if (v === "r") { input.value = ""; probeFile(vault.selected, true); return; }
         if (v === ".." || v === "q") { input.value = ""; setMode("vault"); renderVaultList(""); return; }
         return;
       }
