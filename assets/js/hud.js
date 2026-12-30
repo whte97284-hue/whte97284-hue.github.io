@@ -212,7 +212,7 @@ html.khud-lock{overscroll-behavior:none}
 .khud__item.is-act .khud__tag{color:var(--ink-soft)}
 .khud__title{min-width:0;font-size:14px;letter-spacing:.03em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .khud__title mark{background:none;color:var(--thread);font-weight:600;border-bottom:1px solid color-mix(in srgb,var(--thread) 48%,transparent)}
-.khud__sub{font-family:var(--mono,ui-monospace,Consolas,monospace);font-variant-numeric:tabular-nums;font-size:11px;color:var(--ink-faint);text-align:right;white-space:nowrap;max-width:13em;overflow:hidden;text-overflow:ellipsis;transition:opacity .16s ease,color .16s ease}
+.khud__sub{font-family:var(--mono,ui-monospace,Consolas,monospace);font-variant-numeric:tabular-nums;font-size:11px;color:var(--ink-faint);text-align:right;white-space:nowrap;max-width:17em;overflow:hidden;text-overflow:ellipsis;transition:opacity .16s ease,color .16s ease}
 .khud__sub.is-tick{opacity:.35}
 .khud__sub.is-wait{animation:khudPulse 1.1s ease-in-out infinite}
 .khud__sub.is-err{color:var(--thread)}
@@ -1051,6 +1051,8 @@ html.khud-lock{overscroll-behavior:none}
   const fmtAge = (s) => (s == null ? "—" : s < 60 ? `${s}s` : s < 3600 ? `${Math.round(s / 60)}m` : `${(s / 3600).toFixed(1)}h`);
   const fmtSvc = (x) => (!x ? "—" : x.up ? `up ${x.ms}ms` : (x.err || `down ${x.status || ""}`).trim());
 
+  const fmtUp = (h) => (h == null ? "—" : h >= 24 ? `${Math.floor(h / 24)}d` : `${Math.round(h)}h`);
+
   async function runOps(isReprobe = false) {
     if (!readAuth()) { startAuth({ type: "zt" }); return; }
     const seq = ++opsSeq;
@@ -1061,9 +1063,12 @@ html.khud-lock{overscroll-behavior:none}
       { tag: "r2", title: "R2 (kata-vault)", sub: "…", action: () => runOps(true) },
       { tag: "oss", title: "OSS (kata-vault-sh)", sub: "…", action: () => runOps(true) },
       { tag: "cf", title: "Edge & Cache", sub: "…", action: () => runOps(true) },
+      { tag: "cpu", title: "服务器 CPU", sub: "…", sep: true, action: () => runOps(true) },
+      { tag: "mem", title: "内存 · 磁盘", sub: "…", action: () => runOps(true) },
+      { tag: "doc", title: "Docker 容器", sub: "…", action: () => runOps(true) },
     ];
-    if (isReprobe && mode === "ops" && listEl && listEl.children.length === 6) {
-      for (let i = 0; i < 6; i++) updateRowSub(i, "…");
+    if (isReprobe && mode === "ops" && listEl && listEl.children.length === 9) {
+      for (let i = 0; i < 9; i++) updateRowSub(i, "…");
       updateStatus("probing…");
     } else {
       setMode("ops");
@@ -1090,6 +1095,22 @@ html.khud-lock{overscroll-behavior:none}
       const c = d.cache || {};
       updateRowSub(5, `${d.colo || "CF"} · L2 ${fmtAge(c.l2AgeS)} · cron ${fmtAge(c.cronAgeS)}`, `${d.colo || "CF"} · r reprobe`);
 
+      const sv = d.server || {};
+      if (sv.ok) {
+        const cpuStr = `${sv.cpu != null ? Math.round(sv.cpu) + "%" : "—"}${sv.tempC != null ? " · " + sv.tempC + "°C" : ""} · up ${fmtUp(sv.uptimeH)}`;
+        const diskStr = [sv.diskC != null ? `C:${Math.round(sv.diskC)}%` : "", sv.diskD != null ? `D:${Math.round(sv.diskD)}%` : ""].filter(Boolean).join(" ");
+        const memStr = `${sv.ramUsedGb != null ? Number(sv.ramUsedGb).toFixed(1) : "—"}/${sv.ramTotalGb != null ? Number(sv.ramTotalGb).toFixed(1) : "—"}G${diskStr ? " · " + diskStr : ""}`;
+        const docWarn = sv.stale || (sv.dockerTotal > 0 && sv.dockerUp < sv.dockerTotal);
+        const docStr = `${sv.dockerUp != null ? sv.dockerUp : "—"}/${sv.dockerTotal != null ? sv.dockerTotal : "—"} up · ${sv.stale ? "stale " : ""}${fmtAge(sv.ageS)}前`;
+        updateRowSub(6, cpuStr, undefined, sv.stale || sv.cpu >= 90);
+        updateRowSub(7, memStr, undefined, sv.stale || sv.ramPct >= 98);
+        updateRowSub(8, docStr, undefined, docWarn);
+      } else {
+        updateRowSub(6, "no data", undefined, true);
+        updateRowSub(7, "—");
+        updateRowSub(8, "—");
+      }
+
       const upCount = [h.wp, h.alist, h.pixiv].filter((x) => x && x.up).length;
       if (d.oss && d.oss.configured && d.oss.probeUrl) {
         const tOss = performance.now();
@@ -1098,7 +1119,7 @@ html.khud-lock{overscroll-behavior:none}
           if (seq !== opsSeq || mode !== "ops") { setLoading(false); return; }
           const oms = Math.round(performance.now() - tOss);
           updateRowSub(4, oRes.ok ? `up ${oms}ms · SH` : `err ${oRes.status}`, undefined, !oRes.ok);
-          pushLog("zt", `home ${upCount}/3 · r2 ${d.r2 && d.r2.up ? "ok" : "err"} · oss ${oRes.ok ? oms + "ms" : oRes.status}`);
+          pushLog("zt", `home ${upCount}/3 · cpu ${sv.ok ? Math.round(sv.cpu) + "%" : "—"} · oss ${oRes.ok ? oms + "ms" : oRes.status}`);
         } catch {
           if (seq !== opsSeq || mode !== "ops") { setLoading(false); return; }
           updateRowSub(4, "err", undefined, true);
@@ -1106,13 +1127,13 @@ html.khud-lock{overscroll-behavior:none}
         }
       } else {
         updateRowSub(4, "—");
-        pushLog("zt", `home ${upCount}/3 · r2 ${d.r2 && d.r2.up ? "ok" : "err"}`);
+        pushLog("zt", `home ${upCount}/3 · cpu ${sv.ok ? Math.round(sv.cpu) + "%" : "—"}`);
       }
       setLoading(false);
     } catch {
       setLoading(false);
       if (seq !== opsSeq || mode !== "ops") return;
-      for (let i = 0; i < 6; i++) updateRowSub(i, "offline", undefined, true);
+      for (let i = 0; i < 9; i++) updateRowSub(i, "offline", undefined, true);
       pushLog("zt", "offline", true);
       updateStatus("offline");
     }
