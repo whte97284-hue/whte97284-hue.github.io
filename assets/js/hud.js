@@ -500,14 +500,17 @@ html.khud-lock{overscroll-behavior:none}
   }
 
   /* ---------- 文件库 wj ---------- */
-  async function loadVault(prefix) {
+  async function loadVault(prefix, { keepInput = false } = {}) {
     if (!readAuth()) { startAuth({ type: "wj", prefix: prefix || "" }); return; }
     const norm = String(prefix || "").replace(/^\/+/, "");
+    const sameDir = mode === "vault" && vault.prefix === (norm && !norm.endsWith("/") ? norm + "/" : norm);
     vault.prefix = norm && !norm.endsWith("/") ? norm + "/" : norm;
     vault.selected = null;
-    setMode("vault");
+    if (!(keepInput && sameDir)) {
+      setMode("vault");
+    }
     setLoading(true);
-    if (listEl) listEl.classList.add("is-busy");
+    if (listEl && !keepInput) listEl.classList.add("is-busy");
     updateStatus(`/${vault.prefix} …`);
     try {
       const res = await fetch(`${API_BASE}/vault/list?prefix=${encodeURIComponent(vault.prefix)}`, { headers: authHeaders() });
@@ -523,7 +526,9 @@ html.khud-lock{overscroll-behavior:none}
       vault.dirs = Array.isArray(data.dirs) ? data.dirs : [];
       vault.files = Array.isArray(data.files) ? data.files : [];
       pushLog(`wj /${vault.prefix}`, `${vault.dirs.length}d ${vault.files.length}f`);
-      renderVaultList("", true);
+      const curQ = keepInput && input ? input.value.trim() : "";
+      renderVaultList(curQ, !curQ);
+      if (!keepInput && !isCoarse()) safeFocus();
     } catch (e) {
       setLoading(false);
       if (listEl) listEl.classList.remove("is-busy");
@@ -538,37 +543,48 @@ html.khud-lock{overscroll-behavior:none}
     const subCmd = parts[0] ? parts[0].toLowerCase() : "";
     const subArg = parts.slice(1).join(" ").trim();
 
-    // 在 wj> 模式下直接支持 up / md / zip / rm 子命令
-    if (subCmd === "up" || subCmd === "upload") {
-      render([{ tag: "up", title: `upload to /${vault.prefix}`, sub: "多选 · 双源", action: () => { input.value = ""; syncClearBtn(); triggerUpload(); } }], `/${vault.prefix}`, "");
-      return;
+    // 在 wj> 模式下实时匹配 up / md / zip / rm 子命令（支持前缀输入不闪烁消失）
+    const cmdRows = [];
+    if (subCmd && ("upload".startsWith(subCmd) || subCmd === "up")) {
+      cmdRows.push({
+        tag: "up",
+        title: `上传到 /${vault.prefix}`,
+        sub: "多选 · 双源",
+        action: () => { input.value = ""; syncClearBtn(); renderVaultList(""); triggerUpload(); },
+      });
     }
-    if (subCmd === "md" || subCmd === "mkdir") {
+    if (subCmd && ("mkdir".startsWith(subCmd) || "md".startsWith(subCmd))) {
       const target = subArg ? (vault.prefix + subArg.replace(/^\/+/, "")) : "";
-      render([{
+      cmdRows.push({
         tag: "md",
-        title: target ? `mkdir /${target.replace(/\/?$/, "/")}` : "mkdir <文件夹名>",
-        sub: target ? "R2 + OSS" : "输入名称",
-        action: () => { if (target) { input.value = ""; syncClearBtn(); makeVaultDir(target); } },
-      }], `/${vault.prefix}`, "");
-      return;
+        title: target ? `新建 /${target.replace(/\/?$/, "/")}` : "新建文件夹（输入 md 名称）",
+        sub: target ? "R2 + OSS · ↵" : "回车补全",
+        action: () => {
+          if (target) { input.value = ""; syncClearBtn(); makeVaultDir(target); }
+          else { input.value = "md "; syncClearBtn(); safeFocus(); renderVaultList("md "); }
+        },
+      });
     }
-    if (subCmd === "zip" || subCmd === "dlall") {
+    if (subCmd && ("zip".startsWith(subCmd) || "dlall".startsWith(subCmd))) {
       const src = subArg === "r2" ? "r2" : "oss";
-      render([
-        { tag: "zip", title: `pack /${vault.prefix || "vault"} (.zip)`, sub: src === "r2" ? "via R2" : "via OSS", action: () => { input.value = ""; syncClearBtn(); downloadFolderZip(vault.prefix, src); } },
-        { tag: "r2", title: `pack via R2`, sub: "fallback", action: () => { input.value = ""; syncClearBtn(); downloadFolderZip(vault.prefix, "r2"); } },
-      ], `/${vault.prefix}`, "");
-      return;
+      cmdRows.push({
+        tag: "zip",
+        title: `打包 /${vault.prefix || "vault"} (.zip)`,
+        sub: src === "r2" ? "R2" : "OSS",
+        action: () => { input.value = ""; syncClearBtn(); renderVaultList(""); downloadFolderZip(vault.prefix, src); },
+      });
     }
     if ((subCmd === "rm" || subCmd === "del") && subArg) {
       const target = subArg.startsWith("/") ? subArg.slice(1) : (vault.prefix + subArg);
-      render([{
+      cmdRows.push({
         tag: "rm",
-        title: `delete /${target}`,
+        title: `删除 /${target}`,
         sub: "R2 + OSS · ↵",
         action: () => { input.value = ""; syncClearBtn(); deleteVaultKey(target); },
-      }], `/${vault.prefix}`, "");
+      });
+    }
+    if (cmdRows.length && (subArg || subCmd === "up" || subCmd === "upload" || subCmd === "md" || subCmd === "mkdir" || subCmd === "zip" || subCmd === "dlall")) {
+      render(cmdRows, `/${vault.prefix}`, "");
       return;
     }
 
@@ -583,8 +599,12 @@ html.khud-lock{overscroll-behavior:none}
     vault.files.filter((f) => matchNamePy(f.name, rawQ)).forEach((f) => {
       list.push({ tag: extTag(f.name), title: f.name, titleIdx: indexChars(f.name), sub: fmtSize(f.size), action: () => probeFile(f) });
     });
+    if (cmdRows.length) {
+      cmdRows.forEach((r, idx) => list.push({ ...r, sep: idx === 0 && list.length > 0, actRow: true }));
+    }
     if (!rawQ) {
       list.push({ tag: "up", title: "上传文件", sub: "多选 · 双源", sep: list.length > 0, actRow: true, action: () => triggerUpload() });
+      list.push({ tag: "md", title: "新建文件夹", sub: "md 名称", actRow: true, action: () => { input.value = "md "; syncClearBtn(); safeFocus(); renderVaultList("md "); } });
       if (vault.files.length || vault.dirs.length) {
         list.push({ tag: "zip", title: "打包下载", sub: ".zip", actRow: true, action: () => downloadFolderZip(vault.prefix, "oss") });
       }
@@ -727,7 +747,7 @@ html.khud-lock{overscroll-behavior:none}
       }
     }
     setLoading(false);
-    if (okCount > 0) loadVault(vault.prefix);
+    if (okCount > 0) loadVault(vault.prefix, { keepInput: true });
     else updateStatus(`/${vault.prefix}`);
   }
 
@@ -748,7 +768,7 @@ html.khud-lock{overscroll-behavior:none}
       const d = await res.json().catch(() => ({}));
       if (res.ok && d.ok) {
         pushLog(`md /${clean}`, d.oss ? "r2+oss" : "r2");
-        loadVault(vault.prefix);
+        loadVault(vault.prefix, { keepInput: true });
       } else {
         pushLog(`md /${clean}`, `err ${res.status}`, true);
         updateStatus(`err ${res.status}`);
@@ -777,7 +797,7 @@ html.khud-lock{overscroll-behavior:none}
       const d = await res.json().catch(() => ({}));
       if (res.ok && d.ok) {
         pushLog(`rm ${clean.split("/").pop() || clean}`, d.oss ? "r2+oss" : "r2");
-        loadVault(vault.prefix);
+        loadVault(vault.prefix, { keepInput: true });
       } else {
         pushLog(`rm ${clean}`, d.error || `err ${res.status}`, true);
         updateStatus(d.error || `err ${res.status}`);
@@ -1256,6 +1276,10 @@ html.khud-lock{overscroll-behavior:none}
         input.value = (input.__preBq != null && cleaned === input.__preBq) ? input.__preBq : cleaned;
         delete input.__preBq;
       }
+      if (!isOpen) return;
+      syncClearBtn();
+      if (mode === "vault") renderVaultList(input.value.trim());
+      else if (mode === "normal") evaluate(input.value);
     });
 
     input.addEventListener("input", () => {
