@@ -203,14 +203,16 @@ html.khud-lock{overscroll-behavior:none}
 @keyframes khudLoad{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
 @keyframes khudPulse{0%,100%{opacity:.28}50%{opacity:.78}}
 @keyframes khudShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}60%{transform:translateX(3px)}85%{transform:translateX(-1.5px)}}
-.khud__item{position:relative;display:grid;grid-template-columns:3.8em 1fr auto;gap:10px;align-items:baseline;padding:9px 16px;cursor:pointer;user-select:none;-webkit-user-select:none;transition:background-color .14s ease,opacity .1s ease;text-align:left}
+.khud__item{position:relative;display:grid;grid-template-columns:3.1em minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 16px;cursor:pointer;user-select:none;-webkit-user-select:none;transition:background-color .14s ease,opacity .1s ease;text-align:left}
+.khud__item.is-sep{margin-top:4px;padding-top:11px;border-top:1px solid var(--rule)}
+.khud__item.is-act-row .khud__title{color:var(--ink-soft);font-size:13px}
 .khud__item.is-act{background:color-mix(in srgb,var(--ink) 5%,transparent)}
 .khud__item:active{background:color-mix(in srgb,var(--ink) 9%,transparent)}
 .khud__tag{font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11.5px;color:var(--ink-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .14s ease}
 .khud__item.is-act .khud__tag{color:var(--ink-soft)}
-.khud__title{font-size:14px;letter-spacing:.04em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.khud__title{min-width:0;font-size:14px;letter-spacing:.03em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .khud__title mark{background:none;color:var(--thread);font-weight:600;border-bottom:1px solid color-mix(in srgb,var(--thread) 48%,transparent)}
-.khud__sub{font-family:var(--mono,ui-monospace,Consolas,monospace);font-variant-numeric:tabular-nums;font-size:11px;color:var(--ink-faint);white-space:nowrap;max-width:13em;overflow:hidden;text-overflow:ellipsis;transition:opacity .16s ease,color .16s ease}
+.khud__sub{font-family:var(--mono,ui-monospace,Consolas,monospace);font-variant-numeric:tabular-nums;font-size:11px;color:var(--ink-faint);text-align:right;white-space:nowrap;max-width:13em;overflow:hidden;text-overflow:ellipsis;transition:opacity .16s ease,color .16s ease}
 .khud__sub.is-tick{opacity:.35}
 .khud__sub.is-wait{animation:khudPulse 1.1s ease-in-out infinite}
 .khud__sub.is-err{color:var(--thread)}
@@ -234,7 +236,7 @@ html.khud-lock{overscroll-behavior:none}
   .khud__bar{padding:11px 14px}
   .khud__in{font-size:16px}
   .khud__clr{width:28px;height:28px;font-size:16px}
-  .khud__item{grid-template-columns:3.4em 1fr auto;padding:12px 14px;min-height:44px;align-items:center}
+  .khud__item{grid-template-columns:2.9em minmax(0,1fr) auto;gap:10px;padding:12px 14px;min-height:44px;align-items:center}
   .khud__log{max-height:80px;padding:6px 14px}
   .khud__foot{padding:7px 14px}
 }
@@ -573,21 +575,21 @@ html.khud-lock{overscroll-behavior:none}
     const list = [];
     if (vault.prefix && !rawQ) {
       const parent = vault.prefix.replace(/[^/]+\/$/, "");
-      list.push({ tag: "..", title: "..", sub: parent ? `/${parent}` : "/", action: () => loadVault(parent) });
+      list.push({ tag: "..", title: parent ? `/${parent}` : "/", sub: "返回", action: () => loadVault(parent) });
     }
     vault.dirs.filter((d) => matchNamePy(d.name, rawQ)).forEach((d) => {
-      list.push({ tag: "dir", title: d.name + "/", titleIdx: indexChars(d.name), sub: "", action: () => loadVault(d.prefix) });
+      list.push({ tag: "dir", title: d.name + "/", titleIdx: indexChars(d.name), sub: "›", action: () => loadVault(d.prefix) });
     });
     vault.files.filter((f) => matchNamePy(f.name, rawQ)).forEach((f) => {
       list.push({ tag: extTag(f.name), title: f.name, titleIdx: indexChars(f.name), sub: fmtSize(f.size), action: () => probeFile(f) });
     });
     if (!rawQ) {
-      list.push({ tag: "+", title: "upload", sub: "up · md · rm", action: () => triggerUpload() });
+      list.push({ tag: "up", title: "上传文件", sub: "多选 · 双源", sep: list.length > 0, actRow: true, action: () => triggerUpload() });
       if (vault.files.length || vault.dirs.length) {
-        list.push({ tag: "zip", title: "download folder", sub: "打包 .zip", action: () => downloadFolderZip(vault.prefix, "oss") });
+        list.push({ tag: "zip", title: "打包下载", sub: ".zip", actRow: true, action: () => downloadFolderZip(vault.prefix, "oss") });
       }
     }
-    render(list, `/${vault.prefix} (${vault.dirs.length}d ${vault.files.length}f)`, rawQ, { animate });
+    render(list, `/${vault.prefix} · ${vault.dirs.length}d ${vault.files.length}f`, rawQ, { animate });
   }
 
   /* ---------- 零依赖 Store 模式 ZIP 打包器（UTF-8 文件名不乱码） ---------- */
@@ -1061,23 +1063,24 @@ html.khud-lock{overscroll-behavior:none}
     render([
       { tag: "1", title: "R2", sub: p.r2.sub, action: () => downloadFile("r2") },
       { tag: "2", title: "OSS", sub: p.oss.sub, action: () => downloadFile("oss") },
-      { tag: "3", title: "share link", sub: "10m · copy", action: () => copyShareLink() },
-      { tag: "r", title: "reprobe", sub: "", action: () => probeFile(f, true) },
+      { tag: "3", title: "临时直链", sub: "10m · 复制", action: () => copyShareLink() },
+      { tag: "r", title: "重新探活", sub: "probe", sep: true, actRow: true, action: () => probeFile(f, true) },
       {
         tag: "rm",
-        title: "delete",
+        title: "删除文件",
         sub: "R2 + OSS",
+        actRow: true,
         action: () => {
           if (!rmArmed) {
             rmArmed = true;
-            updateRowSub(4, "confirm? ↵", "press again to delete", true);
+            updateRowSub(4, "再按确认 ↵", "confirm delete", true);
             return;
           }
           rmArmed = false;
           deleteVaultKey(f.key);
         },
       },
-      { tag: "..", title: "..", sub: `/${vault.prefix}`, action: () => { setMode("vault"); renderVaultList("", true); } },
+      { tag: "..", title: `/${vault.prefix}`, sub: "返回", actRow: true, action: () => { setMode("vault"); renderVaultList("", true); } },
     ], stat, "", { animate });
   }
 
@@ -1470,7 +1473,7 @@ html.khud-lock{overscroll-behavior:none}
     }
     if (listWrap) listWrap.classList.remove("is-empty");
     listEl.innerHTML = items.map((r, i) => `
-      <li class="khud__item${i === 0 ? " is-act" : ""}" role="option" aria-selected="${i === 0}" data-i="${i}">
+      <li class="khud__item${i === 0 ? " is-act" : ""}${r.sep ? " is-sep" : ""}${r.actRow ? " is-act-row" : ""}" role="option" aria-selected="${i === 0}" data-i="${i}">
         <span class="khud__tag">${esc(r.tag)}</span>
         <span class="khud__title">${r.rawTitle ? r.rawTitle : hl(r.title, q, r.titleIdx)}</span>
         <span class="khud__sub${r.sub === "…" ? " is-wait" : ""}">${esc(r.sub || "")}</span>
