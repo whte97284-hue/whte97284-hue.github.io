@@ -720,8 +720,8 @@ html.vt-close { --vt-ease: cubic-bezier(.2, .75, .18, 1); --vt-dur: .82s; }
 ::view-transition-old(kata-hero), ::view-transition-new(kata-hero) { width: 100%; height: 100%; object-fit: cover; mix-blend-mode: normal; }
 ::view-transition-old(kata-hero) { animation: none; opacity: 1; }
 ::view-transition-new(kata-hero) { animation: vt-fade-in calc(var(--vt-dur) * .55) calc(var(--vt-dur) * .3) var(--ease-out) both; }
-/* 只有一端（例如合上时列表行没有图）：旧画面一边退远一边淡出；新画面单独浮现 */
-::view-transition-old(kata-hero):only-child { animation: vt-recede calc(var(--vt-dur) * .7) var(--ease-out) both; }
+/* 只有一端（例如合上时列表行没有封面图）：旧画面轻缩并平滑淡出，不再以 opacity:1 挡住新页造成硬切 */
+::view-transition-old(kata-hero):only-child { animation: vt-hero-out calc(var(--vt-dur) * .65) var(--ease-out) both; }
 ::view-transition-new(kata-hero):only-child { animation: vt-fade-in calc(var(--vt-dur) * .6) calc(var(--vt-dur) * .2) var(--ease-out) both; }
 ::view-transition-old(kata-title):only-child, ::view-transition-old(kata-stamp):only-child { animation: vt-fade-out calc(var(--vt-dur) * .35) var(--ease-out) both; }
 /* 文字：保持字形比例（不拉伸），旧字先淡出、新字后浮现 */
@@ -752,6 +752,7 @@ html.vt-close::view-transition-new(kata-hero) { animation-delay: calc(var(--vt-d
 
 @keyframes vt-fade-in { from { opacity: 0; } }
 @keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-hero-out { to { opacity: 0; transform: scale(.965); } }
 @keyframes vt-recede { to { transform: scale(1.04); filter: blur(5px); } }   /* 退远 = 推近、失焦；不淡出，也不缩小到露出四边 */
 @keyframes vt-return { from { opacity: 0; transform: scale(1.015); } }
 
@@ -792,17 +793,21 @@ html.vt-close::view-transition-new(kata-hero) { animation-delay: calc(var(--vt-d
   .opener__title, .opener__time { opacity: 1; transform: none; }
   .post-hero > .opener__stage::after {
     content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    transition: opacity .75s var(--ease-out);
     background:
       linear-gradient(to top, var(--bg) 0%, color-mix(in srgb, var(--bg) 82%, transparent) 6%, color-mix(in srgb, var(--bg) 36%, transparent) 14%, transparent 25%),
       linear-gradient(to top, rgb(6 12 30 / .44) 15%, transparent 54%);
   }
   .opener > .opener__stage::after {
+    transition: opacity .75s var(--ease-out);
     background:
       linear-gradient(to top, var(--bg) 0%, color-mix(in srgb, var(--bg) 82%, transparent) 6%, color-mix(in srgb, var(--bg) 36%, transparent) 14%, transparent 25%),
       linear-gradient(to top, rgb(6 12 30 / .52) 15%, transparent 54%),
       linear-gradient(to right, rgb(6 12 30 / .32), transparent 55%);
     opacity: 1;
   }
+  html.vt-open .post-hero > .opener__stage::after,
+  html.vt-open .opener > .opener__stage::after { opacity: 0; transition: none; }
   .post-hero__head { padding-bottom: clamp(92px, 16vh, 140px); }
   .opener__title { bottom: clamp(88px, 16vh, 140px); }
   .post-hero__cue { bottom: 26px; opacity: .45; }
