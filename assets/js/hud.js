@@ -171,16 +171,26 @@
 html.khud-lock{overscroll-behavior:none}
 .khud{position:fixed;top:0;left:0;right:0;height:100dvh;z-index:160;display:grid;place-items:start center;padding:clamp(56px,13vh,140px) 16px 24px;background:color-mix(in srgb,var(--bg) 28%,rgb(6 12 30 / .28));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;pointer-events:none;touch-action:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;transition:opacity .18s cubic-bezier(.16,1,.3,1)}
 .khud.is-open{opacity:1;pointer-events:auto}
-.khud__box{width:min(92vw,540px);max-height:calc(100% - 8px);display:flex;flex-direction:column;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(18px) saturate(1.1);-webkit-backdrop-filter:blur(18px) saturate(1.1);color:var(--ink);border:1px solid var(--rule);border-radius:3px;box-shadow:0 28px 80px -28px rgb(6 12 30 / .38);overflow:hidden;transform:translateY(-6px) scale(.99);will-change:transform,opacity;transition:transform .22s cubic-bezier(.16,1,.3,1)}
+.khud__box{width:min(92vw,540px);max-height:calc(100% - 8px);display:flex;flex-direction:column;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(18px) saturate(1.1);-webkit-backdrop-filter:blur(18px) saturate(1.1);color:var(--ink);border:1px solid var(--rule);border-radius:3px;box-shadow:0 28px 80px -28px rgb(6 12 30 / .38),inset 0 1px 0 color-mix(in srgb,var(--ink) 4%,transparent);overflow:hidden;transform:translateY(-6px) scale(.99);will-change:transform,opacity;transition:transform .22s cubic-bezier(.16,1,.3,1)}
 .khud.is-open .khud__box{transform:none}
-.khud__bar{flex:none;display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--rule);touch-action:none}
+.khud__box.is-shake{animation:khudShake .24s cubic-bezier(.36,.07,.19,.97)}
+.khud__bar{position:relative;flex:none;display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--rule);touch-action:none}
+.khud__bar::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--thread),transparent);opacity:0;transform:translateX(-100%);pointer-events:none}
+.khud__bar.is-loading::after{opacity:.72;animation:khudLoad 1.05s cubic-bezier(.4,0,.2,1) infinite}
 .khud__prompt{flex:none;color:var(--thread);font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:13.5px;font-weight:600;line-height:1;transition:opacity .14s ease}
 .khud__prompt.is-swap{opacity:.35}
-.khud__in{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--ink);font-family:var(--serif);font-size:14.5px;letter-spacing:.03em;line-height:1.4;-webkit-appearance:none;appearance:none;border-radius:0}
+.khud__in{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--ink);caret-color:var(--thread);font-family:var(--serif);font-size:14.5px;letter-spacing:.03em;line-height:1.4;-webkit-appearance:none;appearance:none;border-radius:0}
+.khud__clr{flex:none;width:22px;height:22px;margin:-4px -4px -4px 0;padding:0;border:0;background:none;color:var(--ink-faint);font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:14px;line-height:1;cursor:pointer;display:grid;place-items:center;border-radius:2px;opacity:0;pointer-events:none;transform:scale(.86);transition:opacity .14s ease,transform .14s ease,color .14s ease}
+.khud__clr.is-show{opacity:.65;pointer-events:auto;transform:none}
+.khud__clr:hover{opacity:1;color:var(--ink)}
+.khud__clr:active{transform:scale(.9)}
 .khud__listWrap{position:relative;flex:0 1 auto;min-height:0;overflow:hidden;transition:height .18s cubic-bezier(.16,1,.3,1)}
 .khud__listWrap.is-empty{display:none}
 .khud__cursor{position:absolute;left:0;top:0;width:2px;height:20px;background:var(--thread);pointer-events:none;opacity:0;transform:translate3d(0,0,0);transition:transform .15s cubic-bezier(.16,1,.3,1),height .15s cubic-bezier(.16,1,.3,1),opacity .14s ease;z-index:2}
 .khud__list{position:relative;list-style:none;margin:0;padding:4px 0;max-height:min(48vh,320px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;text-align:left;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 18%,transparent) transparent;transition:opacity .16s ease}
+.khud__list.has-top{-webkit-mask-image:linear-gradient(to bottom,transparent,#000 14px,#000);mask-image:linear-gradient(to bottom,transparent,#000 14px,#000)}
+.khud__list.has-bot{-webkit-mask-image:linear-gradient(to bottom,#000,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(to bottom,#000,#000 calc(100% - 14px),transparent)}
+.khud__list.has-top.has-bot{-webkit-mask-image:linear-gradient(to bottom,transparent,#000 14px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(to bottom,transparent,#000 14px,#000 calc(100% - 14px),transparent)}
 .khud__list.is-busy{opacity:.42;pointer-events:none}
 .khud__list.is-fade{animation:khudFade .15s ease-out}
 .khud__list::-webkit-scrollbar,.khud__log::-webkit-scrollbar{width:3px;height:3px}
@@ -190,32 +200,47 @@ html.khud-lock{overscroll-behavior:none}
 .khud__list::-webkit-scrollbar-button,.khud__log::-webkit-scrollbar-button{display:none;width:0;height:0}
 @keyframes khudFade{from{opacity:.25}to{opacity:1}}
 @keyframes khudLogIn{from{opacity:0;transform:translate3d(0,2px,0)}to{opacity:1;transform:none}}
-.khud__item{position:relative;display:grid;grid-template-columns:3.8em 1fr auto;gap:10px;align-items:baseline;padding:9px 16px;cursor:pointer;user-select:none;-webkit-user-select:none;transition:background-color .14s ease;text-align:left}
+@keyframes khudLoad{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+@keyframes khudPulse{0%,100%{opacity:.28}50%{opacity:.78}}
+@keyframes khudShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}60%{transform:translateX(3px)}85%{transform:translateX(-1.5px)}}
+.khud__item{position:relative;display:grid;grid-template-columns:3.8em 1fr auto;gap:10px;align-items:baseline;padding:9px 16px;cursor:pointer;user-select:none;-webkit-user-select:none;transition:background-color .14s ease,opacity .1s ease;text-align:left}
 .khud__item.is-act{background:color-mix(in srgb,var(--ink) 5%,transparent)}
-@media (hover:hover){.khud__item:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}}
-.khud__tag{font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11.5px;color:var(--ink-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.khud__item:active{background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.khud__tag{font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11.5px;color:var(--ink-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .14s ease}
+.khud__item.is-act .khud__tag{color:var(--ink-soft)}
 .khud__title{font-size:14px;letter-spacing:.04em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .khud__title mark{background:none;color:var(--thread);font-weight:600;border-bottom:1px solid color-mix(in srgb,var(--thread) 48%,transparent)}
-.khud__sub{font-family:var(--mono,ui-monospace,Consolas,monospace);font-variant-numeric:tabular-nums;font-size:11px;color:var(--ink-faint);white-space:nowrap;max-width:12em;overflow:hidden;text-overflow:ellipsis;transition:opacity .16s ease}
+.khud__sub{font-family:var(--mono,ui-monospace,Consolas,monospace);font-variant-numeric:tabular-nums;font-size:11px;color:var(--ink-faint);white-space:nowrap;max-width:13em;overflow:hidden;text-overflow:ellipsis;transition:opacity .16s ease,color .16s ease}
 .khud__sub.is-tick{opacity:.35}
+.khud__sub.is-wait{animation:khudPulse 1.1s ease-in-out infinite}
+.khud__sub.is-err{color:var(--thread)}
 .khud__log{flex:none;margin:0;padding:7px 16px;list-style:none;border-top:1px solid var(--rule);font-family:var(--mono,ui-monospace,Consolas,monospace);font-variant-numeric:tabular-nums;font-size:11px;line-height:1.7;color:var(--ink-faint);text-align:left;max-height:112px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 18%,transparent) transparent}
 .khud__log:empty{display:none}
 .khud__log li{display:grid;grid-template-columns:5.2em auto minmax(0,1fr);gap:8px;align-items:baseline}
 .khud__log li.is-new{animation:khudLogIn .16s cubic-bezier(.16,1,.3,1)}
-.khud__logTime{opacity:.65}
+.khud__logTime{opacity:.62}
 .khud__logCmd{font-weight:500;color:var(--ink-soft);white-space:nowrap}
 .khud__logOut{color:var(--ink-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .khud__logOut.is-err{color:var(--thread)}
 .khud__logCnt{margin-left:5px;opacity:.6;font-size:10px}
 .khud__foot{flex:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 16px;border-top:1px solid var(--rule);font-family:var(--mono,ui-monospace,Consolas,monospace);font-variant-numeric:tabular-nums;font-size:11px;color:var(--ink-faint);text-align:left;touch-action:none}
+.khud__statL{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.khud__statR{flex:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.khud__statR::before{content:"";width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.45;transition:background-color .2s ease,opacity .2s ease}
+.khud__statR[data-on="1"]::before{background:#5a8f69;opacity:.9}
 @media (max-width:640px),(hover:none) and (pointer:coarse){
   .khud{padding:max(10px,env(safe-area-inset-top)) 10px 10px}
   .khud__box{width:100%}
   .khud__bar{padding:11px 14px}
   .khud__in{font-size:16px}
+  .khud__clr{width:28px;height:28px;font-size:16px}
   .khud__item{grid-template-columns:3.4em 1fr auto;padding:12px 14px;min-height:44px;align-items:center}
   .khud__log{max-height:80px;padding:6px 14px}
   .khud__foot{padding:7px 14px}
+}
+@media (prefers-reduced-motion:reduce){
+  .khud,.khud__box,.khud__cursor,.khud__listWrap,.khud__prompt,.khud__clr,.khud__item,.khud__sub{transition:none!important;animation:none!important}
+  .khud__bar.is-loading::after,.khud__log li.is-new{animation:none!important}
 }
 `;
     document.head.appendChild(st);
@@ -285,10 +310,10 @@ html.khud-lock{overscroll-behavior:none}
   }
 
   /* ---------- DOM 与终端状态 ---------- */
-  let root, promptEl, input, listWrap, cursorEl, listEl, logEl, statLeft, statRight;
+  let root, boxEl, barEl, promptEl, input, clearBtn, listWrap, cursorEl, listEl, logEl, statLeft, statRight;
   let rows = [], active = 0, isOpen = false, remoteTimer = 0, remoteSeq = 0;
   let mode = "normal"; // normal | auth | vault | file | ops
-  let authTarget = null, authBusy = false, lastInputAt = 0;
+  let authTarget = null, authBusy = false, lastInputAt = 0, lastKeyNavAt = 0;
   let logs = (() => {
     try { const j = JSON.parse(sessionStorage.getItem(LOG_KEY) || "[]"); return Array.isArray(j) ? j.slice(-12) : []; } catch (e) { return []; }
   })();
@@ -326,11 +351,13 @@ html.khud-lock{overscroll-behavior:none}
     while (logEl.children.length >= 12) logEl.firstElementChild.remove();
     logEl.appendChild(logItemEl(entry, true));
     logEl.scrollTop = logEl.scrollHeight;
+    if (isOpen) requestAnimationFrame(syncViewport);
   }
   function clearLogs() {
     logs = [];
     saveLogs();
     if (logEl) logEl.innerHTML = "";
+    if (isOpen) requestAnimationFrame(syncViewport);
   }
   function hydrateLogDom() {
     if (!logEl || logEl.children.length === logs.length) return;
@@ -339,11 +366,31 @@ html.khud-lock{overscroll-behavior:none}
     logEl.scrollTop = logEl.scrollHeight;
   }
 
+  function setLoading(on) { if (barEl) barEl.classList.toggle("is-loading", !!on); }
+  function shakeBox() {
+    if (!boxEl) return;
+    boxEl.classList.remove("is-shake");
+    void boxEl.offsetWidth;
+    boxEl.classList.add("is-shake");
+  }
+  function syncClearBtn() {
+    if (clearBtn && input) clearBtn.classList.toggle("is-show", input.value.length > 0);
+  }
+  function syncListMask() {
+    if (!listEl) return;
+    const over = listEl.scrollHeight > listEl.clientHeight + 2;
+    listEl.classList.toggle("has-top", over && listEl.scrollTop > 4);
+    listEl.classList.toggle("has-bot", over && listEl.scrollTop + listEl.clientHeight < listEl.scrollHeight - 4);
+  }
+
   function updateStatus(leftText) {
     const auth = readAuth();
     const who = auth ? (auth.user && auth.user.id || "Wh1te") : "guest";
     if (statLeft) statLeft.textContent = leftText || (mode === "vault" ? `/${vault.prefix}` : mode === "ops" ? "ops · r" : mode === "auth" ? "auth" : who);
-    if (statRight) statRight.textContent = auth ? `${who} · online` : "guest";
+    if (statRight) {
+      statRight.textContent = auth ? `${who} · online` : "guest";
+      statRight.dataset.on = auth ? "1" : "0";
+    }
   }
 
   function setPromptText(txt) {
@@ -377,6 +424,7 @@ html.khud-lock{overscroll-behavior:none}
       setPromptText(">");
       input.type = "text";
     }
+    syncClearBtn();
     updateStatus();
   }
 
@@ -409,6 +457,7 @@ html.khud-lock{overscroll-behavior:none}
     const key = input.value;
     if (!key) return;
     authBusy = true;
+    setLoading(true);
     updateStatus("auth…");
     try {
       const res = await fetch(`${API_BASE}/auth`, {
@@ -418,7 +467,9 @@ html.khud-lock{overscroll-behavior:none}
       });
       const data = await res.json().catch(() => ({}));
       input.value = "";
+      syncClearBtn();
       if (!res.ok || !data.success || !data.token) {
+        shakeBox();
         pushLog("dl", `err ${res.status}`, true);
         updateStatus(`err ${res.status}`);
         return;
@@ -442,6 +493,7 @@ html.khud-lock{overscroll-behavior:none}
       updateStatus("offline");
     } finally {
       authBusy = false;
+      setLoading(false);
     }
   }
 
@@ -452,10 +504,12 @@ html.khud-lock{overscroll-behavior:none}
     vault.prefix = norm && !norm.endsWith("/") ? norm + "/" : norm;
     vault.selected = null;
     setMode("vault");
+    setLoading(true);
     if (listEl) listEl.classList.add("is-busy");
     updateStatus(`/${vault.prefix} …`);
     try {
       const res = await fetch(`${API_BASE}/vault/list?prefix=${encodeURIComponent(vault.prefix)}`, { headers: authHeaders() });
+      setLoading(false);
       if (listEl) listEl.classList.remove("is-busy");
       if (res.status === 401) { clearAuth(); pushLog("wj", "401 expired", true); startAuth({ type: "wj", prefix: vault.prefix }); return; }
       const data = await res.json().catch(() => ({}));
@@ -469,6 +523,7 @@ html.khud-lock{overscroll-behavior:none}
       pushLog(`wj /${vault.prefix}`, `${vault.dirs.length}d ${vault.files.length}f`);
       renderVaultList("", true);
     } catch (e) {
+      setLoading(false);
       if (listEl) listEl.classList.remove("is-busy");
       pushLog("wj", "network error", true);
       updateStatus("offline");
@@ -490,20 +545,25 @@ html.khud-lock{overscroll-behavior:none}
     render(list, `/${vault.prefix} (${vault.dirs.length}d ${vault.files.length}f)`, q, { animate });
   }
 
-  function updateRowSub(idx, text, stat) {
+  function updateRowSub(idx, text, stat, isErr = false) {
     if (!listEl) return;
     const li = listEl.children[idx];
     const sub = li && li.querySelector(".khud__sub");
-    if (sub && sub.textContent !== text) {
-      sub.classList.add("is-tick");
-      sub.textContent = text;
-      requestAnimationFrame(() => sub.classList.remove("is-tick"));
+    if (sub) {
+      const wait = text === "…";
+      sub.classList.toggle("is-wait", wait);
+      sub.classList.toggle("is-err", !!isErr);
+      if (sub.textContent !== text) {
+        sub.classList.add("is-tick");
+        sub.textContent = text;
+        requestAnimationFrame(() => sub.classList.remove("is-tick"));
+      }
     }
     if (stat !== undefined) updateStatus(stat);
   }
-  function updateFileSub(idx, text, stat) {
+  function updateFileSub(idx, text, stat, isErr = false) {
     if (mode !== "file") return;
-    updateRowSub(idx, text, stat);
+    updateRowSub(idx, text, stat, isErr);
   }
 
   /* ---------- 服务状态探活 zt（家里服务器 + R2 + 上海 OSS + 边缘缓存） ---------- */
@@ -530,21 +590,23 @@ html.khud-lock{overscroll-behavior:none}
       render(initRows, "probing…", "", { animate: true });
     }
 
+    setLoading(true);
     try {
       const res = await fetch(`${API_BASE}/edge/ops`, { headers: authHeaders() });
-      if (seq !== opsSeq || mode !== "ops") return;
-      if (res.status === 401) { clearAuth(); startAuth({ type: "zt" }); return; }
+      if (seq !== opsSeq || mode !== "ops") { setLoading(false); return; }
+      if (res.status === 401) { setLoading(false); clearAuth(); startAuth({ type: "zt" }); return; }
       const d = await res.json().catch(() => ({}));
       if (!res.ok || !d.ok) {
+        setLoading(false);
         pushLog("zt", `err ${res.status}`, true);
         updateStatus(`err ${res.status}`);
         return;
       }
       const h = d.home || {};
-      updateRowSub(0, fmtSvc(h.wp));
-      updateRowSub(1, fmtSvc(h.alist));
-      updateRowSub(2, fmtSvc(h.pixiv));
-      updateRowSub(3, fmtSvc(d.r2));
+      updateRowSub(0, fmtSvc(h.wp), undefined, !(h.wp && h.wp.up));
+      updateRowSub(1, fmtSvc(h.alist), undefined, !(h.alist && h.alist.up));
+      updateRowSub(2, fmtSvc(h.pixiv), undefined, !(h.pixiv && h.pixiv.up));
+      updateRowSub(3, fmtSvc(d.r2), undefined, !(d.r2 && d.r2.up));
       const c = d.cache || {};
       updateRowSub(5, `${d.colo || "CF"} · L2 ${fmtAge(c.l2AgeS)} · cron ${fmtAge(c.cronAgeS)}`, `${d.colo || "CF"} · r reprobe`);
 
@@ -553,22 +615,24 @@ html.khud-lock{overscroll-behavior:none}
         const tOss = performance.now();
         try {
           const oRes = await fetch(d.oss.probeUrl, { method: "HEAD", mode: "cors" });
-          if (seq !== opsSeq || mode !== "ops") return;
+          if (seq !== opsSeq || mode !== "ops") { setLoading(false); return; }
           const oms = Math.round(performance.now() - tOss);
-          updateRowSub(4, oRes.ok ? `up ${oms}ms · SH` : `err ${oRes.status}`);
+          updateRowSub(4, oRes.ok ? `up ${oms}ms · SH` : `err ${oRes.status}`, undefined, !oRes.ok);
           pushLog("zt", `home ${upCount}/3 · r2 ${d.r2 && d.r2.up ? "ok" : "err"} · oss ${oRes.ok ? oms + "ms" : oRes.status}`);
         } catch {
-          if (seq !== opsSeq || mode !== "ops") return;
-          updateRowSub(4, "err");
+          if (seq !== opsSeq || mode !== "ops") { setLoading(false); return; }
+          updateRowSub(4, "err", undefined, true);
           pushLog("zt", `home ${upCount}/3 · oss err`, true);
         }
       } else {
         updateRowSub(4, "—");
         pushLog("zt", `home ${upCount}/3 · r2 ${d.r2 && d.r2.up ? "ok" : "err"}`);
       }
+      setLoading(false);
     } catch {
+      setLoading(false);
       if (seq !== opsSeq || mode !== "ops") return;
-      for (let i = 0; i < 6; i++) updateRowSub(i, "offline");
+      for (let i = 0; i < 6; i++) updateRowSub(i, "offline", undefined, true);
       pushLog("zt", "offline", true);
       updateStatus("offline");
     }
@@ -577,9 +641,11 @@ html.khud-lock{overscroll-behavior:none}
   /* ---------- 一键刷新博客边缘缓存 sx ---------- */
   async function runRefresh() {
     if (!readAuth()) { startAuth({ type: "sx" }); return; }
+    setLoading(true);
     updateStatus("refreshing…");
     try {
       const res = await fetch(`${API_BASE}/edge/refresh`, { method: "POST", headers: authHeaders() });
+      setLoading(false);
       if (res.status === 401 || res.status === 403) { clearAuth(); startAuth({ type: "sx" }); return; }
       const d = await res.json().catch(() => ({}));
       if (res.ok && d.ok) {
@@ -590,6 +656,7 @@ html.khud-lock{overscroll-behavior:none}
         updateStatus(`err ${res.status}`);
       }
     } catch {
+      setLoading(false);
       pushLog("sx", "offline", true);
       updateStatus("offline");
     }
@@ -611,6 +678,7 @@ html.khud-lock{overscroll-behavior:none}
       renderFileRows(`${file.name} · ${fmtSize(file.size)}`, true);
     }
 
+    setLoading(true);
     const t0 = performance.now();
     try {
       const res = await fetch(`${API_BASE}/vault/probe`, {
@@ -618,14 +686,15 @@ html.khud-lock{overscroll-behavior:none}
         headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ key: file.key }),
       });
-      if (seq !== probeSeq) return;
+      if (seq !== probeSeq) { setLoading(false); return; }
       const r2Ms = Math.round(performance.now() - t0);
-      if (res.status === 401) { clearAuth(); startAuth({ type: "wj", prefix: vault.prefix }); return; }
+      if (res.status === 401) { setLoading(false); clearAuth(); startAuth({ type: "wj", prefix: vault.prefix }); return; }
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) {
+        setLoading(false);
         vault.probe.r2 = { ok: false, pending: false, sub: `err ${res.status}` };
         vault.probe.oss = { ok: false, pending: false, sub: "—" };
-        updateFileSub(0, vault.probe.r2.sub);
+        updateFileSub(0, vault.probe.r2.sub, undefined, true);
         updateFileSub(1, vault.probe.oss.sub);
         pushLog(`probe ${file.name}`, `err ${res.status}`, true);
         return;
@@ -634,9 +703,10 @@ html.khud-lock{overscroll-behavior:none}
       vault.probe.r2 = data.r2 && data.r2.available
         ? { ok: true, pending: false, sub: `${r2Ms}ms · ${data.colo || "APAC"}` }
         : { ok: false, pending: false, sub: "404" };
-      updateFileSub(0, vault.probe.r2.sub);
+      updateFileSub(0, vault.probe.r2.sub, undefined, !vault.probe.r2.ok);
 
       if (!data.oss || !data.oss.configured || !data.oss.probeUrl) {
+        setLoading(false);
         vault.probe.oss = { ok: false, pending: false, sub: "—" };
         updateFileSub(1, vault.probe.oss.sub);
         pushLog(`probe ${file.name}`, `r2:${r2Ms}ms oss:—`);
@@ -646,22 +716,24 @@ html.khud-lock{overscroll-behavior:none}
       const t1 = performance.now();
       try {
         const oRes = await fetch(data.oss.probeUrl, { method: "HEAD", mode: "cors" });
-        if (seq !== probeSeq) return;
+        if (seq !== probeSeq) { setLoading(false); return; }
         const ossMs = Math.round(performance.now() - t1);
         vault.probe.oss = oRes.ok
           ? { ok: true, pending: false, sub: `${ossMs}ms · SH` }
           : { ok: false, pending: false, sub: String(oRes.status) };
       } catch (oe) {
-        if (seq !== probeSeq) return;
+        if (seq !== probeSeq) { setLoading(false); return; }
         vault.probe.oss = { ok: false, pending: false, sub: "err" };
       }
-      updateFileSub(1, vault.probe.oss.sub);
+      setLoading(false);
+      updateFileSub(1, vault.probe.oss.sub, undefined, !vault.probe.oss.ok);
       pushLog(`probe ${file.name}`, `r2:${vault.probe.r2.sub} oss:${vault.probe.oss.sub}`);
     } catch (e) {
+      setLoading(false);
       if (seq !== probeSeq) return;
       vault.probe.r2 = { ok: false, pending: false, sub: "err" };
       vault.probe.oss = { ok: false, pending: false, sub: "—" };
-      updateFileSub(0, "err");
+      updateFileSub(0, "err", undefined, true);
       updateFileSub(1, "—");
       pushLog(`probe ${file.name}`, "offline", true);
     }
@@ -730,6 +802,7 @@ html.khud-lock{overscroll-behavior:none}
         <div class="khud__bar">
           <span class="khud__prompt" aria-hidden="true">&gt;</span>
           <input class="khud__in" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+          <button type="button" class="khud__clr" aria-label="清空" tabindex="-1">&times;</button>
         </div>
         <div class="khud__listWrap is-empty"><i class="khud__cursor" aria-hidden="true"></i><ul class="khud__list" role="listbox"></ul></div>
         <ul class="khud__log" aria-live="polite"></ul>
@@ -739,8 +812,11 @@ html.khud-lock{overscroll-behavior:none}
         </div>
       </div>`;
     document.body.appendChild(root);
+    boxEl = root.querySelector(".khud__box");
+    barEl = root.querySelector(".khud__bar");
     promptEl = root.querySelector(".khud__prompt");
     input = root.querySelector(".khud__in");
+    clearBtn = root.querySelector(".khud__clr");
     listWrap = root.querySelector(".khud__listWrap");
     cursorEl = root.querySelector(".khud__cursor");
     listEl = root.querySelector(".khud__list");
@@ -756,8 +832,28 @@ html.khud-lock{overscroll-behavior:none}
       const saved = stripBq(sessionStorage.getItem("kata:hud:q") || "");
       if (saved) input.value = saved;
     } catch (e) {}
+    syncClearBtn();
+    clearBtn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      input.value = "";
+      syncClearBtn();
+      if (mode === "normal") {
+        try { sessionStorage.removeItem("kata:hud:q"); } catch (err) {}
+        evaluate("");
+      } else if (mode === "vault") {
+        renderVaultList("");
+      }
+      safeFocus();
+    });
     root.addEventListener("pointerdown", (e) => { if (e.target === root) { e.preventDefault(); close(); } });
-    listEl.addEventListener("scroll", () => syncCursor(false), { passive: true });
+    listEl.addEventListener("scroll", () => { syncCursor(false); syncListMask(); }, { passive: true });
+    listEl.addEventListener("mousemove", (e) => {
+      if (isCoarse() || performance.now() - lastKeyNavAt < 120) return;
+      const li = e.target && e.target.closest ? e.target.closest(".khud__item") : null;
+      if (!li) return;
+      const idx = +li.dataset.i;
+      if (!Number.isNaN(idx) && idx !== active && rows[idx]) select(idx, false);
+    }, { passive: true });
 
     // iOS Safari 触摸滚动隔离：阻断背景页穿透与边界回弹，滑动列表时自动收起键盘
     let touchY = 0, touchScroller = null;
@@ -803,6 +899,7 @@ html.khud-lock{overscroll-behavior:none}
       }
       if (!isOpen) return;
       lastInputAt = performance.now();
+      syncClearBtn();
       if (mode === "auth") return;
       if (mode === "vault") { renderVaultList(input.value.trim()); return; }
       if (mode === "ops") {
@@ -865,8 +962,8 @@ html.khud-lock{overscroll-behavior:none}
           return;
         }
       }
-      if (e.key === "ArrowDown") { e.preventDefault(); if (rows.length) select((active + 1) % rows.length); return; }
-      if (e.key === "ArrowUp") { e.preventDefault(); if (rows.length) select((active - 1 + rows.length) % rows.length); return; }
+      if (e.key === "ArrowDown") { e.preventDefault(); lastKeyNavAt = performance.now(); if (rows.length) select((active + 1) % rows.length, true); return; }
+      if (e.key === "ArrowUp") { e.preventDefault(); lastKeyNavAt = performance.now(); if (rows.length) select((active - 1 + rows.length) % rows.length, true); return; }
       if (e.key === "Enter") { e.preventDefault(); if (rows[active]) runRow(rows[active]); }
     });
 
@@ -935,6 +1032,7 @@ html.khud-lock{overscroll-behavior:none}
       listEl.style.maxHeight = avail + "px";
     }
     syncCursor(true);
+    syncListMask();
   }
 
   function syncCursor(instant = false) {
@@ -950,14 +1048,14 @@ html.khud-lock{overscroll-behavior:none}
     if (instant) { void cursorEl.offsetHeight; cursorEl.style.transition = ""; }
   }
 
-  function select(i) {
+  function select(i, scrollInto = true) {
     active = i;
     const items = listEl.querySelectorAll(".khud__item");
     items.forEach((el, j) => {
       el.classList.toggle("is-act", j === i);
       el.setAttribute("aria-selected", String(j === i));
     });
-    if (items[i]) items[i].scrollIntoView({ block: "nearest" });
+    if (scrollInto && items[i]) items[i].scrollIntoView({ block: "nearest" });
     syncCursor(false);
   }
 
@@ -1009,7 +1107,7 @@ html.khud-lock{overscroll-behavior:none}
       <li class="khud__item${i === 0 ? " is-act" : ""}" role="option" aria-selected="${i === 0}" data-i="${i}">
         <span class="khud__tag">${esc(r.tag)}</span>
         <span class="khud__title">${r.rawTitle ? r.rawTitle : hl(r.title, q, r.titleIdx)}</span>
-        <span class="khud__sub">${esc(r.sub || "")}</span>
+        <span class="khud__sub${r.sub === "…" ? " is-wait" : ""}">${esc(r.sub || "")}</span>
       </li>`).join("");
     const nextH = listWrap ? listWrap.getBoundingClientRect().height : 0;
     const rapidTyping = !animate && (performance.now() - lastInputAt < 90);
@@ -1017,13 +1115,13 @@ html.khud-lock{overscroll-behavior:none}
       listWrap.style.height = prevH + "px";
       void listWrap.offsetHeight;
       listWrap.style.height = nextH + "px";
-      heightTimer = setTimeout(() => { if (listWrap) listWrap.style.height = ""; }, 195);
+      heightTimer = setTimeout(() => { if (listWrap) listWrap.style.height = ""; syncListMask(); }, 195);
     }
     if (animate) {
       void listEl.offsetWidth;
       listEl.classList.add("is-fade");
     }
-    requestAnimationFrame(() => syncCursor(true));
+    requestAnimationFrame(() => { syncCursor(true); syncListMask(); });
   }
 
   function setTheme(m) {
@@ -1042,6 +1140,7 @@ html.khud-lock{overscroll-behavior:none}
     if (r.action) { r.action(); return; }
     if (r.fill != null) {
       input.value = r.fill;
+      syncClearBtn();
       try { sessionStorage.setItem("kata:hud:q", input.value); } catch (e) {}
       safeFocus();
       evaluate(input.value);
@@ -1271,6 +1370,7 @@ html.khud-lock{overscroll-behavior:none}
     } else {
       evaluate(input.value);
     }
+    syncClearBtn();
     // 延后 1 帧聚焦（防 Windows IME 漏字）；触屏设备不强行抢焦弹键盘，避免未点输入就遮挡列表
     requestAnimationFrame(() => {
       if (!isOpen) return;
@@ -1286,6 +1386,7 @@ html.khud-lock{overscroll-behavior:none}
   function close() {
     if (!root || !isOpen) return;
     isOpen = false;
+    setLoading(false);
     clearTimeout(remoteTimer);
     if (window.visualViewport) {
       window.visualViewport.removeEventListener("resize", syncViewport);
