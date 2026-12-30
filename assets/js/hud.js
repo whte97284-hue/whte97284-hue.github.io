@@ -314,12 +314,12 @@ html.khud-lock{overscroll-behavior:none}
   /* ---------- DOM 与终端状态 ---------- */
   let root, boxEl, barEl, promptEl, input, clearBtn, listWrap, cursorEl, listEl, logEl, statLeft, statRight;
   let rows = [], active = 0, isOpen = false, remoteTimer = 0, remoteSeq = 0;
-  let mode = "normal"; // normal | auth | vault | file | ops
-  let authTarget = null, authBusy = false, lastInputAt = 0, lastKeyNavAt = 0;
+  let mode = "normal"; // normal | auth | vault | file | ops | confirm
+  let authTarget = null, authBusy = false, lastInputAt = 0, lastKeyNavAt = 0, confirmDel = null;
   let logs = (() => {
     try { const j = JSON.parse(sessionStorage.getItem(LOG_KEY) || "[]"); return Array.isArray(j) ? j.slice(-12) : []; } catch (e) { return []; }
   })();
-  const vault = { prefix: "", dirs: [], files: [], selected: null, probe: null };
+  const vault = { prefix: "", dirs: [], files: [], selected: null, probe: null, treeFiles: [], treeDirs: [], treeLoaded: false, treeLoading: null };
 
   function saveLogs() { try { sessionStorage.setItem(LOG_KEY, JSON.stringify(logs)); } catch (e) {} }
   function logItemEl(l, isNew) {
@@ -388,7 +388,7 @@ html.khud-lock{overscroll-behavior:none}
   function updateStatus(leftText) {
     const auth = readAuth();
     const who = auth ? (auth.user && auth.user.id || "Wh1te") : "guest";
-    if (statLeft) statLeft.textContent = leftText || (mode === "vault" ? `/${vault.prefix}` : mode === "ops" ? "ops · r" : mode === "auth" ? "auth" : who);
+    if (statLeft) statLeft.textContent = leftText || (mode === "vault" ? `/${vault.prefix}` : mode === "ops" ? "ops · r" : mode === "confirm" ? "输入「删除」确认" : mode === "auth" ? "auth" : who);
     if (statRight) {
       statRight.textContent = auth ? `${who} · online` : "guest";
       statRight.dataset.on = auth ? "1" : "0";
@@ -420,6 +420,10 @@ html.khud-lock{overscroll-behavior:none}
       input.value = "";
     } else if (next === "ops") {
       setPromptText("zt>");
+      input.type = "text";
+      input.value = "";
+    } else if (next === "confirm") {
+      setPromptText("rm?>");
       input.type = "text";
       input.value = "";
     } else {
@@ -529,12 +533,55 @@ html.khud-lock{overscroll-behavior:none}
       const curQ = keepInput && input ? input.value.trim() : "";
       renderVaultList(curQ, !curQ);
       if (!keepInput && !isCoarse()) safeFocus();
+      // 后台静默预热全库目录树索引（仅 1 次轻量请求，支持全目录跨文件夹零延迟搜索）
+      ensureVaultTree(false);
     } catch (e) {
       setLoading(false);
       if (listEl) listEl.classList.remove("is-busy");
       pushLog("wj", "network error", true);
       updateStatus("offline");
     }
+  }
+
+  function ensureVaultTree(force = false) {
+    if (!readAuth()) return Promise.resolve();
+    if (vault.treeLoaded && !force) return Promise.resolve();
+    if (vault.treeLoading && !force) return vault.treeLoading;
+    vault.treeLoading = (async () => {
+      try {
+        const res = await fetch(`${API_BASE}/vault/tree?prefix=`, { headers: authHeaders() });
+        if (!res.ok) return;
+        const d = await res.json().catch(() => ({}));
+        if (!d.ok) return;
+        vault.treeFiles = (Array.isArray(d.files) ? d.files : []).map((f) => {
+          const slash = f.key.lastIndexOf("/");
+          const dir = slash >= 0 ? f.key.slice(0, slash + 1) : "";
+          const name = slash >= 0 ? f.key.slice(slash + 1) : f.key;
+          return { key: f.key, dir, name, size: f.size, nameIdx: indexChars(name), pathIdx: indexChars(f.key) };
+        });
+        vault.treeDirs = (Array.isArray(d.dirs) ? d.dirs : []).map((p) => {
+          const clean = p.replace(/\/$/, "");
+          const name = clean.split("/").pop() || clean;
+          return { prefix: p, name, nameIdx: indexChars(name), pathIdx: indexChars(clean) };
+        });
+        vault.treeLoaded = true;
+        // 如果用户此刻正在搜索，索引就绪后立刻无闪烁补全跨目录命中
+        if (isOpen && mode === "vault" && input && input.value.trim()) {
+          renderVaultList(input.value.trim(), false);
+        }
+      } catch {}
+      vault.treeLoading = null;
+    })();
+    return vault.treeLoading;
+  }
+
+  function matchVaultEntry(name, fullPath, nameIdx, pathIdx, q) {
+    const ql = String(q || "").trim().toLowerCase();
+    if (!ql) return true;
+    if (name.toLowerCase().includes(ql) || fullPath.toLowerCase().includes(ql)) return true;
+    const keys = pyKeys(ql);
+    if (!keys.length) return false;
+    return keys.some((k) => (nameIdx && nameIdx.inits.includes(k)) || (pathIdx && pathIdx.inits.includes(k)));
   }
 
   function renderVaultList(q, animate = false) {
@@ -575,13 +622,26 @@ html.khud-lock{overscroll-behavior:none}
       });
     }
     if ((subCmd === "rm" || subCmd === "del") && subArg) {
-      const target = subArg.startsWith("/") ? subArg.slice(1) : (vault.prefix + subArg);
-      cmdRows.push({
-        tag: "rm",
-        title: `删除 /${target}`,
-        sub: "R2 + OSS · ↵",
-        action: () => { input.value = ""; syncClearBtn(); deleteVaultKey(target); },
-      });
+      const rawTarget = subArg.startsWith("/") ? subArg.slice(1) : (vault.prefix + subArg);
+      const cleanName = subArg.replace(/^\/+|\/+$/g, "");
+      const matchedDir = vault.dirs.find((d) => d.name === cleanName || d.prefix === rawTarget || d.prefix === rawTarget + "/")
+        || vault.treeDirs.find((d) => d.prefix === rawTarget || d.prefix === rawTarget + "/" || d.name === cleanName);
+      if (matchedDir || subArg.endsWith("/")) {
+        const dirP = matchedDir ? matchedDir.prefix : (rawTarget.replace(/\/?$/, "/"));
+        cmdRows.push({
+          tag: "rm",
+          title: `清空并删除 /${dirP}`,
+          sub: "需输入「删除」确认",
+          action: () => { input.value = ""; syncClearBtn(); startConfirmDeleteDir(dirP); },
+        });
+      } else {
+        cmdRows.push({
+          tag: "rm",
+          title: `删除 /${rawTarget}`,
+          sub: "R2 + OSS · ↵",
+          action: () => { input.value = ""; syncClearBtn(); deleteVaultKey(rawTarget, false); },
+        });
+      }
     }
     if (cmdRows.length && (subArg || subCmd === "up" || subCmd === "upload" || subCmd === "md" || subCmd === "mkdir" || subCmd === "zip" || subCmd === "dlall")) {
       render(cmdRows, `/${vault.prefix}`, "");
@@ -593,12 +653,45 @@ html.khud-lock{overscroll-behavior:none}
       const parent = vault.prefix.replace(/[^/]+\/$/, "");
       list.push({ tag: "..", title: parent ? `/${parent}` : "/", sub: "返回", action: () => loadVault(parent) });
     }
+    const localDirSet = new Set();
+    const localFileSet = new Set();
     vault.dirs.filter((d) => matchNamePy(d.name, rawQ)).forEach((d) => {
+      localDirSet.add(d.prefix);
       list.push({ tag: "dir", title: d.name + "/", titleIdx: indexChars(d.name), sub: "›", action: () => loadVault(d.prefix) });
     });
     vault.files.filter((f) => matchNamePy(f.name, rawQ)).forEach((f) => {
+      localFileSet.add(f.key);
       list.push({ tag: extTag(f.name), title: f.name, titleIdx: indexChars(f.name), sub: fmtSize(f.size), action: () => probeFile(f) });
     });
+
+    // 跨文件夹全局实时搜索（内存预索引，零网络延迟）
+    if (rawQ && vault.treeLoaded) {
+      const globalHits = [];
+      for (const d of vault.treeDirs) {
+        if (localDirSet.has(d.prefix)) continue;
+        if (matchVaultEntry(d.name, d.prefix, d.nameIdx, d.pathIdx, rawQ)) {
+          globalHits.push({ tag: "dir", title: d.prefix, titleIdx: d.pathIdx, sub: "›", action: () => loadVault(d.prefix) });
+        }
+      }
+      for (const f of vault.treeFiles) {
+        if (localFileSet.has(f.key)) continue;
+        if (matchVaultEntry(f.name, f.key, f.nameIdx, f.pathIdx, rawQ)) {
+          const dirLabel = f.dir ? `/${f.dir.replace(/\/$/, "")}` : "/";
+          globalHits.push({
+            tag: extTag(f.name),
+            title: f.name,
+            titleIdx: f.nameIdx,
+            sub: `${dirLabel} · ${fmtSize(f.size)}`,
+            action: () => { vault.prefix = f.dir; probeFile({ key: f.key, name: f.name, size: f.size }); },
+          });
+        }
+        if (globalHits.length >= 24) break;
+      }
+      if (globalHits.length) {
+        globalHits.forEach((r, idx) => list.push({ ...r, sep: idx === 0 && list.length > 0 }));
+      }
+    }
+
     if (cmdRows.length) {
       cmdRows.forEach((r, idx) => list.push({ ...r, sep: idx === 0 && list.length > 0, actRow: true }));
     }
@@ -608,8 +701,14 @@ html.khud-lock{overscroll-behavior:none}
       if (vault.files.length || vault.dirs.length) {
         list.push({ tag: "zip", title: "打包下载", sub: ".zip", actRow: true, action: () => downloadFolderZip(vault.prefix, "oss") });
       }
+      if (vault.prefix) {
+        list.push({ tag: "rm", title: "清空删除目录", sub: "含全部文件", actRow: true, action: () => startConfirmDeleteDir(vault.prefix) });
+      }
     }
-    render(list, `/${vault.prefix} · ${vault.dirs.length}d ${vault.files.length}f`, rawQ, { animate });
+    const statText = rawQ
+      ? `${list.length} hits · 全库`
+      : `/${vault.prefix} · ${vault.dirs.length}d ${vault.files.length}f`;
+    render(list, statText, rawQ, { animate });
   }
 
   /* ---------- 零依赖 Store 模式 ZIP 打包器（UTF-8 文件名不乱码） ---------- */
@@ -747,8 +846,10 @@ html.khud-lock{overscroll-behavior:none}
       }
     }
     setLoading(false);
-    if (okCount > 0) loadVault(vault.prefix, { keepInput: true });
-    else updateStatus(`/${vault.prefix}`);
+    if (okCount > 0) {
+      vault.treeLoaded = false;
+      loadVault(vault.prefix, { keepInput: true });
+    } else updateStatus(`/${vault.prefix}`);
   }
 
   async function makeVaultDir(dirPrefix) {
@@ -767,6 +868,7 @@ html.khud-lock{overscroll-behavior:none}
       if (res.status === 401) { clearAuth(); startAuth({ type: "wj", prefix: vault.prefix }); return; }
       const d = await res.json().catch(() => ({}));
       if (res.ok && d.ok) {
+        vault.treeLoaded = false;
         pushLog(`md /${clean}`, d.oss ? "r2+oss" : "r2");
         loadVault(vault.prefix, { keepInput: true });
       } else {
@@ -780,7 +882,44 @@ html.khud-lock{overscroll-behavior:none}
     }
   }
 
-  async function deleteVaultKey(key) {
+  async function startConfirmDeleteDir(dirPrefix) {
+    if (!readAuth()) { startAuth({ type: "wj", prefix: vault.prefix }); return; }
+    const clean = String(dirPrefix || "").replace(/^\/+/, "").replace(/\/?$/, "/");
+    if (!clean || clean === "/") return;
+    let count = vault.treeLoaded ? vault.treeFiles.filter((f) => f.key.startsWith(clean)).length : null;
+    confirmDel = { key: clean, count, isDir: true };
+    setMode("confirm");
+    render([
+      { tag: "rm", title: `清空并删除 /${clean}`, sub: count == null ? "统计中…" : `含 ${count} 个文件 · R2+OSS`, action: () => submitConfirmDelete() },
+      { tag: "!!", title: "输入「删除」后回车确认", sub: "Esc 取消", actRow: true, action: () => { confirmDel = null; setMode("vault"); renderVaultList("", true); } },
+    ], "输入「删除」回车确认", "", { animate: true });
+    requestAnimationFrame(() => safeFocus());
+    if (count == null) {
+      await ensureVaultTree(false);
+      if (mode === "confirm" && confirmDel && confirmDel.key === clean) {
+        const c = vault.treeFiles.filter((f) => f.key.startsWith(clean)).length;
+        confirmDel.count = c;
+        updateRowSub(0, `含 ${c} 个文件 · R2+OSS`);
+      }
+    }
+  }
+
+  function submitConfirmDelete() {
+    if (!confirmDel) return;
+    const v = (input ? input.value : "").trim().toLowerCase();
+    if (v !== "删除" && v !== "delete") {
+      shakeBox();
+      updateStatus("请输入「删除」后回车确认");
+      return;
+    }
+    const target = confirmDel.key;
+    confirmDel = null;
+    input.value = "";
+    syncClearBtn();
+    deleteVaultKey(target, true);
+  }
+
+  async function deleteVaultKey(key, recursive = false) {
     if (!readAuth()) { startAuth({ type: "wj", prefix: vault.prefix }); return; }
     const clean = String(key || "").replace(/^\/+/, "");
     if (!clean) return;
@@ -790,14 +929,20 @@ html.khud-lock{overscroll-behavior:none}
       const res = await fetch(`${API_BASE}/vault/delete`, {
         method: "POST",
         headers: authHeaders({ "Content-Type": "application/json" }),
-        body: JSON.stringify({ key: clean }),
+        body: JSON.stringify({ key: clean, recursive: !!recursive }),
       });
       setLoading(false);
       if (res.status === 401) { clearAuth(); startAuth({ type: "wj", prefix: vault.prefix }); return; }
       const d = await res.json().catch(() => ({}));
       if (res.ok && d.ok) {
-        pushLog(`rm ${clean.split("/").pop() || clean}`, d.oss ? "r2+oss" : "r2");
-        loadVault(vault.prefix, { keepInput: true });
+        vault.treeLoaded = false;
+        const label = clean.endsWith("/") ? `rm -r /${clean}` : `rm ${clean.split("/").pop() || clean}`;
+        const detail = clean.endsWith("/") ? `${d.deleted || 0}f · ${d.oss ? "r2+oss" : "r2"}` : (d.oss ? "r2+oss" : "r2");
+        pushLog(label, detail);
+        const nextPrefix = (clean.endsWith("/") && vault.prefix.startsWith(clean))
+          ? clean.replace(/[^/]+\/$/, "")
+          : vault.prefix;
+        loadVault(nextPrefix, { keepInput: !clean.endsWith("/") });
       } else {
         pushLog(`rm ${clean}`, d.error || `err ${res.status}`, true);
         updateStatus(d.error || `err ${res.status}`);
@@ -1292,7 +1437,7 @@ html.khud-lock{overscroll-behavior:none}
       if (!isOpen) return;
       lastInputAt = performance.now();
       syncClearBtn();
-      if (mode === "auth") return;
+      if (mode === "auth" || mode === "confirm") return;
       if (mode === "vault") { renderVaultList(input.value.trim()); return; }
       if (mode === "ops") {
         const v = input.value.trim().toLowerCase();
@@ -1317,6 +1462,7 @@ html.khud-lock{overscroll-behavior:none}
       if (e.isComposing || e.keyCode === 229) return;
       if (e.key === "Escape") {
         e.preventDefault();
+        if (mode === "confirm") { confirmDel = null; setMode("vault"); renderVaultList("", true); return; }
         if (mode === "file") { setMode("vault"); renderVaultList(""); return; }
         if (mode === "vault" || mode === "auth" || mode === "ops") { exitSubMode(); return; }
         close();
@@ -1330,6 +1476,13 @@ html.khud-lock{overscroll-behavior:none}
       }
       if (mode === "auth") {
         if (e.key === "Enter") { e.preventDefault(); submitAuth(); }
+        return;
+      }
+      if (mode === "confirm") {
+        if (e.key === "Enter") { e.preventDefault(); submitConfirmDelete(); }
+        else if (e.key === "ArrowLeft" || (e.key === "Backspace" && !input.value)) {
+          e.preventDefault(); confirmDel = null; setMode("vault"); renderVaultList("", true);
+        }
         return;
       }
       if (mode === "ops") {
@@ -1824,7 +1977,7 @@ html.khud-lock{overscroll-behavior:none}
       input.value = input.__preBq;
       delete input.__preBq;
     }
-    if (mode === "auth") { input.value = ""; setMode("normal"); }
+    if (mode === "auth" || mode === "confirm") { confirmDel = null; input.value = ""; setMode("normal"); }
     if (mode === "normal") {
       const clean = input.value.replace(/[`·]+$/, "");
       input.value = clean;
