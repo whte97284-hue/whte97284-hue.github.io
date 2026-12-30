@@ -531,18 +531,331 @@ html.khud-lock{overscroll-behavior:none}
   }
 
   function renderVaultList(q, animate = false) {
+    const rawQ = String(q || "").trim();
+    const parts = rawQ ? rawQ.split(/\s+/) : [];
+    const subCmd = parts[0] ? parts[0].toLowerCase() : "";
+    const subArg = parts.slice(1).join(" ").trim();
+
+    // 在 wj> 模式下直接支持 up / md / zip / rm 子命令
+    if (subCmd === "up" || subCmd === "upload") {
+      render([{ tag: "up", title: `upload to /${vault.prefix}`, sub: "多选 · 双源", action: () => { input.value = ""; syncClearBtn(); triggerUpload(); } }], `/${vault.prefix}`, "");
+      return;
+    }
+    if (subCmd === "md" || subCmd === "mkdir") {
+      const target = subArg ? (vault.prefix + subArg.replace(/^\/+/, "")) : "";
+      render([{
+        tag: "md",
+        title: target ? `mkdir /${target.replace(/\/?$/, "/")}` : "mkdir <文件夹名>",
+        sub: target ? "R2 + OSS" : "输入名称",
+        action: () => { if (target) { input.value = ""; syncClearBtn(); makeVaultDir(target); } },
+      }], `/${vault.prefix}`, "");
+      return;
+    }
+    if (subCmd === "zip" || subCmd === "dlall") {
+      const src = subArg === "r2" ? "r2" : "oss";
+      render([
+        { tag: "zip", title: `pack /${vault.prefix || "vault"} (.zip)`, sub: src === "r2" ? "via R2" : "via OSS", action: () => { input.value = ""; syncClearBtn(); downloadFolderZip(vault.prefix, src); } },
+        { tag: "r2", title: `pack via R2`, sub: "fallback", action: () => { input.value = ""; syncClearBtn(); downloadFolderZip(vault.prefix, "r2"); } },
+      ], `/${vault.prefix}`, "");
+      return;
+    }
+    if ((subCmd === "rm" || subCmd === "del") && subArg) {
+      const target = subArg.startsWith("/") ? subArg.slice(1) : (vault.prefix + subArg);
+      render([{
+        tag: "rm",
+        title: `delete /${target}`,
+        sub: "R2 + OSS · ↵",
+        action: () => { input.value = ""; syncClearBtn(); deleteVaultKey(target); },
+      }], `/${vault.prefix}`, "");
+      return;
+    }
+
     const list = [];
-    if (vault.prefix && !q) {
+    if (vault.prefix && !rawQ) {
       const parent = vault.prefix.replace(/[^/]+\/$/, "");
       list.push({ tag: "..", title: "..", sub: parent ? `/${parent}` : "/", action: () => loadVault(parent) });
     }
-    vault.dirs.filter((d) => matchNamePy(d.name, q)).forEach((d) => {
+    vault.dirs.filter((d) => matchNamePy(d.name, rawQ)).forEach((d) => {
       list.push({ tag: "dir", title: d.name + "/", titleIdx: indexChars(d.name), sub: "", action: () => loadVault(d.prefix) });
     });
-    vault.files.filter((f) => matchNamePy(f.name, q)).forEach((f) => {
+    vault.files.filter((f) => matchNamePy(f.name, rawQ)).forEach((f) => {
       list.push({ tag: extTag(f.name), title: f.name, titleIdx: indexChars(f.name), sub: fmtSize(f.size), action: () => probeFile(f) });
     });
-    render(list, `/${vault.prefix} (${vault.dirs.length}d ${vault.files.length}f)`, q, { animate });
+    if (!rawQ) {
+      list.push({ tag: "+", title: "upload", sub: "up · md · rm", action: () => triggerUpload() });
+      if (vault.files.length || vault.dirs.length) {
+        list.push({ tag: "zip", title: "download folder", sub: "打包 .zip", action: () => downloadFolderZip(vault.prefix, "oss") });
+      }
+    }
+    render(list, `/${vault.prefix} (${vault.dirs.length}d ${vault.files.length}f)`, rawQ, { animate });
+  }
+
+  /* ---------- 零依赖 Store 模式 ZIP 打包器（UTF-8 文件名不乱码） ---------- */
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+      t[i] = c >>> 0;
+    }
+    return t;
+  })();
+  function crc32(u8) {
+    let c = 0xffffffff;
+    for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  }
+  function buildZipBlob(entries) {
+    const enc = new TextEncoder();
+    const locals = [], centrals = [];
+    let offset = 0;
+    for (const ent of entries) {
+      const nameB = enc.encode(ent.name);
+      const data = ent.data instanceof Uint8Array ? ent.data : new Uint8Array(ent.data);
+      const crc = crc32(data);
+      const lh = new Uint8Array(30 + nameB.length);
+      const lv = new DataView(lh.buffer);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(6, 0x0800, true); // UTF-8 flag
+      lv.setUint16(8, 0, true);      // store (no compression)
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, data.length, true);
+      lv.setUint32(22, data.length, true);
+      lv.setUint16(26, nameB.length, true);
+      lh.set(nameB, 30);
+      locals.push(lh, data);
+
+      const ch = new Uint8Array(46 + nameB.length);
+      const cv = new DataView(ch.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, data.length, true);
+      cv.setUint32(24, data.length, true);
+      cv.setUint16(28, nameB.length, true);
+      cv.setUint32(42, offset, true);
+      ch.set(nameB, 46);
+      centrals.push(ch);
+
+      offset += lh.length + data.length;
+    }
+    const cdSize = centrals.reduce((s, b) => s + b.length, 0);
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(8, entries.length, true);
+    ev.setUint16(10, entries.length, true);
+    ev.setUint32(12, cdSize, true);
+    ev.setUint32(16, offset, true);
+    return new Blob([...locals, ...centrals, eocd], { type: "application/zip" });
+  }
+
+  /* ---------- 私有库写操作：上传 / 建目录 / 删除 / 整夹打包 ---------- */
+  let uploadInput = null;
+  function triggerUpload(targetPrefix) {
+    if (!readAuth()) { startAuth({ type: "wj", prefix: targetPrefix != null ? targetPrefix : vault.prefix }); return; }
+    if (targetPrefix != null) {
+      const norm = String(targetPrefix).replace(/^\/+/, "");
+      vault.prefix = norm && !norm.endsWith("/") ? norm + "/" : norm;
+    }
+    if (!uploadInput) {
+      uploadInput = document.createElement("input");
+      uploadInput.type = "file";
+      uploadInput.multiple = true;
+      uploadInput.style.display = "none";
+      document.body.appendChild(uploadInput);
+      uploadInput.addEventListener("change", () => {
+        const files = Array.from(uploadInput.files || []);
+        uploadInput.value = "";
+        if (files.length) uploadFiles(files);
+      });
+    }
+    uploadInput.click();
+  }
+
+  async function uploadFiles(files) {
+    setLoading(true);
+    let okCount = 0;
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      const key = `${vault.prefix}${f.name}`;
+      const mime = f.type || "application/octet-stream";
+      updateStatus(`up ${i + 1}/${files.length} · ${f.name}`);
+      try {
+        if (f.size <= 25 * 1024 * 1024) {
+          const res = await fetch(`${API_BASE}/vault/upload?key=${encodeURIComponent(key)}`, {
+            method: "PUT",
+            headers: authHeaders({ "Content-Type": mime }),
+            body: f,
+          });
+          if (res.status === 401) { setLoading(false); clearAuth(); startAuth({ type: "wj", prefix: vault.prefix }); return; }
+          const d = await res.json().catch(() => ({}));
+          if (res.ok && d.ok) {
+            okCount++;
+            pushLog(`up ${f.name}`, `${fmtSize(f.size)} · ${d.oss ? "r2+oss" : "r2"}`);
+          } else {
+            pushLog(`up ${f.name}`, `err ${res.status}`, true);
+          }
+        } else {
+          // >25MB 大文件走上海 OSS 预签名直传（不受 Cloudflare 体积限制）
+          const pRes = await fetch(`${API_BASE}/vault/presign-put`, {
+            method: "POST",
+            headers: authHeaders({ "Content-Type": "application/json" }),
+            body: JSON.stringify({ key, contentType: mime }),
+          });
+          const pd = await pRes.json().catch(() => ({}));
+          if (!pRes.ok || !pd.ok || !pd.url) {
+            pushLog(`up ${f.name}`, `presign ${pRes.status}`, true);
+            continue;
+          }
+          const putRes = await fetch(pd.url, { method: "PUT", headers: { "Content-Type": mime }, body: f });
+          if (putRes.ok) {
+            okCount++;
+            pushLog(`up ${f.name}`, `${fmtSize(f.size)} · oss direct`);
+          } else {
+            pushLog(`up ${f.name}`, `oss ${putRes.status}`, true);
+          }
+        }
+      } catch (e) {
+        pushLog(`up ${f.name}`, "offline", true);
+      }
+    }
+    setLoading(false);
+    if (okCount > 0) loadVault(vault.prefix);
+    else updateStatus(`/${vault.prefix}`);
+  }
+
+  async function makeVaultDir(dirPrefix) {
+    if (!readAuth()) { startAuth({ type: "wj", prefix: vault.prefix }); return; }
+    const clean = String(dirPrefix || "").replace(/^\/+/, "").replace(/\/?$/, "/");
+    if (!clean || clean === "/") return;
+    setLoading(true);
+    updateStatus(`mkdir /${clean}`);
+    try {
+      const res = await fetch(`${API_BASE}/vault/mkdir`, {
+        method: "POST",
+        headers: authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ prefix: clean }),
+      });
+      setLoading(false);
+      if (res.status === 401) { clearAuth(); startAuth({ type: "wj", prefix: vault.prefix }); return; }
+      const d = await res.json().catch(() => ({}));
+      if (res.ok && d.ok) {
+        pushLog(`md /${clean}`, d.oss ? "r2+oss" : "r2");
+        loadVault(vault.prefix);
+      } else {
+        pushLog(`md /${clean}`, `err ${res.status}`, true);
+        updateStatus(`err ${res.status}`);
+      }
+    } catch {
+      setLoading(false);
+      pushLog(`md /${clean}`, "offline", true);
+      updateStatus("offline");
+    }
+  }
+
+  async function deleteVaultKey(key) {
+    if (!readAuth()) { startAuth({ type: "wj", prefix: vault.prefix }); return; }
+    const clean = String(key || "").replace(/^\/+/, "");
+    if (!clean) return;
+    setLoading(true);
+    updateStatus(`rm ${clean}…`);
+    try {
+      const res = await fetch(`${API_BASE}/vault/delete`, {
+        method: "POST",
+        headers: authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ key: clean }),
+      });
+      setLoading(false);
+      if (res.status === 401) { clearAuth(); startAuth({ type: "wj", prefix: vault.prefix }); return; }
+      const d = await res.json().catch(() => ({}));
+      if (res.ok && d.ok) {
+        pushLog(`rm ${clean.split("/").pop() || clean}`, d.oss ? "r2+oss" : "r2");
+        loadVault(vault.prefix);
+      } else {
+        pushLog(`rm ${clean}`, d.error || `err ${res.status}`, true);
+        updateStatus(d.error || `err ${res.status}`);
+      }
+    } catch {
+      setLoading(false);
+      pushLog(`rm ${clean}`, "offline", true);
+      updateStatus("offline");
+    }
+  }
+
+  async function downloadFolderZip(prefix, preferSource = "oss") {
+    if (!readAuth()) { startAuth({ type: "wj", prefix: prefix || "" }); return; }
+    const norm = String(prefix || "").replace(/^\/+/, "");
+    setLoading(true);
+    updateStatus(`scan /${norm}…`);
+    try {
+      const tRes = await fetch(`${API_BASE}/vault/tree?prefix=${encodeURIComponent(norm)}`, { headers: authHeaders() });
+      if (tRes.status === 401) { setLoading(false); clearAuth(); startAuth({ type: "wj", prefix: norm }); return; }
+      const tree = await tRes.json().catch(() => ({}));
+      if (!tRes.ok || !tree.ok || !Array.isArray(tree.files) || !tree.files.length) {
+        setLoading(false);
+        pushLog(`zip /${norm}`, "empty", true);
+        updateStatus("empty folder");
+        return;
+      }
+      if (tree.totalSize > 150 * 1024 * 1024) {
+        setLoading(false);
+        pushLog(`zip /${norm}`, `too large (${fmtSize(tree.totalSize)})`, true);
+        updateStatus("limit 150MB");
+        return;
+      }
+      const entries = [];
+      let totalBytes = 0;
+      const src = (preferSource === "oss" && tree.ossConfigured) ? "oss" : "r2";
+      for (let i = 0; i < tree.files.length; i++) {
+        const f = tree.files[i];
+        updateStatus(`zip ${i + 1}/${tree.files.length} · ${f.rel}`);
+        let buf = null;
+        for (const trySrc of (src === "oss" ? ["oss", "r2"] : ["r2"])) {
+          try {
+            const tkRes = await fetch(`${API_BASE}/vault/ticket`, {
+              method: "POST",
+              headers: authHeaders({ "Content-Type": "application/json" }),
+              body: JSON.stringify({ key: f.key, source: trySrc, ttl: 120 }),
+            });
+            const tk = await tkRes.json().catch(() => ({}));
+            if (!tkRes.ok || !tk.url) continue;
+            const fRes = await fetch(tk.url, { mode: "cors" });
+            if (fRes.ok) { buf = new Uint8Array(await fRes.arrayBuffer()); break; }
+          } catch {}
+        }
+        if (buf) {
+          entries.push({ name: f.rel || f.key, data: buf });
+          totalBytes += buf.length;
+        }
+      }
+      setLoading(false);
+      if (!entries.length) {
+        pushLog(`zip /${norm}`, "failed", true);
+        updateStatus("zip failed");
+        return;
+      }
+      const zipBlob = buildZipBlob(entries);
+      const folderName = (norm.replace(/\/$/, "").split("/").pop() || "kata-vault") + ".zip";
+      const objUrl = URL.createObjectURL(zipBlob);
+      const a = document.createElement("a");
+      a.href = objUrl;
+      a.download = folderName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(objUrl), 60000);
+      pushLog(`zip /${norm}`, `${entries.length}f ${fmtSize(totalBytes)} (${src})`);
+      updateStatus(`saved ${folderName}`);
+    } catch {
+      setLoading(false);
+      pushLog(`zip /${norm}`, "offline", true);
+      updateStatus("offline");
+    }
   }
 
   function updateRowSub(idx, text, stat, isErr = false) {
@@ -739,16 +1052,68 @@ html.khud-lock{overscroll-behavior:none}
     }
   }
 
+  let rmArmed = false;
   function renderFileRows(stat, animate = false) {
     const f = vault.selected;
     if (!f) return;
+    rmArmed = false;
     const p = vault.probe;
     render([
       { tag: "1", title: "R2", sub: p.r2.sub, action: () => downloadFile("r2") },
       { tag: "2", title: "OSS", sub: p.oss.sub, action: () => downloadFile("oss") },
+      { tag: "3", title: "share link", sub: "10m · copy", action: () => copyShareLink() },
       { tag: "r", title: "reprobe", sub: "", action: () => probeFile(f, true) },
+      {
+        tag: "rm",
+        title: "delete",
+        sub: "R2 + OSS",
+        action: () => {
+          if (!rmArmed) {
+            rmArmed = true;
+            updateRowSub(4, "confirm? ↵", "press again to delete", true);
+            return;
+          }
+          rmArmed = false;
+          deleteVaultKey(f.key);
+        },
+      },
       { tag: "..", title: "..", sub: `/${vault.prefix}`, action: () => { setMode("vault"); renderVaultList("", true); } },
     ], stat, "", { animate });
+  }
+
+  async function copyShareLink() {
+    const f = vault.selected;
+    if (!f) return;
+    const src = (vault.probe && vault.probe.oss && vault.probe.oss.ok) ? "oss" : "r2";
+    setLoading(true);
+    updateStatus(`link (${src})…`);
+    try {
+      const res = await fetch(`${API_BASE}/vault/ticket`, {
+        method: "POST",
+        headers: authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ key: f.key, source: src, ttl: 600 }),
+      });
+      setLoading(false);
+      if (res.status === 401) { clearAuth(); startAuth({ type: "wj", prefix: vault.prefix }); return; }
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok || !d.ok || !d.url) {
+        pushLog(`link ${f.name}`, `err ${res.status}`, true);
+        updateStatus(`err ${res.status}`);
+        return;
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(d.url);
+        pushLog(`link ${f.name}`, `10m ${src} copied`);
+        updateStatus("copied (10m)");
+      } else {
+        pushLog(`link ${f.name}`, `10m ${src} ready`);
+        updateStatus(d.url.slice(0, 32) + "…");
+      }
+    } catch {
+      setLoading(false);
+      pushLog(`link ${f.name}`, "offline", true);
+      updateStatus("offline");
+    }
   }
 
   async function downloadFile(source) {
@@ -910,10 +1275,11 @@ html.khud-lock{overscroll-behavior:none}
       }
       if (mode === "file") {
         const v = input.value.trim().toLowerCase();
-        if (v === "1") { input.value = ""; downloadFile("r2"); return; }
-        if (v === "2") { input.value = ""; downloadFile("oss"); return; }
-        if (v === "r") { input.value = ""; probeFile(vault.selected, true); return; }
-        if (v === ".." || v === "q") { input.value = ""; setMode("vault"); renderVaultList(""); return; }
+        if (v === "1") { input.value = ""; syncClearBtn(); downloadFile("r2"); return; }
+        if (v === "2") { input.value = ""; syncClearBtn(); downloadFile("oss"); return; }
+        if (v === "3") { input.value = ""; syncClearBtn(); copyShareLink(); return; }
+        if (v === "r") { input.value = ""; syncClearBtn(); probeFile(vault.selected, true); return; }
+        if (v === ".." || v === "q") { input.value = ""; syncClearBtn(); setMode("vault"); renderVaultList(""); return; }
         return;
       }
       try { sessionStorage.setItem("kata:hud:q", input.value); } catch (e) {}
@@ -1261,7 +1627,38 @@ html.khud-lock{overscroll-behavior:none}
     if (cmd === "wj" || cmd === "wenjian" || cmd === "vault" || cmd === "f") {
       const target = args.join("/");
       const authed = !!readAuth();
-      render([{ tag: authed ? "wj" : "lock", title: target ? `/${target}` : "/vault", sub: authed ? "R2" : "login", action: () => loadVault(target) }], "wj", "");
+      render([{ tag: authed ? "wj" : "lock", title: target ? `/${target}` : "/vault", sub: authed ? "R2 · OSS" : "login", action: () => loadVault(target) }], "wj", "");
+      return;
+    }
+
+    if (cmd === "up" || cmd === "upload") {
+      const target = args.join("/");
+      const authed = !!readAuth();
+      render([{ tag: authed ? "up" : "lock", title: target ? `upload to /${target}` : "upload to /vault", sub: authed ? "多选 · 双源" : "login", action: () => triggerUpload(target) }], "up", "");
+      return;
+    }
+
+    if (cmd === "md" || cmd === "mkdir") {
+      const target = args.join("/");
+      const authed = !!readAuth();
+      render([{
+        tag: authed ? "md" : "lock",
+        title: target ? `mkdir /${target.replace(/\/?$/, "/")}` : "mkdir <路径>",
+        sub: authed ? "R2 + OSS" : "login",
+        action: () => { if (target) makeVaultDir(target); },
+      }], "md", "");
+      return;
+    }
+
+    if (cmd === "zip" || cmd === "dlall") {
+      const target = args.join("/");
+      const authed = !!readAuth();
+      render([{
+        tag: authed ? "zip" : "lock",
+        title: target ? `zip /${target}` : "zip /vault",
+        sub: authed ? "打包下载" : "login",
+        action: () => downloadFolderZip(target, "oss"),
+      }], "zip", "");
       return;
     }
 
