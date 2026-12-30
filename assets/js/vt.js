@@ -130,10 +130,30 @@
     if (back) history.back(); else location.href = fallback;
   }
   document.addEventListener("click", (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
     const a = e.target.closest && e.target.closest("[data-close-post]");
-    if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
-    e.preventDefault();
-    closePost(a.getAttribute("href"));
+    if (a) {
+      e.preventDefault();
+      closePost(a.getAttribute("href"));
+      return;
+    }
+    // 顶栏左上角「かたわれ時」回首页：若上一条历史记录本身就是首页，走 history.back() 命中 bfcache 保留共享元素转场
+    const home = e.target.closest && e.target.closest("a.bar__home");
+    if (home && selfKey) {
+      let prevIsHome = false;
+      try {
+        if (window.navigation && navigation.canGoBack) {
+          const prev = navigation.entries()[navigation.currentEntry.index - 1];
+          prevIsHome = !!(prev && new URL(prev.url).origin === location.origin && isHome(prev.url));
+        } else if (document.referrer) {
+          prevIsHome = new URL(document.referrer).origin === location.origin && isHome(document.referrer) && history.length > 1;
+        }
+      } catch (err) {}
+      if (prevIsHome) {
+        e.preventDefault();
+        history.back();
+      }
+    }
   });
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || !selfKey || e.defaultPrevented) return;
