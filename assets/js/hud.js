@@ -172,8 +172,9 @@
 html.khud-lock{overscroll-behavior:none}
 .khud{position:fixed;top:0;left:0;right:0;height:100dvh;z-index:160;display:grid;place-items:start center;padding:clamp(56px,13vh,140px) 16px 24px;background:color-mix(in srgb,var(--bg) 28%,rgb(6 12 30 / .28));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;pointer-events:none;touch-action:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;transition:opacity .18s cubic-bezier(.16,1,.3,1)}
 .khud.is-open{opacity:1;pointer-events:auto}
-.khud__box{width:min(92vw,540px);max-height:calc(100% - 8px);display:flex;flex-direction:column;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(18px) saturate(1.1);-webkit-backdrop-filter:blur(18px) saturate(1.1);color:var(--ink);border:1px solid var(--rule);border-radius:3px;box-shadow:0 28px 80px -28px rgb(6 12 30 / .38),inset 0 1px 0 color-mix(in srgb,var(--ink) 4%,transparent);overflow:hidden;transform:translateY(-6px) scale(.99);will-change:transform,opacity;transition:transform .22s cubic-bezier(.16,1,.3,1),width .22s cubic-bezier(.16,1,.3,1)}
-.khud__box.is-ai{width:min(94vw,700px)}
+.khud__box{width:min(92vw,540px);max-height:calc(100% - 8px);display:flex;flex-direction:column;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(18px) saturate(1.1);-webkit-backdrop-filter:blur(18px) saturate(1.1);color:var(--ink);border:1px solid var(--rule);border-radius:3px;box-shadow:0 28px 80px -28px rgb(6 12 30 / .38),inset 0 1px 0 color-mix(in srgb,var(--ink) 4%,transparent);overflow:hidden;transform:translateY(-6px) scale(.99);will-change:transform,opacity;transition:transform .22s cubic-bezier(.16,1,.3,1),width .26s cubic-bezier(.16,1,.3,1)}
+.khud__box.is-ai{width:min(94vw,660px)}
+.khud__box.is-ai .khud__log{display:none}
 .khud.is-open .khud__box{transform:none}
 .khud__box.is-shake{animation:khudShake .24s cubic-bezier(.36,.07,.19,.97)}
 .khud__bar{position:relative;flex:none;display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--rule);touch-action:none}
@@ -219,23 +220,16 @@ html.khud-lock{overscroll-behavior:none}
 .khud__sub.is-wait{animation:khudPulse 1.1s ease-in-out infinite}
 .khud__sub.is-err{color:var(--thread)}
 .khud__log{flex:none;margin:0;padding:7px 16px;list-style:none;border-top:1px solid var(--rule);font-family:var(--mono,ui-monospace,Consolas,monospace);font-variant-numeric:tabular-nums;font-size:11px;line-height:1.7;color:var(--ink-faint);text-align:left;max-height:112px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 18%,transparent) transparent}
-.khud__ai{position:relative;flex:0 1 auto;min-height:0;max-height:min(62vh,520px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:0;text-align:left;font-family:var(--serif);font-size:13.5px;line-height:1.75;color:var(--ink);word-break:break-word;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 18%,transparent) transparent}
+.khud__ai{position:relative;flex:none;height:0;overflow-x:hidden;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:0;text-align:left;font-family:var(--serif);font-size:13.5px;line-height:1.76;color:var(--ink);word-break:break-word;will-change:height;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 18%,transparent) transparent}
 .khud__ai[hidden]{display:none}
+.khud__ai.has-top{-webkit-mask-image:linear-gradient(to bottom,transparent,#000 14px,#000);mask-image:linear-gradient(to bottom,transparent,#000 14px,#000)}
+.khud__ai.has-bot{-webkit-mask-image:linear-gradient(to bottom,#000,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(to bottom,#000,#000 calc(100% - 14px),transparent)}
+.khud__ai.has-top.has-bot{-webkit-mask-image:linear-gradient(to bottom,transparent,#000 14px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(to bottom,transparent,#000 14px,#000 calc(100% - 14px),transparent)}
 .khud__ai::-webkit-scrollbar{width:3px;height:3px}
 .khud__ai::-webkit-scrollbar-track{background:transparent}
 .khud__ai::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ink) 20%,transparent);border-radius:2px}
-.khud__aiHead{position:sticky;top:0;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 16px;background:color-mix(in srgb,var(--bg) 96%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--rule);font-family:var(--mono,ui-monospace,Consolas,monospace);font-variant-numeric:tabular-nums;font-size:11px;color:var(--ink-faint)}
-.khud__aiHeadL{min-width:0;display:flex;align-items:center;gap:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.khud__aiHeadR{flex:none;display:flex;align-items:center;gap:10px}
-.khud__aiDot{flex:none;width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.45;transition:background-color .2s ease,opacity .2s ease}
-.khud__aiDot.is-live{background:#5a8f69;opacity:.9}
-.khud__aiDot.is-run{background:var(--thread);opacity:.95;animation:khudPulse 1s ease-in-out infinite}
-.khud__aiDot.is-err{background:var(--thread);opacity:.9}
-.khud__aiBtn{padding:0;border:0;background:none;color:var(--ink-faint);font:inherit;cursor:pointer;white-space:nowrap;transition:color .14s ease,opacity .14s ease}
-.khud__aiBtn:hover{color:var(--ink)}
-.khud__aiBtn.is-accent{color:var(--thread)}
-.khud__aiBtn[hidden]{display:none}
-.khud__aiWrap{padding:10px 16px 14px}
+.khud__aiInner{padding:11px 16px 14px;opacity:1;transition:opacity .2s cubic-bezier(.16,1,.3,1)}
+.khud__ai.is-empty .khud__aiInner{opacity:0}
 .khud__aiHist{margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed var(--rule)}
 .khud__aiHist:empty{display:none}
 .khud__aiTurn{border-left:1.5px solid var(--rule);padding-left:10px;margin:0 0 6px;transition:border-color .16s ease}
@@ -252,7 +246,7 @@ html.khud-lock{overscroll-behavior:none}
 .khud__aiPrompt{margin:0 0 8px;font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:12px;line-height:1.55;color:var(--ink-soft);display:flex;gap:6px;align-items:baseline}
 .khud__aiPrompt::before{content:">";color:var(--thread);opacity:.78;flex:none}
 .khud__aiPrompt[hidden]{display:none}
-.khud__aiTools{margin:0 0 8px;padding:3px 0 3px 10px;border-left:1.5px solid var(--rule);display:flex;flex-direction:column;gap:4px;font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11px;line-height:1.45}
+.khud__aiTools{margin:0 0 8px;padding:2px 0 2px 10px;border-left:1.5px solid var(--rule);display:flex;flex-direction:column;gap:3px;font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11px;line-height:1.45}
 .khud__aiTools:empty{display:none}
 .khud__aiTool{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:7px;align-items:baseline}
 .khud__aiBadge{font-size:10px;letter-spacing:.03em;padding:0 4px;border-radius:2px;border:1px solid var(--rule);color:var(--ink-faint);line-height:1.45;text-transform:lowercase}
@@ -261,10 +255,10 @@ html.khud-lock{overscroll-behavior:none}
 .khud__aiTName{color:var(--ink);font-weight:500;white-space:nowrap}
 .khud__aiTArg{color:var(--ink-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .khud__aiTStat{font-variant-numeric:tabular-nums;font-size:10.5px;color:var(--ink-faint);white-space:nowrap}
-.khud__aiTStat.is-run{color:var(--thread);animation:khudPulse 1.1s ease-in-out infinite}
+.khud__aiTStat.is-run{color:var(--ink-soft)}
 .khud__aiTStat.is-ok{color:#5a8f69}
 .khud__aiTStat.is-err{color:var(--thread)}
-.khud__aiThink{margin:0 0 10px;padding-left:10px;border-left:1.5px solid var(--rule);font-size:12px;color:var(--ink-faint)}
+.khud__aiThink{margin:0 0 9px;padding-left:10px;border-left:1.5px solid var(--rule);font-size:12px;color:var(--ink-faint)}
 .khud__aiThink[hidden]{display:none}
 .khud__aiThink > summary{list-style:none;cursor:pointer;font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11px;user-select:none;-webkit-user-select:none;padding:1px 0;transition:color .14s ease}
 .khud__aiThink > summary::-webkit-details-marker{display:none}
@@ -272,43 +266,42 @@ html.khud-lock{overscroll-behavior:none}
 .khud__aiThink > summary::before{content:"▸ ";opacity:.6}
 .khud__aiThink[open] > summary::before{content:"▾ "}
 .khud__aiThink.is-live > summary{color:var(--ink-soft)}
-.khud__aiThinkBody{margin-top:5px;max-height:180px;overflow-y:auto;white-space:pre-wrap;font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11.5px;line-height:1.6;color:var(--ink-faint);scrollbar-width:thin}
+.khud__aiThinkBody{margin-top:5px;max-height:168px;overflow-y:auto;white-space:pre-wrap;font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11.5px;line-height:1.6;color:var(--ink-faint);scrollbar-width:thin}
 .khud__md{color:var(--ink);letter-spacing:.015em}
+.khud__md:empty{display:none}
 .khud__md > :first-child{margin-top:0}
 .khud__md > :last-child{margin-bottom:0}
-.khud__md p{margin:0 0 .65em}
-.khud__md h1,.khud__md h2,.khud__md h3,.khud__md h4{margin:1em 0 .45em;font-family:var(--serif);font-weight:600;line-height:1.4;color:var(--ink)}
-.khud__md h1{font-size:15.5px;padding-bottom:4px;border-bottom:1px solid var(--rule)}
-.khud__md h2{font-size:14.5px;padding-bottom:3px;border-bottom:1px solid color-mix(in srgb,var(--rule) 70%,transparent)}
-.khud__md h3{font-size:13.8px}
+.khud__md p{margin:0 0 .62em}
+.khud__md h1,.khud__md h2,.khud__md h3,.khud__md h4{margin:.95em 0 .42em;font-family:var(--serif);font-weight:600;line-height:1.4;color:var(--ink)}
+.khud__md h1{font-size:15px;padding-bottom:4px;border-bottom:1px solid var(--rule)}
+.khud__md h2{font-size:14.2px;padding-bottom:3px;border-bottom:1px solid color-mix(in srgb,var(--rule) 70%,transparent)}
+.khud__md h3{font-size:13.5px}
 .khud__md h4{font-size:13px;color:var(--ink-soft)}
-.khud__md ul,.khud__md ol{margin:.35em 0 .7em;padding-left:1.35em}
-.khud__md li{margin:.2em 0}
+.khud__md ul,.khud__md ol{margin:.35em 0 .68em;padding-left:1.35em}
+.khud__md li{margin:.18em 0}
 .khud__md li::marker{color:var(--ink-faint)}
-.khud__md blockquote{margin:.55em 0;padding:2px 0 2px 11px;border-left:2px solid color-mix(in srgb,var(--thread) 46%,var(--rule));color:var(--ink-soft)}
-.khud__md hr{border:0;border-top:1px solid var(--rule);margin:.9em 0}
+.khud__md blockquote{margin:.5em 0;padding:2px 0 2px 10px;border-left:2px solid color-mix(in srgb,var(--thread) 44%,var(--rule));color:var(--ink-soft)}
+.khud__md hr{border:0;border-top:1px solid var(--rule);margin:.85em 0}
 .khud__md strong{font-weight:600;color:var(--ink)}
 .khud__md em{font-style:italic}
 .khud__md del{opacity:.65}
-.khud__md a{color:var(--ink);text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--thread) 55%,transparent);transition:color .14s ease,border-color .14s ease}
+.khud__md a{color:var(--ink);text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--thread) 52%,transparent);transition:color .14s ease,border-color .14s ease}
 .khud__md a:hover{color:var(--thread);border-bottom-color:var(--thread)}
 .khud__md code{font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:12px;padding:1px 4px;border-radius:2px;background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink)}
-.khud__codeWrap{margin:.65em 0;border:1px solid var(--rule);border-radius:2px;background:color-mix(in srgb,var(--ink) 3%,transparent);overflow:hidden}
+.khud__codeWrap{margin:.6em 0;border:1px solid var(--rule);border-radius:2px;background:color-mix(in srgb,var(--ink) 3%,transparent);overflow:hidden}
 .khud__codeBar{display:flex;justify-content:space-between;align-items:center;padding:4px 10px;border-bottom:1px solid var(--rule);font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:10.5px;color:var(--ink-faint)}
 .khud__copy{padding:0;border:0;background:none;color:var(--ink-faint);font:inherit;cursor:pointer;transition:color .14s ease}
 .khud__copy:hover{color:var(--ink)}
 .khud__copy.is-ok{color:#5a8f69}
 .khud__codeWrap pre{margin:0;padding:9px 11px;overflow-x:auto;font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:12px;line-height:1.58;tab-size:2;scrollbar-width:thin}
 .khud__codeWrap pre code{padding:0;background:none;border-radius:0;font-size:inherit}
-.khud__tblWrap{margin:.65em 0;overflow-x:auto;border:1px solid var(--rule);border-radius:2px}
+.khud__tblWrap{margin:.6em 0;overflow-x:auto;border:1px solid var(--rule);border-radius:2px}
 .khud__tbl{width:100%;border-collapse:collapse;font-size:12px;line-height:1.55}
-.khud__tbl th,.khud__tbl td{padding:6px 9px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+.khud__tbl th,.khud__tbl td{padding:5px 9px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
 .khud__tbl tr:last-child td{border-bottom:0}
 .khud__tbl th{font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11px;font-weight:500;color:var(--ink-soft);background:color-mix(in srgb,var(--ink) 3%,transparent);white-space:nowrap}
-.khud__aiCur{display:inline-block;width:6px;height:1em;vertical-align:-.14em;margin-left:2px;background:var(--thread);opacity:.78;animation:khudBlink .9s steps(2,start) infinite}
-@keyframes khudBlink{0%,49%{opacity:.82}50%,100%{opacity:.12}}
-.khud__aiIdle{font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:12px;color:var(--ink-faint);line-height:1.7}
-.khud__aiIdle code{font-family:inherit;color:var(--ink-soft);padding:1px 4px;border:1px solid var(--rule);border-radius:2px;font-size:11px}
+.khud__aiCur{display:inline-block;width:1.5px;height:.95em;vertical-align:-.12em;margin-left:2px;background:var(--thread);opacity:.78;animation:khudBlink 1s ease-in-out infinite}
+@keyframes khudBlink{0%,100%{opacity:.82}50%{opacity:.14}}
 .khud__aiErr{font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:12px;color:var(--thread);line-height:1.6}
 .khud__item.is-err-row .khud__tag,.khud__item.is-err-row .khud__title{color:var(--thread)}
 .khud__log:empty{display:none}
@@ -321,7 +314,16 @@ html.khud-lock{overscroll-behavior:none}
 .khud__logCnt{margin-left:5px;opacity:.6;font-size:10px}
 .khud__foot{flex:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 16px;border-top:1px solid var(--rule);font-family:var(--mono,ui-monospace,Consolas,monospace);font-variant-numeric:tabular-nums;font-size:11px;color:var(--ink-faint);text-align:left;touch-action:none}
 .khud__statL{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.khud__aiFoot{flex:none;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.khud__aiFoot[hidden]{display:none}
+.khud__fBtn{padding:2px 0;border:0;background:none;color:var(--ink-faint);font:inherit;cursor:pointer;white-space:nowrap;transition:color .14s ease,opacity .14s ease}
+.khud__fBtn:hover{color:var(--ink)}
+.khud__fBtn.is-accent{color:var(--thread)}
+.khud__fBtn[hidden]{display:none}
+.khud__fSep{opacity:.38;user-select:none}
+.khud__fSep[hidden]{display:none}
 .khud__statR{flex:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.khud__statR[hidden]{display:none}
 .khud__statR::before{content:"";width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.45;transition:background-color .2s ease,opacity .2s ease}
 .khud__statR[data-on="1"]::before{background:#5a8f69;opacity:.9}
 @media (max-width:640px),(hover:none) and (pointer:coarse){
@@ -331,13 +333,13 @@ html.khud-lock{overscroll-behavior:none}
   .khud__in{font-size:16px}
   .khud__clr{width:28px;height:28px;font-size:16px}
   .khud__item{grid-template-columns:2.9em minmax(0,1fr) auto;gap:10px;padding:12px 14px;min-height:44px;align-items:center}
-  .khud__aiHead{padding:6px 14px}
-  .khud__aiWrap{padding:8px 14px 12px}
+  .khud__aiInner{padding:9px 14px 12px}
   .khud__log{max-height:80px;padding:6px 14px}
-  .khud__foot{padding:7px 14px}
+  .khud__foot{padding:7px 14px;gap:8px}
+  .khud__aiFoot{gap:7px}
 }
 @media (prefers-reduced-motion:reduce){
-  .khud,.khud__box,.khud__cursor,.khud__listWrap,.khud__prompt,.khud__clr,.khud__item,.khud__sub,.khud__aiCur,.khud__aiDot{transition:none!important;animation:none!important}
+  .khud,.khud__box,.khud__cursor,.khud__listWrap,.khud__prompt,.khud__clr,.khud__item,.khud__sub,.khud__aiCur,.khud__aiInner{transition:none!important;animation:none!important}
   .khud__bar.is-loading::after,.khud__log li.is-new{animation:none!important}
 }
 `;
@@ -409,6 +411,7 @@ html.khud-lock{overscroll-behavior:none}
 
   /* ---------- DOM 与终端状态 ---------- */
   let root, boxEl, barEl, promptEl, input, clearBtn, listWrap, cursorEl, listEl, aiEl, logEl, statLeft, statRight;
+  let aiFootEl, aiJumpBtn, aiCtxBtn, aiCtxSep, aiSessBtn, aiNewBtn;
   let rows = [], active = 0, isOpen = false, remoteTimer = 0, remoteSeq = 0;
   let mode = "normal"; // normal | auth | vault | file | ops | confirm | ai
   let authTarget = null, authBusy = false, lastInputAt = 0, lastKeyNavAt = 0, confirmDel = null;
@@ -494,11 +497,14 @@ html.khud-lock{overscroll-behavior:none}
   function updateStatus(leftText) {
     const auth = readAuth();
     const who = auth ? (auth.user && auth.user.id || "Wh1te") : "guest";
-    if (statLeft) statLeft.textContent = leftText || (mode === "vault" ? `/${vault.prefix}` : mode === "ops" ? "ops · r" : mode === "confirm" ? "输入「删除」确认" : mode === "ai" ? `${aiState.engine === "agy" ? "agy" : aiState.model}${aiState.running ? " · live" : ""}` : mode === "auth" ? "auth" : who);
+    const aiDef = `${shortModelName(aiState.model, aiState.engine)}${aiState.running ? " · 生成中" : (aiState.lastMs ? " · " + fmtMs(aiState.lastMs) : "")}`;
+    if (statLeft) statLeft.textContent = leftText || (mode === "vault" ? `/${vault.prefix}` : mode === "ops" ? "ops · r" : mode === "confirm" ? "输入「删除」确认" : mode === "ai" ? aiDef : mode === "auth" ? "auth" : who);
     if (statRight) {
+      statRight.hidden = mode === "ai";
       statRight.textContent = auth ? `${who} · online` : "guest";
       statRight.dataset.on = auth ? "1" : "0";
     }
+    if (aiFootEl) aiFootEl.hidden = mode !== "ai";
   }
 
   function setPromptText(txt) {
@@ -541,7 +547,10 @@ html.khud-lock{overscroll-behavior:none}
       input.type = "text";
     }
     if (boxEl) boxEl.classList.toggle("is-ai", next === "ai");
-    if (aiEl) aiEl.hidden = next !== "ai";
+    if (aiEl) {
+      aiEl.hidden = next !== "ai";
+      if (next !== "ai") resetAiHeight();
+    }
     syncClearBtn();
     updateStatus();
     if (isOpen) requestAnimationFrame(syncViewport);
@@ -1297,25 +1306,21 @@ html.khud-lock{overscroll-behavior:none}
     { cmd: "/exit", aliases: ["/q", "exit"], tag: "/exit", title: "退出 AI 模式", sub: "Esc 返回主终端", exec: () => { detachAiStream(); exitSubMode(); } },
   ];
   const AI_HELP_MD = [
-    "### Agent 指令速查与示例",
-    "",
-    "| 指令 | 作用 | 示例 |",
+    "| 指令 | 说明 | 示例 |",
     "| --- | --- | --- |",
-    "| `help` / `/help` | 呼出本指令表与使用示例 | `help` 或 `/help` |",
-    "| `/s [词]` | 列出并切换服务器历史对话（支持拼音筛选） | `/s` · `/s 空调` |",
-    "| `/new` | 新建空白对话并热启 Claude Code 进程 | `/new` |",
-    "| `/m [项]` | 切换模型：`pro`（V4-Pro）/ `flash`（V4.1-Flash）/ `agy` | `/m flash` |",
-    "| `/ctx` | 一键展开或折叠上方所有历史上下文轮次 | `/ctx` |",
-    "| `/del` | 删除当前对话记录（需再次回车确认） | `/del` |",
-    "| `/stop` | 立即中止服务器正在进行的流式生成 | `/stop` |",
-    "| `/sync` | 强制零缓存与服务器同步最新运行状态 | `/sync` |",
-    "| `/exit` | 退出 `ai>` 返回主终端（或按 `Esc`） | `/exit` |",
+    "| `help` / `/help` | 显示本指令表 | `help` |",
+    "| `/s [词]` | 切换历史对话（支持拼音） | `/s` · `/s 空调` |",
+    "| `/new` | 新建对话 | `/new` |",
+    "| `/m [项]` | 切换 `pro` / `flash` / `agy` | `/m flash` |",
+    "| `/ctx` | 展开 / 折叠历史上下文 | `/ctx` |",
+    "| `/del` | 删除当前对话（二次确认） | `/del` |",
+    "| `/stop` | 中止当前生成 | `/stop` |",
+    "| `/sync` | 同步服务器状态 | `/sync` |",
+    "| `/exit` | 退出 AI 模式 | `Esc` |",
     "",
-    "> **防误发校验**：以 `/` 开头的未知指令会被直接拦截提示，绝不会误发给模型。直接输入自然语言即可提问，或调用服务器已挂载的 9 个技能与本地 MCP：",
-    "",
-    "- `读取 gree-ac 技能并告诉我如何控制空调`",
-    "- `用服务器磁盘和内存数据做一份 Markdown 巡检表`",
-    "- `查一下明天上海到杭州的高铁余票`",
+    "未知 `/` 指令会拦截不发送。示例：",
+    "- `读取 gree-ac 技能并说明用法`",
+    "- `汇总服务器磁盘与内存为 Markdown 表格`",
   ].join("\n");
 
   const fmtMs = (ms) => {
@@ -1504,33 +1509,98 @@ html.khud-lock{overscroll-behavior:none}
     }).join("");
   }
 
-  /* ---------- 零闪烁增量 DOM 与 rAF 脏标合批渲染 ---------- */
+  /* ---------- 零闪烁增量 DOM、底栏状态与 60fps 阻尼平滑展开 ---------- */
   let aiDom = null, aiRaf = 0, aiThinkTimer = 0, aiScrollLock = true, aiHistSig = "", aiLastMdAt = 0;
   let aiDelArmed = false;
+  let aiCapH = 440, aiCurH = 0, aiTargetH = 0, aiHeightRaf = 0, aiHeightPrevT = 0, aiRO = null;
   const aiDirty = { head: false, hist: false, prompt: false, tools: false, think: false, body: false, scroll: false };
+  const prefersReducedMotion = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
   function stopAiTimers() {
     if (aiRaf) { cancelAnimationFrame(aiRaf); aiRaf = 0; }
     if (aiThinkTimer) { clearInterval(aiThinkTimer); aiThinkTimer = 0; }
   }
+  function stopAiHeight() {
+    if (aiHeightRaf) { cancelAnimationFrame(aiHeightRaf); aiHeightRaf = 0; }
+    aiHeightPrevT = 0;
+  }
+  function resetAiHeight() {
+    stopAiHeight();
+    aiCurH = 0;
+    aiTargetH = 0;
+    if (aiEl) {
+      aiEl.style.height = "0px";
+      aiEl.style.overflowY = "hidden";
+      aiEl.classList.add("is-empty");
+      aiEl.classList.remove("has-top", "has-bot");
+    }
+  }
+  function hasAiContent() {
+    return !!(aiState.showHelp || aiState.running || aiState.err || aiState.prompt || aiState.text || aiState.thinking || aiState.tools.length || aiState.history.length);
+  }
+  function syncAiMask() {
+    if (!aiEl) return;
+    const over = aiEl.scrollHeight > aiEl.clientHeight + 2;
+    aiEl.classList.toggle("has-top", over && aiEl.scrollTop > 4);
+    aiEl.classList.toggle("has-bot", over && aiEl.scrollTop + aiEl.clientHeight < aiEl.scrollHeight - 4);
+    if (aiJumpBtn) aiJumpBtn.hidden = aiScrollLock || !over;
+  }
+  function measureAiNatural() {
+    if (!aiEl || !aiDom || mode !== "ai") return 0;
+    const has = hasAiContent();
+    aiEl.classList.toggle("is-empty", !has);
+    if (!has) return 0;
+    return aiDom.inner ? Math.ceil(aiDom.inner.scrollHeight) : 0;
+  }
+  function applyAiHeight(h, nat) {
+    if (!aiEl) return;
+    aiEl.style.height = h <= 0.4 ? "0px" : `${h.toFixed(1)}px`;
+    const needScroll = nat > aiCapH + 1;
+    aiEl.style.overflowY = needScroll ? "auto" : "hidden";
+    if (needScroll && aiScrollLock) aiEl.scrollTop = aiEl.scrollHeight - aiEl.clientHeight;
+    syncAiMask();
+  }
+  function aiHeightStep(ts) {
+    aiHeightRaf = 0;
+    if (!aiEl || !isOpen || mode !== "ai") { aiHeightPrevT = 0; return; }
+    const nat = measureAiNatural();
+    aiTargetH = Math.min(nat, aiCapH);
+    const dt = aiHeightPrevT ? Math.min(40, Math.max(4, ts - aiHeightPrevT)) : 16;
+    aiHeightPrevT = ts;
+    const diff = aiTargetH - aiCurH;
+    if (Math.abs(diff) < 0.65 || prefersReducedMotion()) {
+      aiCurH = aiTargetH;
+      aiHeightPrevT = 0;
+      applyAiHeight(aiCurH, nat);
+      return;
+    }
+    const alpha = 1 - Math.exp(-dt / 82);
+    aiCurH += diff * alpha;
+    applyAiHeight(aiCurH, nat);
+    aiHeightRaf = requestAnimationFrame(aiHeightStep);
+  }
+  function syncAiHeight(instant = false) {
+    if (!aiEl || mode !== "ai") return;
+    const nat = measureAiNatural();
+    aiTargetH = Math.min(nat, aiCapH);
+    if (instant || prefersReducedMotion() || Math.abs(aiTargetH - aiCurH) < 0.65) {
+      stopAiHeight();
+      aiCurH = aiTargetH;
+      applyAiHeight(aiCurH, nat);
+      return;
+    }
+    if (!aiHeightRaf) {
+      aiHeightPrevT = 0;
+      aiHeightRaf = requestAnimationFrame(aiHeightStep);
+    }
+  }
 
   function ensureAiDom() {
     if (aiDom || !aiEl) return aiDom;
+    aiEl.classList.add("is-empty");
+    aiEl.style.height = "0px";
     aiEl.innerHTML = `
-      <div class="khud__aiHead">
-        <div class="khud__aiHeadL">
-          <i class="khud__aiDot" aria-hidden="true"></i>
-          <span class="khud__aiModel"></span>
-          <span class="khud__aiInfo"></span>
-          <button type="button" class="khud__aiBtn" data-ai-act="sessions" title="切换会话 (/s)"></button>
-        </div>
-        <div class="khud__aiHeadR">
-          <button type="button" class="khud__aiBtn" data-ai-act="ctx" hidden></button>
-          <button type="button" class="khud__aiBtn is-accent" data-ai-act="jump" hidden>↓ 最新</button>
-          <button type="button" class="khud__aiBtn" data-ai-act="help" title="指令表与示例 (help)">?</button>
-        </div>
-      </div>
-      <div class="khud__aiWrap">
+      <div class="khud__aiInner">
         <div class="khud__aiHist"></div>
         <div class="khud__aiCurr">
           <div class="khud__aiPrompt" hidden></div>
@@ -1543,12 +1613,7 @@ html.khud-lock{overscroll-behavior:none}
         </div>
       </div>`;
     aiDom = {
-      dot: aiEl.querySelector(".khud__aiDot"),
-      model: aiEl.querySelector(".khud__aiModel"),
-      info: aiEl.querySelector(".khud__aiInfo"),
-      sessBtn: aiEl.querySelector('[data-ai-act="sessions"]'),
-      ctxBtn: aiEl.querySelector('[data-ai-act="ctx"]'),
-      jumpBtn: aiEl.querySelector('[data-ai-act="jump"]'),
+      inner: aiEl.querySelector(".khud__aiInner"),
       hist: aiEl.querySelector(".khud__aiHist"),
       prompt: aiEl.querySelector(".khud__aiPrompt"),
       tools: aiEl.querySelector(".khud__aiTools"),
@@ -1557,47 +1622,35 @@ html.khud-lock{overscroll-behavior:none}
       thinkBody: aiEl.querySelector(".khud__aiThinkBody"),
       body: aiEl.querySelector(".khud__md"),
     };
+    if (typeof ResizeObserver !== "undefined" && !aiRO) {
+      aiRO = new ResizeObserver(() => {
+        if (isOpen && mode === "ai") syncAiHeight(false);
+      });
+      aiRO.observe(aiDom.inner);
+    }
     aiEl.addEventListener("scroll", () => {
       const dist = aiEl.scrollHeight - aiEl.scrollTop - aiEl.clientHeight;
       aiScrollLock = dist <= 36;
-      if (aiDom && aiDom.jumpBtn) aiDom.jumpBtn.hidden = aiScrollLock || aiEl.scrollHeight <= aiEl.clientHeight + 40;
+      syncAiMask();
     }, { passive: true });
     aiDom.thinkSum.addEventListener("click", () => { aiState.userToggledThink = true; });
     aiDom.hist.addEventListener("toggle", (e) => {
       const det = e.target;
-      if (!det || !det.classList || !det.classList.contains("khud__aiTurn") || !det.open || det.dataset.rendered === "1") return;
-      hydrateHistoryTurn(det);
+      if (!det || !det.classList || !det.classList.contains("khud__aiTurn")) return;
+      if (det.open && det.dataset.rendered !== "1") hydrateHistoryTurn(det);
+      syncAiHeight(false);
     }, true);
     aiEl.addEventListener("click", (e) => {
       const copyBtn = e.target && e.target.closest ? e.target.closest(".khud__copy") : null;
-      if (copyBtn) {
-        const pre = copyBtn.closest(".khud__codeWrap")?.querySelector("pre code");
-        const txt = pre ? pre.textContent : "";
-        if (txt && navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(txt).then(() => {
-            copyBtn.textContent = "copied";
-            copyBtn.classList.add("is-ok");
-            setTimeout(() => { copyBtn.textContent = "copy"; copyBtn.classList.remove("is-ok"); }, 1200);
-          }).catch(() => {});
-        }
-        return;
-      }
-      const actBtn = e.target && e.target.closest ? e.target.closest("[data-ai-act]") : null;
-      if (!actBtn) return;
-      const act = actBtn.dataset.aiAct;
-      if (act === "sessions") {
-        input.value = "/s";
-        syncClearBtn();
-        evaluateAiInput("/s");
-        safeFocus();
-      } else if (act === "ctx") {
-        toggleAiCtx();
-      } else if (act === "help") {
-        showAiHelp();
-      } else if (act === "jump") {
-        aiScrollLock = true;
-        aiEl.scrollTo({ top: aiEl.scrollHeight, behavior: "smooth" });
-        if (aiDom && aiDom.jumpBtn) aiDom.jumpBtn.hidden = true;
+      if (!copyBtn) return;
+      const pre = copyBtn.closest(".khud__codeWrap")?.querySelector("pre code");
+      const txt = pre ? pre.textContent : "";
+      if (txt && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => {
+          copyBtn.textContent = "copied";
+          copyBtn.classList.add("is-ok");
+          setTimeout(() => { copyBtn.textContent = "copy"; copyBtn.classList.remove("is-ok"); }, 1200);
+        }).catch(() => {});
       }
     });
     return aiDom;
@@ -1635,22 +1688,18 @@ html.khud-lock{overscroll-behavior:none}
 
     if (aiDirty.head) {
       aiDirty.head = false;
-      d.dot.className = "khud__aiDot " + (aiState.running ? "is-run" : aiState.err ? "is-err" : "is-live");
-      d.model.textContent = shortModelName(aiState.model, aiState.engine);
-      const bits = [];
-      if (aiState.warm && aiState.engine === "claude") bits.push("warm");
-      if (aiState.skills.length) bits.push(`${aiState.skills.length} skills`);
-      if (aiState.lastMs && !aiState.running) bits.push(fmtMs(aiState.lastMs));
-      d.info.textContent = bits.length ? "· " + bits.join(" · ") : "";
-      const sidLabel = aiState.sessionId ? `#${aiState.sessionId.slice(0, 6)}` : "新会话";
-      d.sessBtn.textContent = `· ${sidLabel}${aiState.sessionsCount > 1 ? ` (${aiState.sessionsCount})` : ""} ▾`;
-      if (histTurns.length) {
-        d.ctxBtn.hidden = false;
-        d.ctxBtn.textContent = aiState.ctxExpanded ? `折叠上下文 (${histTurns.length})` : `上下文 (${histTurns.length})`;
-      } else {
-        d.ctxBtn.hidden = true;
-      }
       setPromptText(aiState.running ? "ai…>" : "ai>");
+      if (aiCtxBtn) {
+        const showCtx = histTurns.length > 0;
+        aiCtxBtn.hidden = !showCtx;
+        if (aiCtxSep) aiCtxSep.hidden = !showCtx;
+        if (showCtx) aiCtxBtn.textContent = aiState.ctxExpanded ? "收起" : `上下文(${histTurns.length})`;
+      }
+      if (aiSessBtn) {
+        aiSessBtn.textContent = aiState.sessionId
+          ? `会话 #${aiState.sessionId.slice(0, 4)}`
+          : (aiState.sessionsCount > 0 ? `会话(${aiState.sessionsCount})` : "会话");
+      }
     }
 
     if (aiDirty.hist) {
@@ -1677,7 +1726,7 @@ html.khud-lock{overscroll-behavior:none}
       aiDirty.prompt = false;
       if (aiState.showHelp) {
         d.prompt.hidden = false;
-        d.prompt.textContent = "help · 指令表与示例（输入任意问题即返回对话）";
+        d.prompt.textContent = "help";
       } else if (aiState.prompt) {
         d.prompt.hidden = false;
         d.prompt.textContent = aiState.prompt;
@@ -1723,18 +1772,20 @@ html.khud-lock{overscroll-behavior:none}
         } else if (aiState.text || aiState.running) {
           d.body.innerHTML = renderMd(aiState.text, { streaming: aiState.running });
         } else {
-          d.body.innerHTML = `<div class="khud__aiIdle">已就绪 · 实时零缓存直连服务器<br>直接输入问题回车，输入 <code>/</code> 选指令，输入 <code>help</code> 查看指令表与示例</div>`;
+          d.body.innerHTML = "";
         }
       }
     }
+
+    syncAiHeight(false);
 
     if (aiDirty.scroll) {
       aiDirty.scroll = false;
       if (aiScrollLock) {
         aiEl.scrollTop = aiEl.scrollHeight;
-        if (d.jumpBtn) d.jumpBtn.hidden = true;
-      } else if (d.jumpBtn) {
-        d.jumpBtn.hidden = aiEl.scrollHeight <= aiEl.clientHeight + 40;
+        syncAiMask();
+      } else {
+        syncAiMask();
       }
     }
   }
@@ -1762,7 +1813,7 @@ html.khud-lock{overscroll-behavior:none}
   }
   function showAiHelp() {
     aiState.showHelp = true;
-    render([], "help · Esc 或提问退出帮助", "");
+    render([], "help · Esc 收起", "");
     scheduleAiRender({ head: true, prompt: true, tools: true, think: true, body: true, scroll: false });
     if (aiEl) aiEl.scrollTop = 0;
   }
@@ -1951,7 +2002,7 @@ html.khud-lock{overscroll-behavior:none}
     const trimmed = s.trim();
     if (!trimmed) {
       aiState.sessionsList = null;
-      render([], `${shortModelName(aiState.model, aiState.engine)}${aiState.warm ? " · warm" : ""} · / 指令 · help 帮助`, "");
+      render([], "", "");
       return;
     }
     const low = trimmed.toLowerCase();
@@ -2218,7 +2269,7 @@ html.khud-lock{overscroll-behavior:none}
           aiState.prompt = ""; aiState.text = ""; aiState.thinking = ""; aiState.tools = []; aiState.lastMs = 0;
         }
         scheduleAiRender({ head: true, hist: true, prompt: true, tools: true, think: true, body: true, scroll: !quiet });
-        if (!quiet) updateStatus(`${shortModelName(aiState.model, aiState.engine)}${aiState.warm ? " · warm" : ""} · / 指令 · help 帮助`);
+        if (!quiet) updateStatus();
       }
       return d;
     } catch {
@@ -2512,6 +2563,14 @@ html.khud-lock{overscroll-behavior:none}
         <ul class="khud__log" aria-live="polite"></ul>
         <div class="khud__foot">
           <span class="khud__statL"></span>
+          <span class="khud__aiFoot" hidden>
+            <button type="button" class="khud__fBtn is-accent" data-ai-act="jump" hidden>↓</button>
+            <button type="button" class="khud__fBtn" data-ai-act="ctx" hidden>上下文</button>
+            <span class="khud__fSep" data-ai-ctxsep hidden aria-hidden="true">·</span>
+            <button type="button" class="khud__fBtn" data-ai-act="sessions">会话</button>
+            <span class="khud__fSep" aria-hidden="true">·</span>
+            <button type="button" class="khud__fBtn" data-ai-act="new">新会话</button>
+          </span>
           <span class="khud__statR"></span>
         </div>
       </div>`;
@@ -2528,6 +2587,40 @@ html.khud-lock{overscroll-behavior:none}
     logEl = root.querySelector(".khud__log");
     statLeft = root.querySelector(".khud__statL");
     statRight = root.querySelector(".khud__statR");
+    aiFootEl = root.querySelector(".khud__aiFoot");
+    aiJumpBtn = root.querySelector('[data-ai-act="jump"]');
+    aiCtxBtn = root.querySelector('[data-ai-act="ctx"]');
+    aiCtxSep = root.querySelector("[data-ai-ctxsep]");
+    aiSessBtn = root.querySelector('[data-ai-act="sessions"]');
+    aiNewBtn = root.querySelector('[data-ai-act="new"]');
+
+    aiFootEl.addEventListener("pointerdown", (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest("[data-ai-act]") : null;
+      if (!btn) return;
+      e.preventDefault();
+      const act = btn.dataset.aiAct;
+      if (act === "sessions") {
+        if (/^\/(?:s|sessions|ls|session)\b/i.test(input.value.trim()) && rows.length) {
+          input.value = "";
+          syncClearBtn();
+          evaluateAiInput("");
+        } else {
+          input.value = "/s";
+          syncClearBtn();
+          evaluateAiInput("/s");
+        }
+        safeFocus();
+      } else if (act === "new") {
+        runAiNew();
+        safeFocus();
+      } else if (act === "ctx") {
+        toggleAiCtx();
+      } else if (act === "jump") {
+        aiScrollLock = true;
+        if (aiEl) aiEl.scrollTo({ top: aiEl.scrollHeight, behavior: "smooth" });
+        if (aiJumpBtn) aiJumpBtn.hidden = true;
+      }
+    });
 
     const nearBq = () => performance.now() - (window.__kataBqAt || 0) < 260;
     const isBqText = (s) => /^[`·]+$/.test(String(s || ""));
@@ -2799,15 +2892,15 @@ html.khud-lock{overscroll-behavior:none}
           const listMax = Math.min(200, Math.floor(availAi * 0.42));
           listEl.style.maxHeight = listMax + "px";
           const usedList = Math.min(listMax, listEl.scrollHeight + 6);
-          if (aiEl) aiEl.style.maxHeight = Math.max(120, availAi - usedList) + "px";
+          aiCapH = Math.max(120, availAi - usedList);
         } else {
           listEl.style.maxHeight = "200px";
-          if (aiEl) aiEl.style.maxHeight = availAi + "px";
+          aiCapH = availAi;
         }
+        syncAiHeight(false);
       } else {
         const avail = Math.max(112, Math.min(320, availRaw));
         listEl.style.maxHeight = avail + "px";
-        if (aiEl) aiEl.style.maxHeight = avail + "px";
       }
     }
     syncCursor(true);
@@ -3222,7 +3315,7 @@ html.khud-lock{overscroll-behavior:none}
     root.style.top = "";
     root.style.height = "";
     if (listEl) listEl.style.maxHeight = "";
-    if (aiEl) aiEl.style.maxHeight = "";
+    resetAiHeight();
     if (input.__preBq != null) {
       input.value = input.__preBq;
       delete input.__preBq;
