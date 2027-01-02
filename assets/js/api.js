@@ -501,7 +501,7 @@
       return model(p);
     },
     async comments(postId) {
-      const list = await get("/blog/comments", { post: postId, per_page: 100, order: "asc", _fields: "id,parent,author_name,date,content,author_avatar_urls" }, { fresh: 60e3 });
+      const list = await get("/blog/comments", { post: postId, per_page: 100, order: "asc", _fields: "id,parent,author,author_name,date,content,author_avatar_urls" }, { fresh: 60e3 });
       return list || [];
     },
     async comment({ post, parent = 0, author_name, author_email, content }) {

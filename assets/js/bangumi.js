@@ -33,7 +33,32 @@
     return src.replace(/^http:/, "https:").replace("lain.bgm.tv/pic/", "lain.bgm.tv/r/400/pic/");
   };
   // 封面图：进入视口才取，到了以后从柔焦里浮现
-  const lazyImg = (src, alt, cls = "") => src ? `<img class="${cls}" src="${esc(src)}" alt="${esc(alt)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="this.classList.add('is-loaded')" onerror="this.closest('[data-cover]').classList.add('is-empty')">` : "";
+  const lazyImg = (src, alt, cls = "") => src ? `<img class="${cls}" src="${esc(src)}" alt="${esc(alt)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-onerr="empty">` : "";
+  function bindCovers(root) {
+    $$("[data-cover] img", root).forEach((img) => {
+      const onLoad = () => img.classList.add("is-loaded");
+      const onError = () => {
+        if (img.dataset.onerr === "empty") {
+          const cover = img.closest("[data-cover]");
+          if (cover) cover.classList.add("is-empty");
+          return;
+        }
+        if (!img.dataset.retried && img.dataset.fb) {
+          img.dataset.retried = "1";
+          img.removeAttribute("srcset");
+          img.src = img.dataset.fb;
+        } else {
+          img.remove();
+        }
+      };
+      img.addEventListener("load", onLoad);
+      img.addEventListener("error", onError);
+      if (img.complete) {
+        if (img.naturalWidth > 0) onLoad();
+        else onError();
+      }
+    });
+  }
 
   /* ---------- 首屏 ---------- */
   function setupHero() {
@@ -67,7 +92,7 @@
     host.innerHTML = list.map((f, i) => {
       const meta = f.styles.slice(0, 3).join(" · ");
       const ep = f.finished ? (f.latest || `全 ${f.total} 话`) : f.release && /敬请期待|即将/.test(f.release) ? "敬请期待" : f.latest || (f.total ? `${f.total} 话` : "连载中");
-      return `<a class="bg-follow__card" href="${esc(f.url)}" target="_blank" rel="noopener" style="--c:${f.color};--g:${f.glow};--i:${i}" data-reveal>
+      return `<a class="bg-follow__card" href="${esc(f.url)}" target="_blank" rel="noopener noreferrer" style="--c:${f.color};--g:${f.glow};--i:${i}" data-reveal>
         <span class="bg-follow__cover" data-cover>${lazyImg(f.cover, f.title)}<i class="bg-follow__glow" aria-hidden="true"></i></span>
         <span class="bg-follow__text">
           <span class="bg-follow__status"><i></i>${esc(f.status)}<span class="latin">${f.finished ? "Completed" : "Airing"}</span></span>
@@ -77,6 +102,7 @@
         </span>
       </a>`;
     }).join("");
+    bindCovers(host);
     window.Kata && window.Kata.enhance(host);
   }
 
@@ -120,8 +146,8 @@
       const isMine = mine.has(norm(title)) || mine.has(norm(it.name));
       const c = covers(it);
       const fbAttr = c && c.fallback ? ` data-fb="${esc(c.fallback)}"` : "";
-      const img = c ? `<img src="${esc(c.src)}" srcset="${esc(c.srcset)}" sizes="(max-width: 720px) 32vw, 180px"${fbAttr} alt="${esc(title)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="this.classList.add('is-loaded')" onerror="if(!this.dataset.retried&&this.dataset.fb){this.dataset.retried='1';this.removeAttribute('srcset');this.src=this.dataset.fb;}else{this.remove();}">` : "";
-      return `<a class="bg-card${isMine ? " is-mine" : ""}" href="https://bgm.tv/subject/${it.id}" target="_blank" rel="noopener" style="--i:${i}">
+      const img = c ? `<img src="${esc(c.src)}" srcset="${esc(c.srcset)}" sizes="(max-width: 720px) 32vw, 180px"${fbAttr} alt="${esc(title)}" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : "";
+      return `<a class="bg-card${isMine ? " is-mine" : ""}" href="https://bgm.tv/subject/${it.id}" target="_blank" rel="noopener noreferrer" style="--i:${i}">
         <span class="bg-card__cover" data-cover><span class="bg-card__ph" aria-hidden="true">${esc(title.slice(0, 1))}</span>${img}${i < 3 ? `<span class="bg-card__rank latin" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span>` : ""}${isMine ? '<span class="bg-card__mine">在追</span>' : ""}</span>
         <span class="bg-card__t">${esc(title)}</span>
         <span class="bg-card__m">${score}${watching ? `<span>${kilo(watching)} 在看</span>` : ""}</span>
@@ -144,6 +170,7 @@
       shelf.removeAttribute("aria-busy");
       shelf.classList.toggle("is-entering", !!animate && !reduce);
       shelf.innerHTML = items.length ? items.map(cardHTML).join("") : `<p class="bg-empty">当日无放送。</p>`;
+      bindCovers(shelf);
       clamp();
     }
     function swap(id) {                               // 旧的一组轻轻沉下去（0.18s），新的一组逐张浮上来
@@ -206,7 +233,7 @@
     const ol = $("[data-slot=films]"), wrap = ol.parentElement, svg = $(".bg-cord", wrap), path = $("path", svg);
     if (!films.length) { ol.closest("section").hidden = true; return; }
     ol.innerHTML = films.map((f, i) => `<li class="bg-film${f.id === 160209 ? " is-ours" : ""}" style="--c:${f.color};--g:${f.glow};--i:${i}" data-reveal>
-      <a href="${esc(f.url)}" target="_blank" rel="noopener">
+      <a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">
         <span class="bg-film__year latin">${f.year}</span>
         <i class="bg-film__knot" aria-hidden="true"></i>
         <span class="bg-film__cover" data-cover>${lazyImg(f.cover, f.cn)}</span>
@@ -215,6 +242,7 @@
         <span class="bg-film__score">${f.score ? `★ ${f.score.toFixed(1)}` : ""}${f.id === 160209 ? "<em>本站</em>" : ""}</span>
         <span class="bg-film__line">${esc(f.line)}</span>
       </a></li>`).join("");
+    bindCovers(ol);
     window.Kata && window.Kata.enhance(ol);
 
     // 红绳：穿过每部作品的结点。位置在 ResizeObserver 回调里读（排版刚完成，免费），宽屏横穿、窄屏竖穿

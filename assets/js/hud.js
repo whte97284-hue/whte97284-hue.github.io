@@ -1531,7 +1531,7 @@ html[data-theme="night"] .khud__ringFg,html[data-phase="yoru"]:not([data-theme="
   function safeHref(url) {
     const u = String(url || "").trim();
     if (/^https?:\/\/[^\s"'<>]+$/i.test(u)) return u;
-    if (/^\/[^\s"'<>]*$/.test(u)) return u;
+    if (/^\/(?!\/)[^\s"'<>]*$/.test(u)) return u;
     return "";
   }
   function renderInline(raw) {

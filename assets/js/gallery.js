@@ -114,7 +114,7 @@
     const a = document.createElement("a");
     a.className = "gl-card" + (it.rank <= 3 ? " is-top" : "");
     a.href = "https://www.pixiv.net/artworks/" + it.id;
-    a.target = "_blank"; a.rel = "noopener";
+    a.target = "_blank"; a.rel = "noopener noreferrer";
     a.setAttribute("aria-label", `${it.title} — ${it.author}`);
     const ossSrc = ossItems && ossItems[String(it.id)];
     const src = ossSrc || (it.feature && cols(wall.clientWidth) >= 3 ? large(it.url) : thumb(it.url));
@@ -251,7 +251,7 @@
   function caption(it) {
     const tags = (it.tags || []).filter((t) => !/users入り$/.test(t)).slice(0, 5).map((t) => "#" + esc(t)).join("  ");
     $(".gl-lb__cap", lb).innerHTML = `<span class="latin">No. ${pad(it.rank)}</span><b>${esc(it.title)}</b><span>${esc(it.author)}</span>` +
-      `<a href="https://www.pixiv.net/artworks/${it.id}" target="_blank" rel="noopener">在 Pixiv 查看 &#x2197;&#xFE0E;</a>${tags ? `<small>${tags}</small>` : ""}`;
+      `<a href="https://www.pixiv.net/artworks/${it.id}" target="_blank" rel="noopener noreferrer">在 Pixiv 查看 &#x2197;&#xFE0E;</a>${tags ? `<small>${tags}</small>` : ""}`;
   }
   function makeImg(el, it, g) {
     const t = $("img", el);

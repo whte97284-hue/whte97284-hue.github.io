@@ -997,13 +997,13 @@
     // 头像底色：按名字散列到原作色卡（同一个人永远是同一种颜色）
     const HUES = ["#9e84a6", "#48517f", "#b87e7b", "#5279bc", "#6c8fa8", "#c08a5a", "#7a6a8f", "#8f3830"];
     const hue = (n) => { let h = 0; for (const ch of String(n || "?")) h = (h * 31 + ch.codePointAt(0)) >>> 0; return HUES[h % HUES.length]; };
-    const isAuthor = (n) => (n || "").trim().toLowerCase() === String(A.config.author || "").toLowerCase();
+    const isAuthor = (c) => Number(c && c.author) > 0;
     function tree(items) {
       const by = {}; items.forEach((c) => (by[c.parent] = by[c.parent] || []).push(c));
-      const node = (c, depth) => `<li class="cm${isAuthor(c.author_name) ? " cm--author" : ""}" id="c-${c.id}">
+      const node = (c, depth) => `<li class="cm${isAuthor(c) ? " cm--author" : ""}" id="c-${c.id}">
           <span class="cm__avatar" aria-hidden="true" style="--hue:${hue(c.author_name)}">${esc(initial(c.author_name))}</span>
           <div class="cm__main">
-            <div class="cm__head"><span class="cm__name">${esc(c.author_name || "匿名")}</span>${isAuthor(c.author_name) ? '<span class="cm__badge">作者</span>' : ""}<time datetime="${esc(c.date)}" title="${esc(c.date.replace("T", " "))}">${A.fmt.rel(c.date)}</time></div>
+            <div class="cm__head"><span class="cm__name">${esc(c.author_name || "匿名")}</span>${isAuthor(c) ? '<span class="cm__badge">作者</span>' : ""}<time datetime="${esc(c.date)}" title="${esc(c.date.replace("T", " "))}">${A.fmt.rel(c.date)}</time></div>
             <div class="cm__body">${A.sanitize(c.content && c.content.rendered, { minimal: true })}</div>
             ${post.commentsOpen && depth < 4 ? `<div class="cm__actions"><button class="cm__reply" data-reply="${c.id}" data-name="${esc(c.author_name)}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4 2.5 7.5 6 11M3 7.5h6.5a4 4 0 0 1 4 4V13"/></svg>回复</button></div>` : ""}
           </div>
