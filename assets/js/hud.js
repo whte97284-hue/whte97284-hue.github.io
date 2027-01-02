@@ -416,7 +416,7 @@ html.khud-lock{overscroll-behavior:none}
   let mode = "normal"; // normal | auth | vault | file | ops | confirm | ai
   let authTarget = null, authBusy = false, lastInputAt = 0, lastKeyNavAt = 0, confirmDel = null;
   const aiState = {
-    running: false, model: "deepseek-v4-pro", engine: "claude",
+    running: false, model: "deepseek-flash", effort: "low", engine: "claude", agyModel: "gemini-4-neon-medium",
     sessionId: null, sessionTitle: "", warm: false, dnsIp: "",
     skills: [], sessionsCount: 0, controller: null,
     prompt: "", text: "", thinking: "", tools: [], err: "",
@@ -497,7 +497,7 @@ html.khud-lock{overscroll-behavior:none}
   function updateStatus(leftText) {
     const auth = readAuth();
     const who = auth ? (auth.user && auth.user.id || "Wh1te") : "guest";
-    const aiDef = `${shortModelName(aiState.model, aiState.engine)}${aiState.running ? " · 生成中" : (aiState.lastMs ? " · " + fmtMs(aiState.lastMs) : "")}`;
+    const aiDef = `${shortModelName(aiState.model, aiState.engine, aiState.effort)}${aiState.running ? " · 生成中" : (aiState.lastMs ? " · " + fmtMs(aiState.lastMs) : "")}`;
     if (statLeft) statLeft.textContent = leftText || (mode === "vault" ? `/${vault.prefix}` : mode === "ops" ? "ops · r" : mode === "confirm" ? "输入「删除」确认" : mode === "ai" ? aiDef : mode === "auth" ? "auth" : who);
     if (statRight) {
       statRight.hidden = mode === "ai";
@@ -1290,15 +1290,17 @@ html.khud-lock{overscroll-behavior:none}
 
   /* ---------- 服务器实时 Agent 模式 ai（严格零缓存 + Markdown + 可折叠上下文 + 工具/技能追踪 + 指令校验与多会话） ---------- */
   const AI_MODELS = [
-    { key: "pro", engine: "claude", model: "deepseek-v4-pro", title: "DeepSeek-V4-Pro", sub: "1M · 深度推理默认" },
-    { key: "flash", engine: "claude", model: "deepseek-flash", title: "DeepSeek-V4.1-Flash", sub: "1M · 极速响应" },
-    { key: "agy", engine: "agy", model: "agy", title: "Antigravity CLI", sub: "本地 agy 备用引擎" },
+    { key: "low", aliases: ["fast", "flash"], engine: "claude", effort: "low", model: "deepseek-flash", title: "Flash · low", sub: "极速默认 · 国内直连" },
+    { key: "med", aliases: ["medium"], engine: "claude", effort: "medium", model: "deepseek-flash", title: "Flash · medium", sub: "均衡思考 · 国内直连" },
+    { key: "high", aliases: ["deep"], engine: "claude", effort: "high", model: "deepseek-flash", title: "Flash · high", sub: "深度推理 · 国内直连" },
+    { key: "max", aliases: [], engine: "claude", effort: "max", model: "deepseek-flash", title: "Flash · max", sub: "极限推理 · 国内直连" },
+    { key: "agy", aliases: ["neon", "gemini"], engine: "agy", effort: null, agyModel: "gemini-4-neon-medium", model: "gemini-4-neon-medium", title: "AGY · Neon (Med)", sub: "谷歌云端 · 7898 代理" },
   ];
   const AI_COMMANDS = [
     { cmd: "/help", aliases: ["help", "?", "/h"], tag: "/help", title: "指令表与示例", sub: "也可直接输入 help", exec: () => showAiHelp() },
     { cmd: "/s", aliases: ["/sessions", "/ls", "/session"], tag: "/s", title: "切换 / 查看对话", sub: "选历史会话 · 支持过滤", fillAi: "/s " },
     { cmd: "/new", aliases: ["/reset", "/clear"], tag: "/new", title: "新建空白对话", sub: "开启全新上下文", exec: () => runAiNew() },
-    { cmd: "/m", aliases: ["/model"], tag: "/m", title: "切换模型 / 引擎", sub: "pro · flash · agy", fillAi: "/m " },
+    { cmd: "/m", aliases: ["/model"], tag: "/m", title: "切换档位 / 引擎", sub: "low · med · high · max · agy", fillAi: "/m " },
     { cmd: "/ctx", aliases: ["/fold"], tag: "/ctx", title: "展开 / 折叠上下文", sub: "切换历史轮次状态", exec: () => toggleAiCtx() },
     { cmd: "/del", aliases: ["/delete", "/rm"], tag: "/del", title: "删除当前对话", sub: "需二次回车确认", fillAi: "/del" },
     { cmd: "/stop", aliases: ["/abort"], tag: "/stop", title: "中止当前生成", sub: "立即断开服务器流", exec: () => runAiAbort() },
@@ -1311,7 +1313,7 @@ html.khud-lock{overscroll-behavior:none}
     "| `help` / `/help` | 显示本指令表 | `help` |",
     "| `/s [词]` | 切换历史对话（支持拼音） | `/s` · `/s 空调` |",
     "| `/new` | 新建对话 | `/new` |",
-    "| `/m [项]` | 切换 `pro` / `flash` / `agy` | `/m flash` |",
+    "| `/m [档位]` | Flash 档位 `low`/`med`/`high`/`max` 或 `agy` | `/m med` · `/m agy` |",
     "| `/ctx` | 展开 / 折叠历史上下文 | `/ctx` |",
     "| `/del` | 删除当前对话（二次确认） | `/del` |",
     "| `/stop` | 中止当前生成 | `/stop` |",
@@ -1337,11 +1339,17 @@ html.khud-lock{overscroll-behavior:none}
     const d = new Date(Number(ts));
     return `${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
   };
-  const shortModelName = (m, eng) => {
-    if (eng === "agy" || m === "agy") return "agy";
-    if (m === "deepseek-v4-pro") return "V4-Pro";
-    if (m === "deepseek-flash") return "V4.1-Flash";
-    return m || "deepseek";
+  const shortModelName = (m, eng, eff) => {
+    if (eng === "agy" || /^gemini-/.test(String(m || ""))) {
+      const s = String(m || "");
+      if (s.includes("neon-medium")) return "AGY · Neon";
+      if (s.includes("neon-high")) return "AGY · Neon(H)";
+      if (s.includes("neon-low")) return "AGY · Neon(L)";
+      if (s.includes("hydrogen")) return "AGY · Hydro";
+      return "AGY · Neon";
+    }
+    const e = eff === "medium" ? "med" : (eff || "low");
+    return `Flash · ${e}`;
   };
 
   /* ---------- 零依赖安全 Markdown 渲染器（支持流式未闭合代码块、表格、复制按钮） ---------- */
@@ -1824,20 +1832,26 @@ html.khud-lock{overscroll-behavior:none}
 
   async function switchAiModel(cfg) {
     setLoading(true);
-    updateStatus(`切换 ${cfg.key}…`);
+    updateStatus(`切换 ${cfg.title}…`);
     try {
-      const r = await agentFetch("/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ engine: cfg.engine, model: cfg.model }) });
+      const body = { engine: cfg.engine };
+      if (cfg.effort) body.effort = cfg.effort;
+      if (cfg.agyModel) body.agyModel = cfg.agyModel;
+      const r = await agentFetch("/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       setLoading(false);
       if (r.status === 401) { clearAuth(); startAuth({ type: "ai" }); return; }
       const d = await r.json().catch(() => ({}));
       if (r.ok && d.ok) {
         aiState.model = d.model || cfg.model;
+        aiState.effort = d.effort || cfg.effort || aiState.effort;
         aiState.engine = d.engine || cfg.engine;
+        aiState.agyModel = d.agyModel || cfg.agyModel || aiState.agyModel;
         aiState.showHelp = false;
-        pushLog("ai /m", `${aiState.engine}:${aiState.model}`);
+        const label = shortModelName(aiState.model, aiState.engine, aiState.effort);
+        pushLog("ai /m", label);
         input.value = "";
         syncClearBtn();
-        render([], `已切换 → ${shortModelName(aiState.model, aiState.engine)}`, "");
+        render([], `已切换 → ${label}`, "");
         scheduleAiRender({ head: true });
       } else {
         updateStatus(`切换失败 ${r.status}`);
@@ -1917,7 +1931,7 @@ html.khud-lock{overscroll-behavior:none}
       return {
         tag: isCur ? "●" : `${s.turns || 0}t`,
         title: s.title || s.sessionId.slice(0, 12),
-        sub: `${shortModelName(s.model, s.engine)} · ${fmtRelTime(s.updatedAt)}`,
+        sub: `${shortModelName(s.model, s.engine, s.effort)} · ${fmtRelTime(s.updatedAt)}`,
         action: () => switchAiSession(s.sessionId),
       };
     });
@@ -2017,20 +2031,20 @@ html.khud-lock{overscroll-behavior:none}
 
       if (cmdTok === "/m" || cmdTok === "/model") {
         const al = argStr.toLowerCase();
-        const opts = AI_MODELS.filter((m) => !al || m.key.startsWith(al) || m.model.toLowerCase().includes(al) || m.title.toLowerCase().includes(al));
+        const opts = AI_MODELS.filter((m) => !al || m.key.startsWith(al) || (m.aliases && m.aliases.some((a) => a.startsWith(al))) || m.title.toLowerCase().includes(al));
         if (!opts.length) {
-          render([{ tag: "err", title: `未知模型「${argStr}」`, sub: "仅支持 pro / flash / agy", errRow: true, action: () => rejectAiCmd(`/m ${argStr}`) }], "✗ 无效模型参数（不会发送）", "");
+          render([{ tag: "err", title: `未知档位「${argStr}」`, sub: "仅支持 low / med / high / max / agy", errRow: true, action: () => rejectAiCmd(`/m ${argStr}`) }], "✗ 无效档位（不会发送）", "");
           return;
         }
         render(opts.map((m) => {
-          const isCur = (m.engine === "agy" && aiState.engine === "agy") || (m.engine === "claude" && aiState.engine === "claude" && aiState.model === m.model);
+          const isCur = (m.engine === "agy" && aiState.engine === "agy") || (m.engine === "claude" && aiState.engine === "claude" && aiState.effort === m.effort);
           return {
             tag: isCur ? "●" : m.key,
             title: m.title,
             sub: isCur ? "当前使用" : m.sub,
             action: () => switchAiModel(m),
           };
-        }), "✓ 选择模型 · ↑↓ 选 · ↵ 切换", al);
+        }), "✓ 选择档位 · ↑↓ 选 · ↵ 切换", al);
         return;
       }
 
@@ -2079,7 +2093,7 @@ html.khud-lock{overscroll-behavior:none}
 
     aiState.sessionsList = null;
     if (rows.length) render([], "", "");
-    updateStatus(aiState.running ? "正在生成中 · 输入 /stop 可中止" : `↵ 发送给 ${shortModelName(aiState.model, aiState.engine)}`);
+    updateStatus(aiState.running ? "正在生成中 · 输入 /stop 可中止" : `↵ 发送给 ${shortModelName(aiState.model, aiState.engine, aiState.effort)}`);
   }
 
   async function consumeAgentSse(res) {
@@ -2110,6 +2124,7 @@ html.khud-lock{overscroll-behavior:none}
             aiState.err = "";
             aiState.prompt = payload.prompt || aiState.prompt;
             aiState.model = payload.model || aiState.model;
+            if (payload.effort) aiState.effort = payload.effort;
             aiState.engine = payload.engine || aiState.engine;
             aiState.startedAt = payload.startedAt || Date.now();
             aiState.thinkStartAt = 0;
@@ -2118,15 +2133,16 @@ html.khud-lock{overscroll-behavior:none}
             if (!payload.replay) { aiState.text = ""; aiState.thinking = ""; aiState.tools = []; }
             setLoading(true);
             scheduleAiRender({ head: true, hist: true, prompt: true, tools: true, think: true, body: true, scroll: true });
-            updateStatus(`${shortModelName(aiState.model, aiState.engine)} · 连接中…`);
+            updateStatus(`${shortModelName(aiState.model, aiState.engine, aiState.effort)} · 连接中…`);
           } else if (evName === "session" && payload.sessionId) {
             aiState.sessionId = payload.sessionId;
             scheduleAiRender({ head: true });
           } else if (evName === "meta") {
             if (payload.sessionId) aiState.sessionId = payload.sessionId;
             if (payload.model) aiState.model = payload.model;
+            if (payload.effort) aiState.effort = payload.effort;
             if (typeof payload.warm === "boolean") aiState.warm = payload.warm;
-            updateStatus(`${shortModelName(aiState.model, aiState.engine)} · ${payload.warm ? "热池" : "冷启"} · ${payload.toolsCount || 0}t ${payload.mcpCount || 0}m`);
+            updateStatus(`${shortModelName(aiState.model, aiState.engine, aiState.effort)} · ${payload.warm ? "热池" : "冷启"}`);
             scheduleAiRender({ head: true });
           } else if (evName === "thinking" && payload.text) {
             if (!aiState.thinkStartAt) {
@@ -2134,7 +2150,7 @@ html.khud-lock{overscroll-behavior:none}
               if (!aiThinkTimer) aiThinkTimer = setInterval(() => { if (aiState.running && !aiState.text) scheduleAiRender({ think: true }); }, 250);
             }
             aiState.thinking += payload.text;
-            updateStatus(`${shortModelName(aiState.model, aiState.engine)} · 思考中…`);
+            updateStatus(`${shortModelName(aiState.model, aiState.engine, aiState.effort)} · 思考中…`);
             scheduleAiRender({ think: true, scroll: true });
           } else if (evName === "tool" && payload.name) {
             const t = normTool({ ...payload, status: payload.status || "run" });
@@ -2173,7 +2189,7 @@ html.khud-lock{overscroll-behavior:none}
             aiState.cacheRead = payload.cacheRead || 0;
             if (payload.sessionId) aiState.sessionId = payload.sessionId;
             setLoading(false);
-            pushLog("ai", `${shortModelName(aiState.model, aiState.engine)} · ${fmtMs(payload.ms || 0)}`);
+            pushLog("ai", `${shortModelName(aiState.model, aiState.engine, aiState.effort)} · ${fmtMs(payload.ms || 0)}`);
             scheduleAiRender({ head: true, tools: true, think: true, body: true, scroll: true });
             flushAiRender(true);
             const parts = [`done · ${fmtMs(payload.ms || 0)}`];
@@ -2236,8 +2252,10 @@ html.khud-lock{overscroll-behavior:none}
         if (!quiet) updateStatus(`err ${res.status}`);
         return null;
       }
-      aiState.model = d.model || "deepseek-v4-pro";
+      aiState.model = d.model || "deepseek-flash";
+      aiState.effort = d.effort || "low";
       aiState.engine = d.engine || "claude";
+      aiState.agyModel = d.agyModel || "gemini-4-neon-medium";
       aiState.sessionId = d.sessionId || null;
       aiState.sessionTitle = d.sessionTitle || "";
       aiState.warm = !!d.warm;
