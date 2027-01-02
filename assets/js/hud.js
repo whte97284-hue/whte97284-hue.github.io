@@ -285,8 +285,8 @@ html.khud-lock{overscroll-behavior:none}
 .khud__aiThink[open] > .khud__aiThinkBody{animation:khudDetailIn .22s cubic-bezier(.16,1,.3,1)}
 .khud__md{color:var(--ink);letter-spacing:.015em}
 .khud__md:empty{display:none}
-.khud__md > .is-in{animation:khudBlockIn .24s cubic-bezier(.16,1,.3,1)}
-@keyframes khudBlockIn{from{opacity:.14;transform:translate3d(0,3px,0)}to{opacity:1;transform:none}}
+.khud__md > .is-in,.khud__md li.is-in{animation:khudBlockIn .18s cubic-bezier(.16,1,.3,1)}
+@keyframes khudBlockIn{from{opacity:.52;transform:translate3d(0,2px,0)}to{opacity:1;transform:none}}
 @keyframes khudDetailIn{from{opacity:0;transform:translate3d(0,-3px,0)}to{opacity:1;transform:none}}
 @keyframes khudToolIn{from{opacity:0;transform:translate3d(-3px,0,0)}to{opacity:1;transform:none}}
 .khud__md > :first-child{margin-top:0}
@@ -321,6 +321,7 @@ html.khud-lock{overscroll-behavior:none}
 .khud__tbl tr:last-child td{border-bottom:0}
 .khud__tbl th{font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11px;font-weight:500;color:var(--ink-soft);background:color-mix(in srgb,var(--ink) 3%,transparent);white-space:nowrap}
 .khud__aiCur{display:inline-block;width:1.5px;height:.95em;vertical-align:-.12em;margin-left:2px;background:var(--thread);opacity:.78;animation:khudBlink 1s ease-in-out infinite}
+.khud__aiCur.is-typing{animation:none;opacity:.82}
 @keyframes khudBlink{0%,100%{opacity:.82}50%{opacity:.14}}
 .khud__aiErr{font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:12px;color:var(--thread);line-height:1.6}
 .khud__item.is-err-row .khud__tag,.khud__item.is-err-row .khud__title{color:var(--thread)}
@@ -1561,9 +1562,10 @@ html[data-theme="night"] .khud__ringFg,html[data-phase="yoru"]:not([data-theme="
   function isTableSep(line) {
     return /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(line) && line.includes("-");
   }
-  function renderMd(src, { streaming = false } = {}) {
+  function renderMd(src, { streaming = false, typing = false } = {}) {
     const text = String(src || "").replace(/\r\n?/g, "\n");
-    if (!text.trim()) return streaming ? '<p><span class="khud__aiCur" aria-hidden="true"></span></p>' : "";
+    const curHtml = `<span class="khud__aiCur${typing ? " is-typing" : ""}" aria-hidden="true"></span>`;
+    if (!text.trim()) return streaming ? `<p>${curHtml}</p>` : "";
     const lines = text.split("\n");
     const out = [];
     let i = 0;
@@ -1657,9 +1659,8 @@ html[data-theme="night"] .khud__ringFg,html[data-phase="yoru"]:not([data-theme="
     }
     let html = out.join("");
     if (streaming) {
-      const cur = '<span class="khud__aiCur" aria-hidden="true"></span>';
-      if (/(<\/(?:p|li|h[1-4]|blockquote)>)$/.test(html)) html = html.replace(/(<\/(?:p|li|h[1-4]|blockquote)>)$/, `${cur}$1`);
-      else html += cur;
+      if (/(<\/(?:p|li|h[1-4]|blockquote)>)$/.test(html)) html = html.replace(/(<\/(?:p|li|h[1-4]|blockquote)>)$/, `${curHtml}$1`);
+      else html += curHtml;
     }
     return html;
   }
@@ -1889,7 +1890,41 @@ html[data-theme="night"] .khud__ringFg,html[data-phase="yoru"]:not([data-theme="
     }
   }
 
-  // 块级无闪烁 DOM Diff：已完成段落保持不动，新增块柔滑淡入
+  // 零闪烁块级 DOM Diff：忽略动画态类名、原地更新代码块与列表项、仅新块轻柔淡入一次
+  function baseCls(el) {
+    return String(el && el.className || "").replace(/\bis-in\b/g, "").trim();
+  }
+  function markInOnce(el) {
+    if (!el || prefersReducedMotion()) return;
+    el.classList.add("is-in");
+    el.addEventListener("animationend", () => el.classList.remove("is-in"), { once: true });
+  }
+  function patchCodeWrap(cur, next) {
+    const cLbl = cur.querySelector(".khud__codeBar > span");
+    const nLbl = next.querySelector(".khud__codeBar > span");
+    if (cLbl && nLbl && cLbl.textContent !== nLbl.textContent) cLbl.textContent = nLbl.textContent;
+    const cCode = cur.querySelector("pre code");
+    const nCode = next.querySelector("pre code");
+    if (cCode && nCode) {
+      if (cCode.textContent !== nCode.textContent) cCode.textContent = nCode.textContent;
+      return true;
+    }
+    return false;
+  }
+  function patchListBlock(cur, next, animateNew) {
+    const cItems = Array.from(cur.children);
+    const nItems = Array.from(next.children);
+    const keep = Math.min(cItems.length, nItems.length);
+    for (let i = 0; i < keep; i++) {
+      if (cItems[i].innerHTML !== nItems[i].innerHTML) cItems[i].innerHTML = nItems[i].innerHTML;
+    }
+    for (let i = keep; i < nItems.length; i++) {
+      const li = nItems[i];
+      if (animateNew) markInOnce(li);
+      cur.appendChild(li);
+    }
+    for (let i = cItems.length - 1; i >= nItems.length; i--) cur.removeChild(cItems[i]);
+  }
   function diffMdDom(container, html, animateNew = false) {
     if (!container) return;
     if (!html) { container.innerHTML = ""; return; }
@@ -1901,16 +1936,20 @@ html[data-theme="night"] .khud__ringFg,html[data-phase="yoru"]:not([data-theme="
     const keep = Math.min(curNodes.length, nextNodes.length);
     for (let i = 0; i < keep; i++) {
       const c = curNodes[i], n = nextNodes[i];
-      if (c.tagName !== n.tagName || c.className !== n.className) {
-        if (animateNew && !prefersReducedMotion()) n.classList.add("is-in");
+      const cCls = baseCls(c), nCls = baseCls(n);
+      if (c.tagName !== n.tagName || cCls !== nCls) {
         container.replaceChild(n, c);
+      } else if (cCls === "khud__codeWrap" && patchCodeWrap(c, n)) {
+        // 代码块原地增量更新，保留横向滚动与复制按钮状态
+      } else if (c.tagName === "UL" || c.tagName === "OL") {
+        patchListBlock(c, n, animateNew);
       } else if (c.innerHTML !== n.innerHTML) {
         c.innerHTML = n.innerHTML;
       }
     }
     for (let i = keep; i < nextNodes.length; i++) {
       const n = nextNodes[i];
-      if (animateNew && !prefersReducedMotion()) n.classList.add("is-in");
+      if (animateNew) markInOnce(n);
       container.appendChild(n);
     }
     for (let i = curNodes.length - 1; i >= nextNodes.length; i--) {
@@ -1985,8 +2024,9 @@ html[data-theme="night"] .khud__ringFg,html[data-phase="yoru"]:not([data-theme="
       }
       const d = ensureAiDom();
       if (d && !aiState.showHelp && !aiState.err) {
-        const stillLive = aiState.running || aiDispText.length < target.length;
-        diffMdDom(d.body, renderMd(aiDispText, { streaming: stillLive }), true);
+        const stillTyping = aiDispText.length < target.length;
+        const stillLive = aiState.running || stillTyping;
+        diffMdDom(d.body, renderMd(aiDispText, { streaming: stillLive, typing: stillTyping }), true);
         syncAiHeight(false);
       }
       if (aiDispText.length < target.length) {
@@ -2914,6 +2954,19 @@ html[data-theme="night"] .khud__ringFg,html[data-phase="yoru"]:not([data-theme="
             aiState.cacheRead = payload.cacheRead || 0;
             if (payload.usage) aiState.usage = { ...aiState.usage, ...payload.usage };
             if (payload.sessionId) aiState.sessionId = payload.sessionId;
+            if (aiState.prompt || aiState.text) {
+              const localTurn = {
+                id: payload.runId || `local-${Date.now()}`,
+                ts: Date.now(),
+                prompt: aiState.prompt,
+                reply: aiState.text,
+                thinking: aiState.thinking,
+                tools: aiState.tools.slice(),
+                ms: aiState.lastMs,
+              };
+              const lastH = aiState.history[aiState.history.length - 1];
+              if (!lastH || lastH.id !== localTurn.id) aiState.history = [...aiState.history, localTurn];
+            }
             setLoading(false);
             pushLog("ai", `${shortModelName(aiState.model, aiState.engine, aiState.effort)} · ${fmtMs(payload.ms || 0)}`);
             if (aiDispText.length < (aiState.text || "").length && !prefersReducedMotion()) {
