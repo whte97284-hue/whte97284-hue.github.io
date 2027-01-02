@@ -172,7 +172,8 @@
 html.khud-lock{overscroll-behavior:none}
 .khud{position:fixed;top:0;left:0;right:0;height:100dvh;z-index:160;display:grid;place-items:start center;padding:clamp(56px,13vh,140px) 16px 24px;background:color-mix(in srgb,var(--bg) 28%,rgb(6 12 30 / .28));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;pointer-events:none;touch-action:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;transition:opacity .18s cubic-bezier(.16,1,.3,1)}
 .khud.is-open{opacity:1;pointer-events:auto}
-.khud__box{width:min(92vw,540px);max-height:calc(100% - 8px);display:flex;flex-direction:column;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(18px) saturate(1.1);-webkit-backdrop-filter:blur(18px) saturate(1.1);color:var(--ink);border:1px solid var(--rule);border-radius:3px;box-shadow:0 28px 80px -28px rgb(6 12 30 / .38),inset 0 1px 0 color-mix(in srgb,var(--ink) 4%,transparent);overflow:hidden;transform:translateY(-6px) scale(.99);will-change:transform,opacity;transition:transform .22s cubic-bezier(.16,1,.3,1)}
+.khud__box{width:min(92vw,540px);max-height:calc(100% - 8px);display:flex;flex-direction:column;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(18px) saturate(1.1);-webkit-backdrop-filter:blur(18px) saturate(1.1);color:var(--ink);border:1px solid var(--rule);border-radius:3px;box-shadow:0 28px 80px -28px rgb(6 12 30 / .38),inset 0 1px 0 color-mix(in srgb,var(--ink) 4%,transparent);overflow:hidden;transform:translateY(-6px) scale(.99);will-change:transform,opacity;transition:transform .22s cubic-bezier(.16,1,.3,1),width .22s cubic-bezier(.16,1,.3,1)}
+.khud__box.is-ai{width:min(94vw,700px)}
 .khud.is-open .khud__box{transform:none}
 .khud__box.is-shake{animation:khudShake .24s cubic-bezier(.36,.07,.19,.97)}
 .khud__bar{position:relative;flex:none;display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--rule);touch-action:none}
@@ -218,13 +219,98 @@ html.khud-lock{overscroll-behavior:none}
 .khud__sub.is-wait{animation:khudPulse 1.1s ease-in-out infinite}
 .khud__sub.is-err{color:var(--thread)}
 .khud__log{flex:none;margin:0;padding:7px 16px;list-style:none;border-top:1px solid var(--rule);font-family:var(--mono,ui-monospace,Consolas,monospace);font-variant-numeric:tabular-nums;font-size:11px;line-height:1.7;color:var(--ink-faint);text-align:left;max-height:112px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 18%,transparent) transparent}
-.khud__ai{flex:0 1 auto;min-height:0;max-height:min(46vh,320px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:10px 16px;text-align:left;font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:12.5px;line-height:1.65;color:var(--ink);white-space:pre-wrap;word-break:break-word;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 18%,transparent) transparent}
+.khud__ai{position:relative;flex:0 1 auto;min-height:0;max-height:min(62vh,520px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:0;text-align:left;font-family:var(--serif);font-size:13.5px;line-height:1.75;color:var(--ink);word-break:break-word;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 18%,transparent) transparent}
 .khud__ai[hidden]{display:none}
-.khud__aiMeta{font-size:11px;color:var(--ink-faint);margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.khud__aiTools{font-size:11px;color:var(--ink-soft);margin-bottom:6px;opacity:.85}
-.khud__aiThink{font-size:11.5px;color:var(--ink-faint);margin-bottom:6px;padding-left:8px;border-left:1px solid var(--rule)}
-.khud__aiText{color:var(--ink)}
-.khud__aiText.is-err{color:var(--thread)}
+.khud__ai::-webkit-scrollbar{width:3px;height:3px}
+.khud__ai::-webkit-scrollbar-track{background:transparent}
+.khud__ai::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ink) 20%,transparent);border-radius:2px}
+.khud__aiHead{position:sticky;top:0;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 16px;background:color-mix(in srgb,var(--bg) 96%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--rule);font-family:var(--mono,ui-monospace,Consolas,monospace);font-variant-numeric:tabular-nums;font-size:11px;color:var(--ink-faint)}
+.khud__aiHeadL{min-width:0;display:flex;align-items:center;gap:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.khud__aiHeadR{flex:none;display:flex;align-items:center;gap:10px}
+.khud__aiDot{flex:none;width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.45;transition:background-color .2s ease,opacity .2s ease}
+.khud__aiDot.is-live{background:#5a8f69;opacity:.9}
+.khud__aiDot.is-run{background:var(--thread);opacity:.95;animation:khudPulse 1s ease-in-out infinite}
+.khud__aiDot.is-err{background:var(--thread);opacity:.9}
+.khud__aiBtn{padding:0;border:0;background:none;color:var(--ink-faint);font:inherit;cursor:pointer;white-space:nowrap;transition:color .14s ease,opacity .14s ease}
+.khud__aiBtn:hover{color:var(--ink)}
+.khud__aiBtn.is-accent{color:var(--thread)}
+.khud__aiBtn[hidden]{display:none}
+.khud__aiWrap{padding:10px 16px 14px}
+.khud__aiHist{margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed var(--rule)}
+.khud__aiHist:empty{display:none}
+.khud__aiTurn{border-left:1.5px solid var(--rule);padding-left:10px;margin:0 0 6px;transition:border-color .16s ease}
+.khud__aiTurn:last-child{margin-bottom:0}
+.khud__aiTurn[open]{border-left-color:color-mix(in srgb,var(--thread) 48%,var(--rule));margin-bottom:10px}
+.khud__aiTurn > summary{list-style:none;display:flex;align-items:baseline;justify-content:space-between;gap:10px;cursor:pointer;padding:2px 0;font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11.5px;color:var(--ink-faint);user-select:none;-webkit-user-select:none;transition:color .14s ease}
+.khud__aiTurn > summary::-webkit-details-marker{display:none}
+.khud__aiTurn > summary:hover,.khud__aiTurn[open] > summary{color:var(--ink-soft)}
+.khud__aiTurnQ{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.khud__aiTurnQ::before{content:"▸ ";opacity:.6;display:inline-block;width:1.1em}
+.khud__aiTurn[open] .khud__aiTurnQ::before{content:"▾ "}
+.khud__aiTurnMeta{flex:none;font-size:10.5px;opacity:.75;white-space:nowrap}
+.khud__aiTurnBody{padding:6px 0 4px}
+.khud__aiPrompt{margin:0 0 8px;font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:12px;line-height:1.55;color:var(--ink-soft);display:flex;gap:6px;align-items:baseline}
+.khud__aiPrompt::before{content:">";color:var(--thread);opacity:.78;flex:none}
+.khud__aiPrompt[hidden]{display:none}
+.khud__aiTools{margin:0 0 8px;padding:3px 0 3px 10px;border-left:1.5px solid var(--rule);display:flex;flex-direction:column;gap:4px;font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11px;line-height:1.45}
+.khud__aiTools:empty{display:none}
+.khud__aiTool{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:7px;align-items:baseline}
+.khud__aiBadge{font-size:10px;letter-spacing:.03em;padding:0 4px;border-radius:2px;border:1px solid var(--rule);color:var(--ink-faint);line-height:1.45;text-transform:lowercase}
+.khud__aiBadge.is-skill{border-color:color-mix(in srgb,var(--thread) 42%,transparent);color:var(--thread)}
+.khud__aiBadge.is-mcp{border-color:color-mix(in srgb,var(--ink-soft) 32%,transparent);color:var(--ink-soft)}
+.khud__aiTName{color:var(--ink);font-weight:500;white-space:nowrap}
+.khud__aiTArg{color:var(--ink-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.khud__aiTStat{font-variant-numeric:tabular-nums;font-size:10.5px;color:var(--ink-faint);white-space:nowrap}
+.khud__aiTStat.is-run{color:var(--thread);animation:khudPulse 1.1s ease-in-out infinite}
+.khud__aiTStat.is-ok{color:#5a8f69}
+.khud__aiTStat.is-err{color:var(--thread)}
+.khud__aiThink{margin:0 0 10px;padding-left:10px;border-left:1.5px solid var(--rule);font-size:12px;color:var(--ink-faint)}
+.khud__aiThink[hidden]{display:none}
+.khud__aiThink > summary{list-style:none;cursor:pointer;font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11px;user-select:none;-webkit-user-select:none;padding:1px 0;transition:color .14s ease}
+.khud__aiThink > summary::-webkit-details-marker{display:none}
+.khud__aiThink > summary:hover{color:var(--ink-soft)}
+.khud__aiThink > summary::before{content:"▸ ";opacity:.6}
+.khud__aiThink[open] > summary::before{content:"▾ "}
+.khud__aiThink.is-live > summary{color:var(--ink-soft)}
+.khud__aiThinkBody{margin-top:5px;max-height:180px;overflow-y:auto;white-space:pre-wrap;font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11.5px;line-height:1.6;color:var(--ink-faint);scrollbar-width:thin}
+.khud__md{color:var(--ink);letter-spacing:.015em}
+.khud__md > :first-child{margin-top:0}
+.khud__md > :last-child{margin-bottom:0}
+.khud__md p{margin:0 0 .65em}
+.khud__md h1,.khud__md h2,.khud__md h3,.khud__md h4{margin:1em 0 .45em;font-family:var(--serif);font-weight:600;line-height:1.4;color:var(--ink)}
+.khud__md h1{font-size:15.5px;padding-bottom:4px;border-bottom:1px solid var(--rule)}
+.khud__md h2{font-size:14.5px;padding-bottom:3px;border-bottom:1px solid color-mix(in srgb,var(--rule) 70%,transparent)}
+.khud__md h3{font-size:13.8px}
+.khud__md h4{font-size:13px;color:var(--ink-soft)}
+.khud__md ul,.khud__md ol{margin:.35em 0 .7em;padding-left:1.35em}
+.khud__md li{margin:.2em 0}
+.khud__md li::marker{color:var(--ink-faint)}
+.khud__md blockquote{margin:.55em 0;padding:2px 0 2px 11px;border-left:2px solid color-mix(in srgb,var(--thread) 46%,var(--rule));color:var(--ink-soft)}
+.khud__md hr{border:0;border-top:1px solid var(--rule);margin:.9em 0}
+.khud__md strong{font-weight:600;color:var(--ink)}
+.khud__md em{font-style:italic}
+.khud__md del{opacity:.65}
+.khud__md a{color:var(--ink);text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--thread) 55%,transparent);transition:color .14s ease,border-color .14s ease}
+.khud__md a:hover{color:var(--thread);border-bottom-color:var(--thread)}
+.khud__md code{font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:12px;padding:1px 4px;border-radius:2px;background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink)}
+.khud__codeWrap{margin:.65em 0;border:1px solid var(--rule);border-radius:2px;background:color-mix(in srgb,var(--ink) 3%,transparent);overflow:hidden}
+.khud__codeBar{display:flex;justify-content:space-between;align-items:center;padding:4px 10px;border-bottom:1px solid var(--rule);font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:10.5px;color:var(--ink-faint)}
+.khud__copy{padding:0;border:0;background:none;color:var(--ink-faint);font:inherit;cursor:pointer;transition:color .14s ease}
+.khud__copy:hover{color:var(--ink)}
+.khud__copy.is-ok{color:#5a8f69}
+.khud__codeWrap pre{margin:0;padding:9px 11px;overflow-x:auto;font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:12px;line-height:1.58;tab-size:2;scrollbar-width:thin}
+.khud__codeWrap pre code{padding:0;background:none;border-radius:0;font-size:inherit}
+.khud__tblWrap{margin:.65em 0;overflow-x:auto;border:1px solid var(--rule);border-radius:2px}
+.khud__tbl{width:100%;border-collapse:collapse;font-size:12px;line-height:1.55}
+.khud__tbl th,.khud__tbl td{padding:6px 9px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+.khud__tbl tr:last-child td{border-bottom:0}
+.khud__tbl th{font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11px;font-weight:500;color:var(--ink-soft);background:color-mix(in srgb,var(--ink) 3%,transparent);white-space:nowrap}
+.khud__aiCur{display:inline-block;width:6px;height:1em;vertical-align:-.14em;margin-left:2px;background:var(--thread);opacity:.78;animation:khudBlink .9s steps(2,start) infinite}
+@keyframes khudBlink{0%,49%{opacity:.82}50%,100%{opacity:.12}}
+.khud__aiIdle{font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:12px;color:var(--ink-faint);line-height:1.7}
+.khud__aiIdle code{font-family:inherit;color:var(--ink-soft);padding:1px 4px;border:1px solid var(--rule);border-radius:2px;font-size:11px}
+.khud__aiErr{font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:12px;color:var(--thread);line-height:1.6}
+.khud__item.is-err-row .khud__tag,.khud__item.is-err-row .khud__title{color:var(--thread)}
 .khud__log:empty{display:none}
 .khud__log li{display:grid;grid-template-columns:5.2em auto minmax(0,1fr);gap:8px;align-items:baseline}
 .khud__log li.is-new{animation:khudLogIn .16s cubic-bezier(.16,1,.3,1)}
@@ -240,16 +326,18 @@ html.khud-lock{overscroll-behavior:none}
 .khud__statR[data-on="1"]::before{background:#5a8f69;opacity:.9}
 @media (max-width:640px),(hover:none) and (pointer:coarse){
   .khud{padding:max(10px,env(safe-area-inset-top)) 10px 10px}
-  .khud__box{width:100%}
+  .khud__box,.khud__box.is-ai{width:100%}
   .khud__bar{padding:11px 14px}
   .khud__in{font-size:16px}
   .khud__clr{width:28px;height:28px;font-size:16px}
   .khud__item{grid-template-columns:2.9em minmax(0,1fr) auto;gap:10px;padding:12px 14px;min-height:44px;align-items:center}
+  .khud__aiHead{padding:6px 14px}
+  .khud__aiWrap{padding:8px 14px 12px}
   .khud__log{max-height:80px;padding:6px 14px}
   .khud__foot{padding:7px 14px}
 }
 @media (prefers-reduced-motion:reduce){
-  .khud,.khud__box,.khud__cursor,.khud__listWrap,.khud__prompt,.khud__clr,.khud__item,.khud__sub{transition:none!important;animation:none!important}
+  .khud,.khud__box,.khud__cursor,.khud__listWrap,.khud__prompt,.khud__clr,.khud__item,.khud__sub,.khud__aiCur,.khud__aiDot{transition:none!important;animation:none!important}
   .khud__bar.is-loading::after,.khud__log li.is-new{animation:none!important}
 }
 `;
@@ -324,7 +412,16 @@ html.khud-lock{overscroll-behavior:none}
   let rows = [], active = 0, isOpen = false, remoteTimer = 0, remoteSeq = 0;
   let mode = "normal"; // normal | auth | vault | file | ops | confirm | ai
   let authTarget = null, authBusy = false, lastInputAt = 0, lastKeyNavAt = 0, confirmDel = null;
-  const aiState = { running: false, model: "deepseek-v4-pro", engine: "claude", sessionId: null, skills: [], controller: null, prompt: "", text: "", thinking: "", tools: [], err: "" };
+  const aiState = {
+    running: false, model: "deepseek-v4-pro", engine: "claude",
+    sessionId: null, sessionTitle: "", warm: false, dnsIp: "",
+    skills: [], sessionsCount: 0, controller: null,
+    prompt: "", text: "", thinking: "", tools: [], err: "",
+    history: [], lastMs: 0, ttftMs: 0, cacheRead: 0,
+    startedAt: 0, thinkStartAt: 0, thinkEndAt: 0,
+    showHelp: false, ctxExpanded: false, userToggledThink: false,
+    sessionsList: null, sessionsLoading: false,
+  };
   let logs = (() => {
     try { const j = JSON.parse(sessionStorage.getItem(LOG_KEY) || "[]"); return Array.isArray(j) ? j.slice(-12) : []; } catch (e) { return []; }
   })();
@@ -443,9 +540,11 @@ html.khud-lock{overscroll-behavior:none}
       setPromptText(">");
       input.type = "text";
     }
+    if (boxEl) boxEl.classList.toggle("is-ai", next === "ai");
     if (aiEl) aiEl.hidden = next !== "ai";
     syncClearBtn();
     updateStatus();
+    if (isOpen) requestAnimationFrame(syncViewport);
   }
 
   function exitSubMode() {
@@ -1180,7 +1279,466 @@ html.khud-lock{overscroll-behavior:none}
     }
   }
 
-  /* ---------- 服务器实时 Agent 模式 ai（严格零缓存 + SSE 实时流 + 跨端断线重连状态同步） ---------- */
+  /* ---------- 服务器实时 Agent 模式 ai（严格零缓存 + Markdown + 可折叠上下文 + 工具/技能追踪 + 指令校验与多会话） ---------- */
+  const AI_MODELS = [
+    { key: "pro", engine: "claude", model: "deepseek-v4-pro", title: "DeepSeek-V4-Pro", sub: "1M · 深度推理默认" },
+    { key: "flash", engine: "claude", model: "deepseek-flash", title: "DeepSeek-V4.1-Flash", sub: "1M · 极速响应" },
+    { key: "agy", engine: "agy", model: "agy", title: "Antigravity CLI", sub: "本地 agy 备用引擎" },
+  ];
+  const AI_COMMANDS = [
+    { cmd: "/help", aliases: ["help", "?", "/h"], tag: "/help", title: "指令表与示例", sub: "也可直接输入 help", exec: () => showAiHelp() },
+    { cmd: "/s", aliases: ["/sessions", "/ls", "/session"], tag: "/s", title: "切换 / 查看对话", sub: "选历史会话 · 支持过滤", fillAi: "/s " },
+    { cmd: "/new", aliases: ["/reset", "/clear"], tag: "/new", title: "新建空白对话", sub: "开启全新上下文", exec: () => runAiNew() },
+    { cmd: "/m", aliases: ["/model"], tag: "/m", title: "切换模型 / 引擎", sub: "pro · flash · agy", fillAi: "/m " },
+    { cmd: "/ctx", aliases: ["/fold"], tag: "/ctx", title: "展开 / 折叠上下文", sub: "切换历史轮次状态", exec: () => toggleAiCtx() },
+    { cmd: "/del", aliases: ["/delete", "/rm"], tag: "/del", title: "删除当前对话", sub: "需二次回车确认", fillAi: "/del" },
+    { cmd: "/stop", aliases: ["/abort"], tag: "/stop", title: "中止当前生成", sub: "立即断开服务器流", exec: () => runAiAbort() },
+    { cmd: "/sync", aliases: ["/refresh"], tag: "/sync", title: "强制实时同步", sub: "零缓存拉取最新状态", exec: () => { aiState.showHelp = false; syncAiState(); } },
+    { cmd: "/exit", aliases: ["/q", "exit"], tag: "/exit", title: "退出 AI 模式", sub: "Esc 返回主终端", exec: () => { detachAiStream(); exitSubMode(); } },
+  ];
+  const AI_HELP_MD = [
+    "### Agent 指令速查与示例",
+    "",
+    "| 指令 | 作用 | 示例 |",
+    "| --- | --- | --- |",
+    "| `help` / `/help` | 呼出本指令表与使用示例 | `help` 或 `/help` |",
+    "| `/s [词]` | 列出并切换服务器历史对话（支持拼音筛选） | `/s` · `/s 空调` |",
+    "| `/new` | 新建空白对话并热启 Claude Code 进程 | `/new` |",
+    "| `/m [项]` | 切换模型：`pro`（V4-Pro）/ `flash`（V4.1-Flash）/ `agy` | `/m flash` |",
+    "| `/ctx` | 一键展开或折叠上方所有历史上下文轮次 | `/ctx` |",
+    "| `/del` | 删除当前对话记录（需再次回车确认） | `/del` |",
+    "| `/stop` | 立即中止服务器正在进行的流式生成 | `/stop` |",
+    "| `/sync` | 强制零缓存与服务器同步最新运行状态 | `/sync` |",
+    "| `/exit` | 退出 `ai>` 返回主终端（或按 `Esc`） | `/exit` |",
+    "",
+    "> **防误发校验**：以 `/` 开头的未知指令会被直接拦截提示，绝不会误发给模型。直接输入自然语言即可提问，或调用服务器已挂载的 9 个技能与本地 MCP：",
+    "",
+    "- `读取 gree-ac 技能并告诉我如何控制空调`",
+    "- `用服务器磁盘和内存数据做一份 Markdown 巡检表`",
+    "- `查一下明天上海到杭州的高铁余票`",
+  ].join("\n");
+
+  const fmtMs = (ms) => {
+    const n = Number(ms) || 0;
+    if (n <= 0) return "";
+    return n < 1000 ? `${Math.round(n)}ms` : `${(n / 1000).toFixed(1)}s`;
+  };
+  const fmtRelTime = (ts) => {
+    if (!ts) return "";
+    const diff = Math.max(0, Date.now() - Number(ts));
+    if (diff < 60000) return "刚刚";
+    if (diff < 3600000) return `${Math.floor(diff / 60000)}m前`;
+    if (diff < 86400000) return `${Math.floor(diff / 3600000)}h前`;
+    const d = new Date(Number(ts));
+    return `${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
+  };
+  const shortModelName = (m, eng) => {
+    if (eng === "agy" || m === "agy") return "agy";
+    if (m === "deepseek-v4-pro") return "V4-Pro";
+    if (m === "deepseek-flash") return "V4.1-Flash";
+    return m || "deepseek";
+  };
+
+  /* ---------- 零依赖安全 Markdown 渲染器（支持流式未闭合代码块、表格、复制按钮） ---------- */
+  function safeHref(url) {
+    const u = String(url || "").trim();
+    if (/^https?:\/\/[^\s"'<>]+$/i.test(u)) return u;
+    if (/^\/[^\s"'<>]*$/.test(u)) return u;
+    return "";
+  }
+  function renderInline(raw) {
+    const codes = [];
+    let s = String(raw || "").replace(/`([^`\n]+)`/g, (_, c) => {
+      const idx = codes.length;
+      codes.push(`<code>${esc(c)}</code>`);
+      return `\x00C${idx}\x00`;
+    });
+    s = esc(s);
+    s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, label, url) => {
+      const href = safeHref(url.replace(/&amp;/g, "&"));
+      if (!href) return m;
+      const ext = /^https?:\/\//i.test(href);
+      return `<a href="${esc(href)}"${ext ? ' target="_blank" rel="noopener noreferrer"' : ""}>${label}</a>`;
+    });
+    s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    s = s.replace(/~~([^~]+)~~/g, "<del>$1</del>");
+    s = s.replace(/(^|[^\w*])\*([^*\n]+)\*(?!\*)/g, "$1<em>$2</em>");
+    return s.replace(/\x00C(\d+)\x00/g, (_, i) => codes[+i] || "");
+  }
+  function parseTableRow(line) {
+    let s = line.trim();
+    if (s.startsWith("|")) s = s.slice(1);
+    if (s.endsWith("|")) s = s.slice(0, -1);
+    return s.split("|").map((c) => c.trim());
+  }
+  function isTableSep(line) {
+    return /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(line) && line.includes("-");
+  }
+  function renderMd(src, { streaming = false } = {}) {
+    const text = String(src || "").replace(/\r\n?/g, "\n");
+    if (!text.trim()) return streaming ? '<p><span class="khud__aiCur" aria-hidden="true"></span></p>' : "";
+    const lines = text.split("\n");
+    const out = [];
+    let i = 0;
+    const isBlockStart = (ln, nextLn) => {
+      if (!ln.trim()) return true;
+      if (/^```/.test(ln)) return true;
+      if (/^#{1,4}\s+/.test(ln)) return true;
+      if (/^(?:[-*_]\s*){3,}$/.test(ln.trim())) return true;
+      if (/^\s*>\s?/.test(ln)) return true;
+      if (/^\s*[-*+]\s+/.test(ln) || /^\s*\d+\.\s+/.test(ln)) return true;
+      if (ln.includes("|") && nextLn != null && isTableSep(nextLn)) return true;
+      return false;
+    };
+    while (i < lines.length) {
+      const ln = lines[i];
+      if (!ln.trim()) { i++; continue; }
+      const fence = ln.match(/^```([\w.+#-]*)\s*$/);
+      if (fence) {
+        const lang = fence[1] || "";
+        const codeLines = [];
+        i++;
+        let closed = false;
+        while (i < lines.length) {
+          if (/^```\s*$/.test(lines[i])) { closed = true; i++; break; }
+          codeLines.push(lines[i]);
+          i++;
+        }
+        const label = (lang || "code") + (!closed && streaming ? " · …" : "");
+        out.push(`<div class="khud__codeWrap"><div class="khud__codeBar"><span>${esc(label)}</span><button type="button" class="khud__copy">copy</button></div><pre><code>${esc(codeLines.join("\n"))}</code></pre></div>`);
+        continue;
+      }
+      const h = ln.match(/^(#{1,4})\s+(.+?)\s*#*$/);
+      if (h) {
+        const lvl = h[1].length;
+        out.push(`<h${lvl}>${renderInline(h[2])}</h${lvl}>`);
+        i++;
+        continue;
+      }
+      if (/^(?:[-*_]\s*){3,}$/.test(ln.trim())) {
+        out.push("<hr>");
+        i++;
+        continue;
+      }
+      if (/^\s*>\s?/.test(ln)) {
+        const bq = [];
+        while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
+          bq.push(lines[i].replace(/^\s*>\s?/, ""));
+          i++;
+        }
+        out.push(`<blockquote>${bq.map((x) => renderInline(x)).join("<br>")}</blockquote>`);
+        continue;
+      }
+      if (ln.includes("|") && i + 1 < lines.length && isTableSep(lines[i + 1])) {
+        const heads = parseTableRow(ln);
+        i += 2;
+        const bodyRows = [];
+        while (i < lines.length && lines[i].trim() && lines[i].includes("|")) {
+          bodyRows.push(parseTableRow(lines[i]));
+          i++;
+        }
+        const ths = heads.map((c) => `<th>${renderInline(c)}</th>`).join("");
+        const trs = bodyRows.map((r) => `<tr>${heads.map((_, idx) => `<td>${renderInline(r[idx] || "")}</td>`).join("")}</tr>`).join("");
+        out.push(`<div class="khud__tblWrap"><table class="khud__tbl"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table></div>`);
+        continue;
+      }
+      if (/^\s*[-*+]\s+/.test(ln)) {
+        const items = [];
+        while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) {
+          items.push(`<li>${renderInline(lines[i].replace(/^\s*[-*+]\s+/, ""))}</li>`);
+          i++;
+        }
+        out.push(`<ul>${items.join("")}</ul>`);
+        continue;
+      }
+      if (/^\s*\d+\.\s+/.test(ln)) {
+        const items = [];
+        while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+          items.push(`<li>${renderInline(lines[i].replace(/^\s*\d+\.\s+/, ""))}</li>`);
+          i++;
+        }
+        out.push(`<ol>${items.join("")}</ol>`);
+        continue;
+      }
+      const para = [];
+      while (i < lines.length && !isBlockStart(lines[i], lines[i + 1])) {
+        para.push(lines[i]);
+        i++;
+      }
+      if (para.length) out.push(`<p>${para.map((x) => renderInline(x)).join("<br>")}</p>`);
+      else i++;
+    }
+    let html = out.join("");
+    if (streaming) {
+      const cur = '<span class="khud__aiCur" aria-hidden="true"></span>';
+      if (/(<\/(?:p|li|h[1-4]|blockquote)>)$/.test(html)) html = html.replace(/(<\/(?:p|li|h[1-4]|blockquote)>)$/, `${cur}$1`);
+      else html += cur;
+    }
+    return html;
+  }
+
+  function normTool(t) {
+    if (typeof t === "string") return { id: t, name: t, kind: t === "Skill" ? "skill" : "tool", input: "", status: "ok", ms: 0 };
+    return {
+      id: t.id || t.name || "",
+      name: t.name || "tool",
+      kind: t.kind || (t.name === "Skill" ? "skill" : "tool"),
+      input: t.input || "",
+      status: t.status || "ok",
+      ms: t.ms || 0,
+    };
+  }
+  function renderToolsHtml(list) {
+    if (!Array.isArray(list) || !list.length) return "";
+    return list.map((raw) => {
+      const t = normTool(raw);
+      const isSkill = t.kind === "skill" || t.name === "Skill";
+      const isMcp = !isSkill && /^mcp__/i.test(t.name);
+      const badgeCls = isSkill ? "is-skill" : isMcp ? "is-mcp" : "";
+      const badgeTxt = isSkill ? "skill" : isMcp ? "mcp" : "tool";
+      const dispName = isMcp ? t.name.replace(/^mcp__/, "").replace(/__/g, ":") : t.name;
+      const arg = (isSkill && t.input === dispName) ? "" : t.input;
+      const stCls = t.status === "run" ? "is-run" : t.status === "err" ? "is-err" : "is-ok";
+      const stTxt = t.status === "run" ? "running…" : (t.status === "err" ? "err" : "ok") + (t.ms ? ` · ${fmtMs(t.ms)}` : "");
+      return `<div class="khud__aiTool"><span class="khud__aiBadge ${badgeCls}">${badgeTxt}</span><span class="khud__aiTName">${esc(dispName)}</span><span class="khud__aiTArg">${esc(arg)}</span><span class="khud__aiTStat ${stCls}">${esc(stTxt)}</span></div>`;
+    }).join("");
+  }
+
+  /* ---------- 零闪烁增量 DOM 与 rAF 脏标合批渲染 ---------- */
+  let aiDom = null, aiRaf = 0, aiThinkTimer = 0, aiScrollLock = true, aiHistSig = "", aiLastMdAt = 0;
+  let aiDelArmed = false;
+  const aiDirty = { head: false, hist: false, prompt: false, tools: false, think: false, body: false, scroll: false };
+
+  function stopAiTimers() {
+    if (aiRaf) { cancelAnimationFrame(aiRaf); aiRaf = 0; }
+    if (aiThinkTimer) { clearInterval(aiThinkTimer); aiThinkTimer = 0; }
+  }
+
+  function ensureAiDom() {
+    if (aiDom || !aiEl) return aiDom;
+    aiEl.innerHTML = `
+      <div class="khud__aiHead">
+        <div class="khud__aiHeadL">
+          <i class="khud__aiDot" aria-hidden="true"></i>
+          <span class="khud__aiModel"></span>
+          <span class="khud__aiInfo"></span>
+          <button type="button" class="khud__aiBtn" data-ai-act="sessions" title="切换会话 (/s)"></button>
+        </div>
+        <div class="khud__aiHeadR">
+          <button type="button" class="khud__aiBtn" data-ai-act="ctx" hidden></button>
+          <button type="button" class="khud__aiBtn is-accent" data-ai-act="jump" hidden>↓ 最新</button>
+          <button type="button" class="khud__aiBtn" data-ai-act="help" title="指令表与示例 (help)">?</button>
+        </div>
+      </div>
+      <div class="khud__aiWrap">
+        <div class="khud__aiHist"></div>
+        <div class="khud__aiCurr">
+          <div class="khud__aiPrompt" hidden></div>
+          <div class="khud__aiTools"></div>
+          <details class="khud__aiThink" hidden>
+            <summary class="khud__aiThinkSum"></summary>
+            <div class="khud__aiThinkBody"></div>
+          </details>
+          <div class="khud__md"></div>
+        </div>
+      </div>`;
+    aiDom = {
+      dot: aiEl.querySelector(".khud__aiDot"),
+      model: aiEl.querySelector(".khud__aiModel"),
+      info: aiEl.querySelector(".khud__aiInfo"),
+      sessBtn: aiEl.querySelector('[data-ai-act="sessions"]'),
+      ctxBtn: aiEl.querySelector('[data-ai-act="ctx"]'),
+      jumpBtn: aiEl.querySelector('[data-ai-act="jump"]'),
+      hist: aiEl.querySelector(".khud__aiHist"),
+      prompt: aiEl.querySelector(".khud__aiPrompt"),
+      tools: aiEl.querySelector(".khud__aiTools"),
+      think: aiEl.querySelector(".khud__aiThink"),
+      thinkSum: aiEl.querySelector(".khud__aiThinkSum"),
+      thinkBody: aiEl.querySelector(".khud__aiThinkBody"),
+      body: aiEl.querySelector(".khud__md"),
+    };
+    aiEl.addEventListener("scroll", () => {
+      const dist = aiEl.scrollHeight - aiEl.scrollTop - aiEl.clientHeight;
+      aiScrollLock = dist <= 36;
+      if (aiDom && aiDom.jumpBtn) aiDom.jumpBtn.hidden = aiScrollLock || aiEl.scrollHeight <= aiEl.clientHeight + 40;
+    }, { passive: true });
+    aiDom.thinkSum.addEventListener("click", () => { aiState.userToggledThink = true; });
+    aiDom.hist.addEventListener("toggle", (e) => {
+      const det = e.target;
+      if (!det || !det.classList || !det.classList.contains("khud__aiTurn") || !det.open || det.dataset.rendered === "1") return;
+      hydrateHistoryTurn(det);
+    }, true);
+    aiEl.addEventListener("click", (e) => {
+      const copyBtn = e.target && e.target.closest ? e.target.closest(".khud__copy") : null;
+      if (copyBtn) {
+        const pre = copyBtn.closest(".khud__codeWrap")?.querySelector("pre code");
+        const txt = pre ? pre.textContent : "";
+        if (txt && navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(() => {
+            copyBtn.textContent = "copied";
+            copyBtn.classList.add("is-ok");
+            setTimeout(() => { copyBtn.textContent = "copy"; copyBtn.classList.remove("is-ok"); }, 1200);
+          }).catch(() => {});
+        }
+        return;
+      }
+      const actBtn = e.target && e.target.closest ? e.target.closest("[data-ai-act]") : null;
+      if (!actBtn) return;
+      const act = actBtn.dataset.aiAct;
+      if (act === "sessions") {
+        input.value = "/s";
+        syncClearBtn();
+        evaluateAiInput("/s");
+        safeFocus();
+      } else if (act === "ctx") {
+        toggleAiCtx();
+      } else if (act === "help") {
+        showAiHelp();
+      } else if (act === "jump") {
+        aiScrollLock = true;
+        aiEl.scrollTo({ top: aiEl.scrollHeight, behavior: "smooth" });
+        if (aiDom && aiDom.jumpBtn) aiDom.jumpBtn.hidden = true;
+      }
+    });
+    return aiDom;
+  }
+
+  function hydrateHistoryTurn(det) {
+    const idx = +det.dataset.idx;
+    const t = aiState.history[idx];
+    const box = det.querySelector(".khud__aiTurnBody");
+    if (!t || !box) return;
+    let html = "";
+    if (Array.isArray(t.tools) && t.tools.length) html += `<div class="khud__aiTools">${renderToolsHtml(t.tools)}</div>`;
+    if (t.thinking) html += `<details class="khud__aiThink"><summary>思考过程</summary><div class="khud__aiThinkBody">${esc(t.thinking)}</div></details>`;
+    html += `<div class="khud__md">${renderMd(t.reply || "（无正文输出）")}</div>`;
+    box.innerHTML = html;
+    det.dataset.rendered = "1";
+  }
+
+  function scheduleAiRender(flags = { head: true, hist: true, prompt: true, tools: true, think: true, body: true, scroll: true }) {
+    for (const k of Object.keys(flags)) { if (flags[k]) aiDirty[k] = true; }
+    if (aiRaf) return;
+    aiRaf = requestAnimationFrame(() => {
+      aiRaf = 0;
+      flushAiRender();
+    });
+  }
+
+  function flushAiRender(forceMd = false) {
+    const d = ensureAiDom();
+    if (!d) return;
+
+    const histTurns = aiState.running
+      ? aiState.history
+      : (aiState.history.length > 1 ? aiState.history.slice(0, -1) : []);
+
+    if (aiDirty.head) {
+      aiDirty.head = false;
+      d.dot.className = "khud__aiDot " + (aiState.running ? "is-run" : aiState.err ? "is-err" : "is-live");
+      d.model.textContent = shortModelName(aiState.model, aiState.engine);
+      const bits = [];
+      if (aiState.warm && aiState.engine === "claude") bits.push("warm");
+      if (aiState.skills.length) bits.push(`${aiState.skills.length} skills`);
+      if (aiState.lastMs && !aiState.running) bits.push(fmtMs(aiState.lastMs));
+      d.info.textContent = bits.length ? "· " + bits.join(" · ") : "";
+      const sidLabel = aiState.sessionId ? `#${aiState.sessionId.slice(0, 6)}` : "新会话";
+      d.sessBtn.textContent = `· ${sidLabel}${aiState.sessionsCount > 1 ? ` (${aiState.sessionsCount})` : ""} ▾`;
+      if (histTurns.length) {
+        d.ctxBtn.hidden = false;
+        d.ctxBtn.textContent = aiState.ctxExpanded ? `折叠上下文 (${histTurns.length})` : `上下文 (${histTurns.length})`;
+      } else {
+        d.ctxBtn.hidden = true;
+      }
+      setPromptText(aiState.running ? "ai…>" : "ai>");
+    }
+
+    if (aiDirty.hist) {
+      aiDirty.hist = false;
+      const sig = `${aiState.sessionId || "new"}|${histTurns.map((t) => t.id || t.ts).join(",")}|${aiState.ctxExpanded ? 1 : 0}`;
+      if (sig !== aiHistSig) {
+        aiHistSig = sig;
+        if (!histTurns.length) {
+          d.hist.innerHTML = "";
+        } else {
+          d.hist.innerHTML = histTurns.map((t, i) => {
+            const toolsN = Array.isArray(t.tools) ? t.tools.length : 0;
+            const meta = [toolsN ? `${toolsN} 调用` : "", t.ms ? fmtMs(t.ms) : ""].filter(Boolean).join(" · ");
+            return `<details class="khud__aiTurn" data-idx="${i}"${aiState.ctxExpanded ? " open" : ""}><summary><span class="khud__aiTurnQ">${esc((t.prompt || "").replace(/\s+/g, " "))}</span><span class="khud__aiTurnMeta">${esc(meta)}</span></summary><div class="khud__aiTurnBody"></div></details>`;
+          }).join("");
+          if (aiState.ctxExpanded) {
+            d.hist.querySelectorAll(".khud__aiTurn").forEach((det) => hydrateHistoryTurn(det));
+          }
+        }
+      }
+    }
+
+    if (aiDirty.prompt) {
+      aiDirty.prompt = false;
+      if (aiState.showHelp) {
+        d.prompt.hidden = false;
+        d.prompt.textContent = "help · 指令表与示例（输入任意问题即返回对话）";
+      } else if (aiState.prompt) {
+        d.prompt.hidden = false;
+        d.prompt.textContent = aiState.prompt;
+      } else {
+        d.prompt.hidden = true;
+        d.prompt.textContent = "";
+      }
+    }
+
+    if (aiDirty.tools) {
+      aiDirty.tools = false;
+      d.tools.innerHTML = aiState.showHelp ? "" : renderToolsHtml(aiState.tools);
+    }
+
+    if (aiDirty.think) {
+      aiDirty.think = false;
+      if (aiState.showHelp || !aiState.thinking) {
+        d.think.hidden = true;
+        d.think.classList.remove("is-live");
+      } else {
+        d.think.hidden = false;
+        const stillThinking = aiState.running && !aiState.text;
+        d.think.classList.toggle("is-live", stillThinking);
+        const dur = aiState.thinkStartAt ? fmtMs((aiState.thinkEndAt || Date.now()) - aiState.thinkStartAt) : "";
+        d.thinkSum.textContent = (stillThinking ? "思考中" : "思考过程") + (dur ? ` · ${dur}` : "");
+        d.thinkBody.textContent = aiState.thinking;
+        if (stillThinking) d.thinkBody.scrollTop = d.thinkBody.scrollHeight;
+        if (!aiState.userToggledThink) d.think.open = stillThinking;
+      }
+    }
+
+    if (aiDirty.body) {
+      const now = performance.now();
+      if (!forceMd && aiState.running && now - aiLastMdAt < 34) {
+        if (!aiRaf) aiRaf = requestAnimationFrame(() => { aiRaf = 0; flushAiRender(true); });
+      } else {
+        aiDirty.body = false;
+        aiLastMdAt = now;
+        if (aiState.showHelp) {
+          d.body.innerHTML = renderMd(AI_HELP_MD);
+        } else if (aiState.err) {
+          d.body.innerHTML = `<div class="khud__aiErr">${esc(aiState.err)}</div>`;
+        } else if (aiState.text || aiState.running) {
+          d.body.innerHTML = renderMd(aiState.text, { streaming: aiState.running });
+        } else {
+          d.body.innerHTML = `<div class="khud__aiIdle">已就绪 · 实时零缓存直连服务器<br>直接输入问题回车，输入 <code>/</code> 选指令，输入 <code>help</code> 查看指令表与示例</div>`;
+        }
+      }
+    }
+
+    if (aiDirty.scroll) {
+      aiDirty.scroll = false;
+      if (aiScrollLock) {
+        aiEl.scrollTop = aiEl.scrollHeight;
+        if (d.jumpBtn) d.jumpBtn.hidden = true;
+      } else if (d.jumpBtn) {
+        d.jumpBtn.hidden = aiEl.scrollHeight <= aiEl.clientHeight + 40;
+      }
+    }
+  }
+
   function agentUrl(sub) {
     return `${API_BASE}/agent${sub}${sub.includes("?") ? "&" : "?"}_t=${Date.now()}`;
   }
@@ -1189,31 +1747,288 @@ html.khud-lock{overscroll-behavior:none}
     return fetch(agentUrl(sub), { ...opts, cache: "no-store", headers: hdrs });
   }
   function detachAiStream() {
+    stopAiTimers();
     if (aiState.controller) {
       try { aiState.controller.abort(); } catch {}
       aiState.controller = null;
     }
   }
-  function renderAiPane() {
-    if (!aiEl) return;
-    const metaParts = [
-      aiState.engine === "agy" ? "agy" : aiState.model,
-      aiState.skills.length ? `${aiState.skills.length} skills` : "",
-      aiState.sessionId ? `sid:${aiState.sessionId.slice(0, 8)}` : "new",
-      aiState.running ? "STREAMING" : "LIVE",
-    ].filter(Boolean).join(" · ");
-    const toolsText = aiState.tools.length
-      ? aiState.tools.map((t) => `[${t.name}${t.input ? " " + t.input.slice(0, 48) : ""}]`).join(" ")
-      : "";
-    let html = `<div class="khud__aiMeta">${esc(metaParts)} · /stop /new /m /sync</div>`;
-    if (aiState.prompt) html += `<div class="khud__aiMeta">&gt; ${esc(aiState.prompt)}</div>`;
-    if (toolsText) html += `<div class="khud__aiTools">${esc(toolsText)}</div>`;
-    if (aiState.thinking) html += `<div class="khud__aiThink">${esc(aiState.thinking)}</div>`;
-    const body = aiState.err || aiState.text || (aiState.running ? "…" : "ready (直接输入问题回车，绝对实时零缓存)");
-    html += `<div class="khud__aiText${aiState.err ? " is-err" : ""}">${esc(body)}</div>`;
-    aiEl.innerHTML = html;
-    aiEl.scrollTop = aiEl.scrollHeight;
-    setPromptText(aiState.running ? "ai…>" : "ai>");
+
+  function toggleAiCtx() {
+    aiState.ctxExpanded = !aiState.ctxExpanded;
+    aiHistSig = "";
+    scheduleAiRender({ head: true, hist: true });
+    updateStatus(aiState.ctxExpanded ? "已展开历史上下文" : "已折叠历史上下文");
+  }
+  function showAiHelp() {
+    aiState.showHelp = true;
+    render([], "help · Esc 或提问退出帮助", "");
+    scheduleAiRender({ head: true, prompt: true, tools: true, think: true, body: true, scroll: false });
+    if (aiEl) aiEl.scrollTop = 0;
+  }
+  function rejectAiCmd(bad) {
+    shakeBox();
+    updateStatus(`未知指令 ${bad}（未发送，输入 /help 查看）`);
+  }
+
+  async function switchAiModel(cfg) {
+    setLoading(true);
+    updateStatus(`切换 ${cfg.key}…`);
+    try {
+      const r = await agentFetch("/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ engine: cfg.engine, model: cfg.model }) });
+      setLoading(false);
+      if (r.status === 401) { clearAuth(); startAuth({ type: "ai" }); return; }
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.ok) {
+        aiState.model = d.model || cfg.model;
+        aiState.engine = d.engine || cfg.engine;
+        aiState.showHelp = false;
+        pushLog("ai /m", `${aiState.engine}:${aiState.model}`);
+        input.value = "";
+        syncClearBtn();
+        render([], `已切换 → ${shortModelName(aiState.model, aiState.engine)}`, "");
+        scheduleAiRender({ head: true });
+      } else {
+        updateStatus(`切换失败 ${r.status}`);
+      }
+    } catch {
+      setLoading(false);
+      updateStatus("offline");
+    }
+  }
+
+  async function runAiAbort() {
+    input.value = "";
+    syncClearBtn();
+    render([], "aborting…", "");
+    await agentFetch("/abort", { method: "POST" }).catch(() => {});
+    detachAiStream();
+    aiState.running = false;
+    setLoading(false);
+    pushLog("ai", "abort sent");
+    syncAiState({ quiet: true });
+  }
+
+  async function runAiNew() {
+    input.value = "";
+    syncClearBtn();
+    detachAiStream();
+    render([], "new session…", "");
+    await agentFetch("/reset", { method: "POST" }).catch(() => {});
+    aiState.sessionId = null;
+    aiState.sessionTitle = "";
+    aiState.history = [];
+    aiState.prompt = "";
+    aiState.text = "";
+    aiState.thinking = "";
+    aiState.tools = [];
+    aiState.err = "";
+    aiState.lastMs = 0;
+    aiState.showHelp = false;
+    aiState.sessionsList = null;
+    aiHistSig = "";
+    pushLog("ai", "new session");
+    scheduleAiRender({ head: true, hist: true, prompt: true, tools: true, think: true, body: true, scroll: true });
+    updateStatus("新对话已就绪");
+    syncAiState({ quiet: true });
+  }
+
+  async function fetchAiSessions(filterQ = "") {
+    if (aiState.sessionsLoading) return;
+    aiState.sessionsLoading = true;
+    render([{ tag: "…", title: "拉取服务器对话列表…", sub: "no-cache" }], "/s", "");
+    try {
+      const res = await agentFetch("/sessions", { method: "GET" });
+      aiState.sessionsLoading = false;
+      if (res.status === 401) { clearAuth(); startAuth({ type: "ai" }); return; }
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok || !d.ok) {
+        render([{ tag: "err", title: `获取会话失败 (${res.status})`, sub: "", errRow: true }], "err", "");
+        return;
+      }
+      aiState.sessionsList = Array.isArray(d.sessions) ? d.sessions : [];
+      aiState.sessionsCount = aiState.sessionsList.length;
+      if (mode === "ai" && /^\/(?:s|sessions|ls|session)(?:\s|$)/i.test(input.value.trim())) {
+        renderAiSessionPicker(filterQ);
+      }
+    } catch {
+      aiState.sessionsLoading = false;
+      render([{ tag: "err", title: "无法连接服务器会话列表", sub: "offline", errRow: true }], "offline", "");
+    }
+  }
+
+  function renderAiSessionPicker(q) {
+    const list = aiState.sessionsList || [];
+    const ql = String(q || "").trim();
+    const matched = list.filter((s) => !ql || matchNamePy(s.title || s.sessionId, ql) || String(s.sessionId).toLowerCase().includes(ql.toLowerCase()));
+    const items = matched.map((s) => {
+      const isCur = s.sessionId === aiState.sessionId;
+      return {
+        tag: isCur ? "●" : `${s.turns || 0}t`,
+        title: s.title || s.sessionId.slice(0, 12),
+        sub: `${shortModelName(s.model, s.engine)} · ${fmtRelTime(s.updatedAt)}`,
+        action: () => switchAiSession(s.sessionId),
+      };
+    });
+    if (!items.length) {
+      items.push({ tag: "—", title: ql ? `无匹配「${ql}」的历史对话` : "暂无已保存的历史对话", sub: "", actRow: true });
+    }
+    items.push({ tag: "+", title: "新建空白对话", sub: "/new", sep: true, actRow: true, action: () => runAiNew() });
+    render(items, `${matched.length} 个会话 · ↑↓ 选 · ↵ 切换`, ql);
+  }
+
+  async function switchAiSession(sid) {
+    if (!sid) return;
+    input.value = "";
+    syncClearBtn();
+    aiState.sessionsList = null;
+    aiState.showHelp = false;
+    if (sid === aiState.sessionId) {
+      render([], "已在当前会话", "");
+      return;
+    }
+    setLoading(true);
+    render([], "切换会话…", "");
+    try {
+      const res = await agentFetch("/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sessionId: sid }) });
+      setLoading(false);
+      if (res.status === 401) { clearAuth(); startAuth({ type: "ai" }); return; }
+      const d = await res.json().catch(() => ({}));
+      if (res.ok && d.ok) {
+        aiHistSig = "";
+        aiScrollLock = true;
+        pushLog("ai /s", sid.slice(0, 8));
+        await syncAiState();
+      } else {
+        updateStatus(d.error || `err ${res.status}`);
+      }
+    } catch {
+      setLoading(false);
+      updateStatus("offline");
+    }
+  }
+
+  async function confirmDeleteAiSession() {
+    if (!aiState.sessionId) {
+      input.value = "";
+      syncClearBtn();
+      render([], "当前无已保存会话", "");
+      return;
+    }
+    if (!aiDelArmed) {
+      aiDelArmed = true;
+      updateRowSub(0, "再按 ↵ 确认删除", "再次回车立即从服务器删除", true);
+      return;
+    }
+    aiDelArmed = false;
+    const sid = aiState.sessionId;
+    input.value = "";
+    syncClearBtn();
+    setLoading(true);
+    render([], "删除中…", "");
+    try {
+      const res = await agentFetch(`/session?sessionId=${encodeURIComponent(sid)}`, { method: "DELETE" });
+      setLoading(false);
+      if (res.status === 401) { clearAuth(); startAuth({ type: "ai" }); return; }
+      const d = await res.json().catch(() => ({}));
+      if (res.ok && d.ok) {
+        aiState.sessionsList = null;
+        aiHistSig = "";
+        pushLog("ai /del", `deleted ${sid.slice(0, 8)}`);
+        await syncAiState();
+      } else {
+        updateStatus(d.error || `err ${res.status}`);
+      }
+    } catch {
+      setLoading(false);
+      updateStatus("offline");
+    }
+  }
+
+  function evaluateAiInput(raw) {
+    aiDelArmed = false;
+    const s = String(raw || "");
+    const trimmed = s.trim();
+    if (!trimmed) {
+      aiState.sessionsList = null;
+      render([], `${shortModelName(aiState.model, aiState.engine)}${aiState.warm ? " · warm" : ""} · / 指令 · help 帮助`, "");
+      return;
+    }
+    const low = trimmed.toLowerCase();
+    if (low === "help" || low === "?") {
+      render([{ tag: "help", title: "查看指令表与示例", sub: "↵ 展开", action: () => { input.value = ""; syncClearBtn(); showAiHelp(); } }], "✓ 帮助指令 · ↵ 执行", "");
+      return;
+    }
+    if (trimmed.startsWith("/")) {
+      const parts = trimmed.split(/\s+/);
+      const cmdTok = parts[0].toLowerCase();
+      const argStr = parts.slice(1).join(" ").trim();
+
+      if (cmdTok === "/m" || cmdTok === "/model") {
+        const al = argStr.toLowerCase();
+        const opts = AI_MODELS.filter((m) => !al || m.key.startsWith(al) || m.model.toLowerCase().includes(al) || m.title.toLowerCase().includes(al));
+        if (!opts.length) {
+          render([{ tag: "err", title: `未知模型「${argStr}」`, sub: "仅支持 pro / flash / agy", errRow: true, action: () => rejectAiCmd(`/m ${argStr}`) }], "✗ 无效模型参数（不会发送）", "");
+          return;
+        }
+        render(opts.map((m) => {
+          const isCur = (m.engine === "agy" && aiState.engine === "agy") || (m.engine === "claude" && aiState.engine === "claude" && aiState.model === m.model);
+          return {
+            tag: isCur ? "●" : m.key,
+            title: m.title,
+            sub: isCur ? "当前使用" : m.sub,
+            action: () => switchAiModel(m),
+          };
+        }), "✓ 选择模型 · ↑↓ 选 · ↵ 切换", al);
+        return;
+      }
+
+      if (cmdTok === "/s" || cmdTok === "/sessions" || cmdTok === "/ls" || cmdTok === "/session") {
+        if (aiState.sessionsList) renderAiSessionPicker(argStr);
+        else fetchAiSessions(argStr);
+        return;
+      }
+
+      if (cmdTok === "/del" || cmdTok === "/delete" || cmdTok === "/rm") {
+        if (!aiState.sessionId) {
+          render([{ tag: "—", title: "当前对话尚未保存", sub: "无需删除", actRow: true, action: () => { input.value = ""; syncClearBtn(); evaluateAiInput(""); } }], "无历史会话可删", "");
+        } else {
+          render([{ tag: "del", title: `删除当前对话 (#${aiState.sessionId.slice(0, 6)})`, sub: "↵ 点击确认", errRow: true, action: () => confirmDeleteAiSession() }], "⚠ 危险操作 · ↵ 确认", "");
+        }
+        return;
+      }
+
+      aiState.sessionsList = null;
+      const matched = AI_COMMANDS.filter((c) => c.cmd.startsWith(cmdTok) || c.aliases.some((a) => a.startsWith(cmdTok)));
+      if (!matched.length) {
+        render([{ tag: "err", title: `未知指令 ${cmdTok}`, sub: "输入 /help 查看全部", errRow: true, action: () => rejectAiCmd(cmdTok) }], `✗ 未知指令 ${cmdTok}（已拦截）`, "");
+        return;
+      }
+      render(matched.map((c) => ({
+        tag: c.tag,
+        title: c.title,
+        sub: c.sub,
+        tabFill: c.fillAi || c.cmd,
+        action: () => {
+          if (c.fillAi) {
+            input.value = c.fillAi;
+            syncClearBtn();
+            evaluateAiInput(c.fillAi);
+            safeFocus();
+          } else {
+            input.value = "";
+            syncClearBtn();
+            render([], "", "");
+            c.exec();
+          }
+        },
+      })), "✓ 指令可用 · ↑↓ 选 · ↵ 执行", "");
+      return;
+    }
+
+    aiState.sessionsList = null;
+    if (rows.length) render([], "", "");
+    updateStatus(aiState.running ? "正在生成中 · 输入 /stop 可中止" : `↵ 发送给 ${shortModelName(aiState.model, aiState.engine)}`);
   }
 
   async function consumeAgentSse(res) {
@@ -1240,61 +2055,106 @@ html.khud-lock{overscroll-behavior:none}
           try { payload = JSON.parse(dataStr); } catch { continue; }
           if (evName === "init") {
             aiState.running = true;
+            aiState.showHelp = false;
             aiState.err = "";
             aiState.prompt = payload.prompt || aiState.prompt;
             aiState.model = payload.model || aiState.model;
             aiState.engine = payload.engine || aiState.engine;
+            aiState.startedAt = payload.startedAt || Date.now();
+            aiState.thinkStartAt = 0;
+            aiState.thinkEndAt = 0;
+            aiState.userToggledThink = false;
             if (!payload.replay) { aiState.text = ""; aiState.thinking = ""; aiState.tools = []; }
             setLoading(true);
-            renderAiPane();
-            updateStatus(`${aiState.model} · live`);
+            scheduleAiRender({ head: true, hist: true, prompt: true, tools: true, think: true, body: true, scroll: true });
+            updateStatus(`${shortModelName(aiState.model, aiState.engine)} · 连接中…`);
           } else if (evName === "session" && payload.sessionId) {
             aiState.sessionId = payload.sessionId;
-            renderAiPane();
+            scheduleAiRender({ head: true });
           } else if (evName === "meta") {
             if (payload.sessionId) aiState.sessionId = payload.sessionId;
             if (payload.model) aiState.model = payload.model;
-            updateStatus(`${aiState.model} · ${payload.toolsCount || 0}t ${payload.mcpCount || 0}m`);
-            renderAiPane();
+            if (typeof payload.warm === "boolean") aiState.warm = payload.warm;
+            updateStatus(`${shortModelName(aiState.model, aiState.engine)} · ${payload.warm ? "热池" : "冷启"} · ${payload.toolsCount || 0}t ${payload.mcpCount || 0}m`);
+            scheduleAiRender({ head: true });
           } else if (evName === "thinking" && payload.text) {
+            if (!aiState.thinkStartAt) {
+              aiState.thinkStartAt = Date.now();
+              if (!aiThinkTimer) aiThinkTimer = setInterval(() => { if (aiState.running && !aiState.text) scheduleAiRender({ think: true }); }, 250);
+            }
             aiState.thinking += payload.text;
-            renderAiPane();
+            updateStatus(`${shortModelName(aiState.model, aiState.engine)} · 思考中…`);
+            scheduleAiRender({ think: true, scroll: true });
           } else if (evName === "tool" && payload.name) {
-            const exist = payload.id && aiState.tools.find((t) => t.id === payload.id);
-            if (exist) exist.input = payload.input || exist.input;
-            else aiState.tools.push(payload);
-            updateStatus(`tool: ${payload.name}`);
-            renderAiPane();
+            const t = normTool({ ...payload, status: payload.status || "run" });
+            const exist = t.id && aiState.tools.find((x) => x.id === t.id);
+            if (exist) {
+              exist.name = t.name;
+              exist.kind = t.kind;
+              exist.input = t.input || exist.input;
+            } else {
+              aiState.tools.push(t);
+            }
+            updateStatus(`${t.kind === "skill" ? "skill" : "tool"}: ${t.name}…`);
+            scheduleAiRender({ tools: true, scroll: true });
+          } else if (evName === "tool_result") {
+            const target = (payload.id && aiState.tools.find((x) => x.id === payload.id))
+              || [...aiState.tools].reverse().find((x) => x.status === "run");
+            if (target) {
+              target.status = payload.ok === false || payload.error ? "err" : "ok";
+              target.ms = payload.ms || target.ms || 0;
+              updateStatus(`${target.kind === "skill" ? "skill" : "tool"} ${target.name} ${target.status}${target.ms ? " · " + fmtMs(target.ms) : ""}`);
+              scheduleAiRender({ tools: true });
+            }
           } else if (evName === "delta" && payload.text) {
+            if (aiState.thinkStartAt && !aiState.thinkEndAt) {
+              aiState.thinkEndAt = Date.now();
+              if (aiThinkTimer) { clearInterval(aiThinkTimer); aiThinkTimer = 0; }
+              scheduleAiRender({ think: true });
+            }
             aiState.text += payload.text;
-            renderAiPane();
+            scheduleAiRender({ body: true, scroll: true });
           } else if (evName === "done") {
+            stopAiTimers();
             aiState.running = false;
+            aiState.lastMs = payload.ms || 0;
+            aiState.ttftMs = payload.ttftMs || 0;
+            aiState.cacheRead = payload.cacheRead || 0;
             if (payload.sessionId) aiState.sessionId = payload.sessionId;
             setLoading(false);
-            pushLog("ai", `${aiState.model} · ${payload.ms || 0}ms`);
-            renderAiPane();
-            updateStatus(`done · ${payload.ms || 0}ms`);
+            pushLog("ai", `${shortModelName(aiState.model, aiState.engine)} · ${fmtMs(payload.ms || 0)}`);
+            scheduleAiRender({ head: true, tools: true, think: true, body: true, scroll: true });
+            flushAiRender(true);
+            const parts = [`done · ${fmtMs(payload.ms || 0)}`];
+            if (payload.cacheRead) parts.push(`cache ${Math.round(payload.cacheRead / 1000)}k`);
+            updateStatus(parts.join(" · "));
+            syncAiState({ quiet: true });
           } else if (evName === "aborted") {
+            stopAiTimers();
             aiState.running = false;
             setLoading(false);
             pushLog("ai", "aborted", true);
-            renderAiPane();
+            scheduleAiRender({ head: true, tools: true, body: true });
+            flushAiRender(true);
             updateStatus("aborted");
           } else if (evName === "error") {
+            stopAiTimers();
             aiState.running = false;
             aiState.err = payload.error || "agent error";
             setLoading(false);
             pushLog("ai", aiState.err.slice(0, 48), true);
-            renderAiPane();
+            scheduleAiRender({ head: true, tools: true, body: true, scroll: true });
+            flushAiRender(true);
             updateStatus("error");
           }
         }
       }
     } catch (e) {
       if (e && e.name === "AbortError") return;
+      stopAiTimers();
       aiState.running = false;
       setLoading(false);
+      scheduleAiRender({ head: true, body: true });
       updateStatus("stream closed");
     }
   }
@@ -1311,53 +2171,61 @@ html.khud-lock{overscroll-behavior:none}
     } catch {}
   }
 
-  async function syncAiState() {
+  async function syncAiState({ quiet = false } = {}) {
     if (!readAuth()) { startAuth({ type: "ai" }); return null; }
-    setLoading(true);
-    updateStatus("syncing…");
+    if (!quiet) { setLoading(true); updateStatus("syncing…"); }
     try {
       const res = await agentFetch("/state", { method: "GET" });
-      setLoading(false);
+      if (!quiet) setLoading(false);
       if (res.status === 401) { clearAuth(); startAuth({ type: "ai" }); return null; }
       const d = await res.json().catch(() => ({}));
       if (!res.ok || !d.ok) {
         aiState.err = d.message || d.error || `err ${res.status}`;
-        renderAiPane();
-        updateStatus(`err ${res.status}`);
+        scheduleAiRender({ head: true, body: true });
+        if (!quiet) updateStatus(`err ${res.status}`);
         return null;
       }
-      aiState.model = d.model || "deepseek-chat";
+      aiState.model = d.model || "deepseek-v4-pro";
       aiState.engine = d.engine || "claude";
       aiState.sessionId = d.sessionId || null;
+      aiState.sessionTitle = d.sessionTitle || "";
+      aiState.warm = !!d.warm;
+      aiState.dnsIp = d.dnsIp || "";
       aiState.skills = Array.isArray(d.skills) ? d.skills : [];
+      aiState.sessionsCount = Number(d.sessionsCount) || 0;
+      aiState.history = Array.isArray(d.history) ? d.history : [];
       aiState.running = !!d.running;
       aiState.err = d.configured || aiState.engine === "agy" ? "" : "服务器尚未配置有效 DeepSeek API Key";
+
       if (d.active && d.running) {
+        aiState.showHelp = false;
         aiState.prompt = d.active.prompt || "";
         aiState.text = d.active.text || "";
         aiState.thinking = d.active.thinking || "";
-        aiState.tools = Array.isArray(d.active.tools) ? d.active.tools : [];
-        renderAiPane();
-        attachAiStream();
+        aiState.tools = Array.isArray(d.active.tools) ? d.active.tools.map(normTool) : [];
+        aiState.startedAt = d.active.startedAt || Date.now();
+        scheduleAiRender({ head: true, hist: true, prompt: true, tools: true, think: true, body: true, scroll: true });
+        if (!aiState.controller) attachAiStream();
       } else {
-        const last = Array.isArray(d.history) && d.history.length ? d.history[d.history.length - 1] : null;
+        const last = aiState.history.length ? aiState.history[aiState.history.length - 1] : null;
         if (last) {
           aiState.prompt = last.prompt || "";
           aiState.text = last.reply || "";
-          aiState.thinking = "";
-          aiState.tools = (last.tools || []).map((n) => ({ name: n }));
-        } else {
-          aiState.prompt = ""; aiState.text = ""; aiState.thinking = ""; aiState.tools = [];
+          aiState.thinking = last.thinking || "";
+          aiState.tools = Array.isArray(last.tools) ? last.tools.map(normTool) : [];
+          aiState.lastMs = last.ms || aiState.lastMs || 0;
+        } else if (!aiState.running) {
+          aiState.prompt = ""; aiState.text = ""; aiState.thinking = ""; aiState.tools = []; aiState.lastMs = 0;
         }
-        renderAiPane();
-        updateStatus(`${aiState.engine === "agy" ? "agy" : aiState.model} · synced`);
+        scheduleAiRender({ head: true, hist: true, prompt: true, tools: true, think: true, body: true, scroll: !quiet });
+        if (!quiet) updateStatus(`${shortModelName(aiState.model, aiState.engine)}${aiState.warm ? " · warm" : ""} · / 指令 · help 帮助`);
       }
       return d;
     } catch {
-      setLoading(false);
+      if (!quiet) setLoading(false);
       aiState.err = "无法连接服务器 Agent 桥接";
-      renderAiPane();
-      updateStatus("offline");
+      scheduleAiRender({ head: true, body: true });
+      if (!quiet) updateStatus("offline");
       return null;
     }
   }
@@ -1365,67 +2233,26 @@ html.khud-lock{overscroll-behavior:none}
   async function sendAiPrompt(raw) {
     const text = String(raw || "").trim();
     if (!text) return;
-    if (text === "/stop" || (text === "stop" && aiState.running)) {
-      await agentFetch("/abort", { method: "POST" }).catch(() => {});
-      detachAiStream();
-      aiState.running = false;
-      setLoading(false);
-      pushLog("ai", "abort sent");
-      syncAiState();
-      return;
-    }
-    if (text === "/new" || text === "/reset") {
-      detachAiStream();
-      await agentFetch("/reset", { method: "POST" }).catch(() => {});
-      aiState.sessionId = null; aiState.prompt = ""; aiState.text = ""; aiState.thinking = ""; aiState.tools = []; aiState.err = "";
-      pushLog("ai", "new session");
-      renderAiPane();
-      updateStatus("new session");
-      return;
-    }
-    if (text === "/sync") { syncAiState(); return; }
-    if (text === "/m" || text.startsWith("/m ")) {
-      const arg = text.slice(2).trim().toLowerCase();
-      if (!arg) {
-        aiState.err = "";
-        aiState.text = `当前: ${aiState.engine === "agy" ? "agy" : aiState.model}\n切换命令: /m pro (V4-Pro) · /m flash (V4.1-Flash) · /m agy`;
-        renderAiPane();
-        updateStatus("可选: /m pro / flash / agy");
-        return;
-      }
-      const map = {
-        pro: { engine: "claude", model: "deepseek-v4-pro" },
-        v4: { engine: "claude", model: "deepseek-v4-pro" },
-        flash: { engine: "claude", model: "deepseek-flash" },
-        fast: { engine: "claude", model: "deepseek-flash" },
-        chat: { engine: "claude", model: "deepseek-chat" },
-        reasoner: { engine: "claude", model: "deepseek-reasoner" },
-        agy: { engine: "agy" },
-      };
-      const cfg = map[arg];
-      if (!cfg) { updateStatus("可选: pro / flash / agy"); return; }
-      const r = await agentFetch("/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cfg) });
-      const d = await r.json().catch(() => ({}));
-      if (r.ok && d.ok) {
-        aiState.model = d.model || aiState.model;
-        aiState.engine = d.engine || aiState.engine;
-        pushLog("ai /m", `${aiState.engine}:${aiState.model}`);
-        renderAiPane();
-        updateStatus(`switched → ${aiState.engine === "agy" ? "agy" : aiState.model}`);
-      }
-      return;
-    }
+    if (text === "?" || text.toLowerCase() === "help") { showAiHelp(); return; }
+    if (text.startsWith("/")) { rejectAiCmd(text.split(/\s+/)[0]); return; }
 
     detachAiStream();
+    aiState.showHelp = false;
     aiState.running = true;
     aiState.prompt = text;
     aiState.text = "";
     aiState.thinking = "";
     aiState.tools = [];
     aiState.err = "";
+    aiState.lastMs = 0;
+    aiState.startedAt = Date.now();
+    aiState.thinkStartAt = 0;
+    aiState.thinkEndAt = 0;
+    aiState.userToggledThink = false;
+    aiScrollLock = true;
     setLoading(true);
-    renderAiPane();
-    updateStatus("connecting…");
+    scheduleAiRender({ head: true, hist: true, prompt: true, tools: true, think: true, body: true, scroll: true });
+    updateStatus("连接服务器…");
 
     const ctrl = new AbortController();
     aiState.controller = ctrl;
@@ -1448,17 +2275,18 @@ html.khud-lock{overscroll-behavior:none}
         aiState.err = d.message || d.error || `HTTP ${res.status}`;
         setLoading(false);
         pushLog("ai", aiState.err.slice(0, 48), true);
-        renderAiPane();
+        scheduleAiRender({ head: true, body: true, scroll: true });
         updateStatus(`err ${res.status}`);
         return;
       }
       await consumeAgentSse(res);
     } catch (e) {
       if (e && e.name === "AbortError") return;
+      stopAiTimers();
       aiState.running = false;
       aiState.err = `连接中断 (${e && e.message ? e.message : "network"})`;
       setLoading(false);
-      renderAiPane();
+      scheduleAiRender({ head: true, body: true, scroll: true });
       updateStatus("offline");
     }
   }
@@ -1466,12 +2294,19 @@ html.khud-lock{overscroll-behavior:none}
   async function enterAiMode(initialPrompt = "") {
     if (!readAuth()) { startAuth({ type: "ai", prompt: initialPrompt || "" }); return; }
     setMode("ai");
+    aiState.showHelp = false;
+    aiState.sessionsList = null;
+    aiScrollLock = true;
     render([], "syncing…", "", { animate: false });
-    renderAiPane();
-    requestAnimationFrame(() => safeFocus());
+    ensureAiDom();
+    scheduleAiRender({ head: true, hist: true, prompt: true, tools: true, think: true, body: true, scroll: true });
+    requestAnimationFrame(() => { safeFocus(); syncViewport(); });
     if (initialPrompt) {
       await syncAiState();
-      if (!aiState.running) sendAiPrompt(initialPrompt);
+      if (!aiState.running) {
+        if (initialPrompt === "?" || initialPrompt.toLowerCase() === "help" || initialPrompt.toLowerCase() === "/help") showAiHelp();
+        else sendAiPrompt(initialPrompt);
+      }
     } else {
       await syncAiState();
     }
@@ -1712,12 +2547,14 @@ html.khud-lock{overscroll-behavior:none}
         evaluate("");
       } else if (mode === "vault") {
         renderVaultList("");
+      } else if (mode === "ai") {
+        evaluateAiInput("");
       }
       safeFocus();
     });
     root.addEventListener("pointerdown", (e) => { if (e.target === root) { e.preventDefault(); close(); } });
     document.addEventListener("visibilitychange", () => {
-      if (!document.hidden && isOpen && mode === "ai") syncAiState();
+      if (!document.hidden && isOpen && mode === "ai") syncAiState({ quiet: true });
     });
     listEl.addEventListener("scroll", () => { syncCursor(false); syncListMask(); }, { passive: true });
     listEl.addEventListener("mousemove", (e) => {
@@ -1763,7 +2600,8 @@ html.khud-lock{overscroll-behavior:none}
       }
       if (!isOpen) return;
       syncClearBtn();
-      if (mode === "vault") renderVaultList(input.value.trim());
+      if (mode === "ai") evaluateAiInput(input.value);
+      else if (mode === "vault") renderVaultList(input.value.trim());
       else if (mode === "normal") evaluate(input.value);
     });
 
@@ -1777,7 +2615,8 @@ html.khud-lock{overscroll-behavior:none}
       if (!isOpen) return;
       lastInputAt = performance.now();
       syncClearBtn();
-      if (mode === "auth" || mode === "confirm" || mode === "ai") return;
+      if (mode === "auth" || mode === "confirm") return;
+      if (mode === "ai") { evaluateAiInput(input.value); return; }
       if (mode === "vault") { renderVaultList(input.value.trim()); return; }
       if (mode === "ops") {
         const v = input.value.trim().toLowerCase();
@@ -1802,7 +2641,22 @@ html.khud-lock{overscroll-behavior:none}
       if (e.isComposing || e.keyCode === 229) return;
       if (e.key === "Escape") {
         e.preventDefault();
-        if (mode === "ai") { detachAiStream(); exitSubMode(); return; }
+        if (mode === "ai") {
+          if (rows.length || input.value.trim().startsWith("/")) {
+            input.value = "";
+            syncClearBtn();
+            evaluateAiInput("");
+            return;
+          }
+          if (aiState.showHelp) {
+            aiState.showHelp = false;
+            scheduleAiRender({ head: true, prompt: true, tools: true, think: true, body: true });
+            return;
+          }
+          detachAiStream();
+          exitSubMode();
+          return;
+        }
         if (mode === "confirm") { confirmDel = null; setMode("vault"); renderVaultList("", true); return; }
         if (mode === "file") { setMode("vault"); renderVaultList(""); return; }
         if (mode === "vault" || mode === "auth" || mode === "ops") { exitSubMode(); return; }
@@ -1827,10 +2681,25 @@ html.khud-lock{overscroll-behavior:none}
         return;
       }
       if (mode === "ai") {
+        if (e.key === "ArrowDown" && rows.length) { e.preventDefault(); lastKeyNavAt = performance.now(); select((active + 1) % rows.length, true); return; }
+        if (e.key === "ArrowUp" && rows.length) { e.preventDefault(); lastKeyNavAt = performance.now(); select((active - 1 + rows.length) % rows.length, true); return; }
+        if (e.key === "Tab" && rows.length && rows[active]) {
+          e.preventDefault();
+          const r = rows[active];
+          if (r.tabFill) { input.value = r.tabFill; syncClearBtn(); evaluateAiInput(input.value); }
+          else runRow(r);
+          return;
+        }
         if (e.key === "Enter") {
           e.preventDefault();
+          if (rows.length && rows[active]) { runRow(rows[active]); return; }
           const v = input.value.trim();
-          if (v) { input.value = ""; syncClearBtn(); sendAiPrompt(v); }
+          if (!v) return;
+          if (v === "?" || v.toLowerCase() === "help") { input.value = ""; syncClearBtn(); showAiHelp(); return; }
+          if (v.startsWith("/")) { rejectAiCmd(v.split(/\s+/)[0]); return; }
+          input.value = "";
+          syncClearBtn();
+          sendAiPrompt(v);
         }
         return;
       }
@@ -1923,9 +2792,23 @@ html.khud-lock{overscroll-behavior:none}
       const logH = logEl ? logEl.offsetHeight : 0;
       const footH = root.querySelector(".khud__foot")?.offsetHeight || 32;
       const padV = isCoarse() ? 24 : 96;
-      const avail = Math.max(112, Math.min(320, Math.floor(vh - barH - logH - footH - padV)));
-      listEl.style.maxHeight = avail + "px";
-      if (aiEl) aiEl.style.maxHeight = avail + "px";
+      const availRaw = Math.floor(vh - barH - logH - footH - padV);
+      if (mode === "ai") {
+        const availAi = Math.max(180, Math.min(isCoarse() ? 460 : 540, availRaw));
+        if (rows.length) {
+          const listMax = Math.min(200, Math.floor(availAi * 0.42));
+          listEl.style.maxHeight = listMax + "px";
+          const usedList = Math.min(listMax, listEl.scrollHeight + 6);
+          if (aiEl) aiEl.style.maxHeight = Math.max(120, availAi - usedList) + "px";
+        } else {
+          listEl.style.maxHeight = "200px";
+          if (aiEl) aiEl.style.maxHeight = availAi + "px";
+        }
+      } else {
+        const avail = Math.max(112, Math.min(320, availRaw));
+        listEl.style.maxHeight = avail + "px";
+        if (aiEl) aiEl.style.maxHeight = avail + "px";
+      }
     }
     syncCursor(true);
     syncListMask();
@@ -1991,16 +2874,17 @@ html.khud-lock{overscroll-behavior:none}
           listWrap.style.height = prevH + "px";
           void listWrap.offsetHeight;
           listWrap.style.height = "0px";
-          heightTimer = setTimeout(() => { if (listWrap) { listWrap.style.height = ""; listWrap.classList.add("is-empty"); } }, 185);
+          heightTimer = setTimeout(() => { if (listWrap) { listWrap.style.height = ""; listWrap.classList.add("is-empty"); if (mode === "ai") syncViewport(); } }, 185);
         } else {
           listWrap.classList.add("is-empty");
+          if (mode === "ai") syncViewport();
         }
       }
       return;
     }
     if (listWrap) listWrap.classList.remove("is-empty");
     listEl.innerHTML = items.map((r, i) => `
-      <li class="khud__item${i === 0 ? " is-act" : ""}${r.sep ? " is-sep" : ""}${r.actRow ? " is-act-row" : ""}" role="option" aria-selected="${i === 0}" data-i="${i}">
+      <li class="khud__item${i === 0 ? " is-act" : ""}${r.sep ? " is-sep" : ""}${r.actRow ? " is-act-row" : ""}${r.errRow ? " is-err-row" : ""}" role="option" aria-selected="${i === 0}" data-i="${i}">
         <span class="khud__tag">${esc(r.tag)}</span>
         <span class="khud__title">${r.rawTitle ? r.rawTitle : hl(r.title, q, r.titleIdx)}</span>
         <span class="khud__sub${r.sub === "…" ? " is-wait" : ""}">${esc(r.sub || "")}</span>
@@ -2011,13 +2895,13 @@ html.khud-lock{overscroll-behavior:none}
       listWrap.style.height = prevH + "px";
       void listWrap.offsetHeight;
       listWrap.style.height = nextH + "px";
-      heightTimer = setTimeout(() => { if (listWrap) listWrap.style.height = ""; syncListMask(); }, 195);
+      heightTimer = setTimeout(() => { if (listWrap) listWrap.style.height = ""; syncListMask(); if (mode === "ai") syncViewport(); }, 195);
     }
     if (animate) {
       void listEl.offsetWidth;
       listEl.classList.add("is-fade");
     }
-    requestAnimationFrame(() => { syncCursor(true); syncListMask(); });
+    requestAnimationFrame(() => { syncCursor(true); syncListMask(); if (mode === "ai") syncViewport(); });
   }
 
   function setTheme(m) {
@@ -2338,6 +3222,7 @@ html.khud-lock{overscroll-behavior:none}
     root.style.top = "";
     root.style.height = "";
     if (listEl) listEl.style.maxHeight = "";
+    if (aiEl) aiEl.style.maxHeight = "";
     if (input.__preBq != null) {
       input.value = input.__preBq;
       delete input.__preBq;
