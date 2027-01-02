@@ -332,6 +332,16 @@ html.khud-lock{overscroll-behavior:none}
 .khud__logCnt{margin-left:5px;opacity:.6;font-size:10px}
 .khud__foot{flex:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 16px;border-top:1px solid var(--rule);font-family:var(--mono,ui-monospace,Consolas,monospace);font-variant-numeric:tabular-nums;font-size:11px;color:var(--ink-faint);text-align:left;touch-action:none}
 .khud__statL{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.khud__statL[hidden]{display:none}
+.khud__aiFootL{min-width:0;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden}
+.khud__aiFootL[hidden]{display:none}
+.khud__fModel{color:var(--ink-soft)}
+.khud__aiStat{min-width:0;display:inline-flex;align-items:center;gap:6px;color:var(--ink-faint);white-space:nowrap;overflow:hidden}
+.khud__aiStat[hidden]{display:none}
+.khud__ctxBar{flex:none;width:22px;height:2px;border-radius:1px;background:var(--rule);overflow:hidden;display:inline-block;vertical-align:middle}
+.khud__ctxFill{display:block;height:100%;width:0;background:var(--ink-soft);transition:width .28s cubic-bezier(.16,1,.3,1),background-color .2s ease}
+.khud__ctxFill.is-high{background:var(--thread)}
+.khud__tokSub{opacity:.82}
 .khud__aiFoot{flex:none;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
 .khud__aiFoot[hidden]{display:none}
 .khud__fBtn{padding:2px 0;border:0;background:none;color:var(--ink-faint);font:inherit;cursor:pointer;white-space:nowrap;transition:color .14s ease,opacity .14s ease}
@@ -355,6 +365,7 @@ html.khud-lock{overscroll-behavior:none}
   .khud__log{max-height:80px;padding:6px 14px}
   .khud__foot{padding:7px 14px;gap:8px}
   .khud__aiFoot{gap:7px}
+  .khud__tokSub,.khud__ctxBar{display:none}
 }
 @media (prefers-reduced-motion:reduce){
   .khud,.khud__box,.khud__cursor,.khud__listWrap,.khud__prompt,.khud__clr,.khud__item,.khud__sub,.khud__aiCur,.khud__aiInner,.khud__aiTurn,.khud__aiThink,.khud__aiTool,.khud__md > .is-in{transition:none!important;animation:none!important}
@@ -429,6 +440,7 @@ html.khud-lock{overscroll-behavior:none}
 
   /* ---------- DOM 与终端状态 ---------- */
   let root, boxEl, barEl, promptEl, input, clearBtn, listWrap, cursorEl, listEl, aiEl, logEl, statLeft, statRight;
+  let aiFootL, aiModelBtn, aiStatWrap, aiCtxTxt, aiCtxFill, aiCtxPct, aiTokSub;
   let aiFootEl, aiJumpBtn, aiCtxBtn, aiCtxSep, aiSessBtn, aiNewBtn;
   let rows = [], active = 0, isOpen = false, remoteTimer = 0, remoteSeq = 0;
   let mode = "normal"; // normal | auth | vault | file | ops | confirm | ai
@@ -439,6 +451,7 @@ html.khud-lock{overscroll-behavior:none}
     skills: [], sessionsCount: 0, archivedCount: 0, controller: null,
     prompt: "", text: "", thinking: "", tools: [], err: "",
     history: [], lastMs: 0, ttftMs: 0, cacheRead: 0,
+    usage: { ctxTokens: 0, ctxLimit: 1000000, turnIn: 0, turnOut: 0, cacheRead: 0, totalIn: 0, totalOut: 0, totalCache: 0 },
     startedAt: 0, thinkStartAt: 0, thinkEndAt: 0,
     showHelp: false, ctxExpanded: false, userToggledThink: false,
     sessionsList: null, sessionsLoading: false,
@@ -512,17 +525,67 @@ html.khud-lock{overscroll-behavior:none}
     listEl.classList.toggle("has-bot", over && listEl.scrollTop + listEl.clientHeight < listEl.scrollHeight - 4);
   }
 
+  function fmtTok(n) {
+    const v = Number(n) || 0;
+    if (v >= 1000000) return `${(v / 1000000).toFixed(v >= 10000000 ? 0 : 1)}M`;
+    if (v >= 1000) return `${(v / 1000).toFixed(v >= 100000 ? 0 : 1)}k`;
+    return String(v);
+  }
+  function renderAiFooterTelemetry() {
+    if (!aiFootL) return;
+    const label = shortModelName(aiState.model, aiState.engine, aiState.effort);
+    if (aiModelBtn) aiModelBtn.textContent = label;
+    const u = aiState.usage || {};
+    const ctx = Number(u.ctxTokens) || 0;
+    const lim = Number(u.ctxLimit) || 1000000;
+    const tot = (Number(u.totalIn) || 0) + (Number(u.totalOut) || 0);
+    const show = ctx > 0 || tot > 0 || (Number(u.turnOut) || 0) > 0;
+    if (aiStatWrap) {
+      aiStatWrap.hidden = !show;
+      if (show) {
+        const pct = Math.min(100, (ctx / lim) * 100);
+        const pctStr = pct >= 10 ? `${pct.toFixed(0)}%` : `${pct.toFixed(1)}%`;
+        if (aiCtxTxt) aiCtxTxt.textContent = `ctx ${fmtTok(ctx)}`;
+        if (aiCtxFill) {
+          aiCtxFill.style.width = `${Math.max(ctx > 0 ? 4 : 0, Math.min(100, pct))}%`;
+          aiCtxFill.classList.toggle("is-high", pct >= 70);
+        }
+        if (aiCtxPct) aiCtxPct.textContent = pctStr;
+        const dispTok = tot > 0 ? tot : (ctx + (Number(u.turnOut) || 0));
+        if (aiTokSub) aiTokSub.textContent = dispTok > 0 ? `· ${fmtTok(dispTok)} tok` : "";
+        const cacheRate = u.turnIn > 0 && u.cacheRead > 0 ? Math.min(100, Math.round((u.cacheRead / u.turnIn) * 100)) : 0;
+        const tip = [
+          `上下文 ${ctx.toLocaleString()} / ${fmtTok(lim)} (${pct.toFixed(2)}%)`,
+          cacheRate ? `缓存命中 ${fmtTok(u.cacheRead)} (${cacheRate}%)` : "",
+          tot > 0 ? `会话累计 ↑${fmtTok(u.totalIn)} ↓${fmtTok(u.totalOut)}` : (u.turnOut > 0 ? `本轮输出 ${fmtTok(u.turnOut)}` : ""),
+          aiState.lastMs ? `上轮 ${fmtMs(aiState.lastMs)}` : "",
+        ].filter(Boolean).join(" · ");
+        aiStatWrap.title = tip;
+      }
+    }
+  }
+
   function updateStatus(leftText) {
     const auth = readAuth();
     const who = auth ? (auth.user && auth.user.id || "Wh1te") : "guest";
-    const aiDef = `${shortModelName(aiState.model, aiState.engine, aiState.effort)}${aiState.running ? " · 生成中" : (aiState.lastMs ? " · " + fmtMs(aiState.lastMs) : "")}`;
-    if (statLeft) statLeft.textContent = leftText || (mode === "vault" ? `/${vault.prefix}` : mode === "ops" ? "ops · r" : mode === "confirm" ? "输入「删除」确认" : mode === "ai" ? aiDef : mode === "auth" ? "auth" : who);
+    const isAi = mode === "ai";
+    const showAiTelemetry = isAi && !leftText;
+    if (aiFootL) {
+      aiFootL.hidden = !showAiTelemetry;
+      if (showAiTelemetry) renderAiFooterTelemetry();
+    }
+    if (statLeft) {
+      statLeft.hidden = showAiTelemetry;
+      if (!showAiTelemetry) {
+        statLeft.textContent = leftText || (mode === "vault" ? `/${vault.prefix}` : mode === "ops" ? "ops · r" : mode === "confirm" ? "输入「删除」确认" : mode === "auth" ? "auth" : who);
+      }
+    }
     if (statRight) {
-      statRight.hidden = mode === "ai";
+      statRight.hidden = isAi;
       statRight.textContent = auth ? `${who} · online` : "guest";
       statRight.dataset.on = auth ? "1" : "0";
     }
-    if (aiFootEl) aiFootEl.hidden = mode !== "ai";
+    if (aiFootEl) aiFootEl.hidden = !isAi;
   }
 
   function setPromptText(txt) {
@@ -1956,6 +2019,7 @@ html.khud-lock{overscroll-behavior:none}
           ? `${aiState.sessionArchived ? "归档" : "会话"} #${aiState.sessionId.slice(0, 4)}`
           : (aiState.sessionsCount > 0 ? `会话(${aiState.sessionsCount})` : "会话");
       }
+      renderAiFooterTelemetry();
     }
 
     if (aiDirty.hist) {
@@ -2054,22 +2118,31 @@ html.khud-lock{overscroll-behavior:none}
     }
   }
 
+  let aiFlashTimer = 0;
+  function flashAiStat(msg, ms = 1600) {
+    clearTimeout(aiFlashTimer);
+    updateStatus(msg);
+    aiFlashTimer = setTimeout(() => {
+      aiFlashTimer = 0;
+      if (isOpen && mode === "ai" && !aiState.running && !input.value.trim()) updateStatus();
+    }, ms);
+  }
   function toggleAiCtx() {
     aiState.ctxExpanded = !aiState.ctxExpanded;
     aiHistSig = "";
     scheduleAiRender({ head: true, hist: true });
-    updateStatus(aiState.ctxExpanded ? "已展开历史上下文" : "已折叠历史上下文");
+    updateStatus();
   }
   function showAiHelp() {
     aiState.showHelp = true;
     pulseAiSwap();
-    render([], "help · Esc 收起", "");
+    render([], "", "");
     scheduleAiRender({ head: true, prompt: true, tools: true, think: true, body: true, scroll: false });
     if (aiEl) aiEl.scrollTop = 0;
   }
   function rejectAiCmd(bad) {
     shakeBox();
-    updateStatus(`未知指令 ${bad}（未发送，输入 /help 查看）`);
+    flashAiStat(`未知指令 ${bad}`, 2200);
   }
 
   async function switchAiModel(cfg) {
@@ -2093,14 +2166,14 @@ html.khud-lock{overscroll-behavior:none}
         pushLog("ai /m", label);
         input.value = "";
         syncClearBtn();
-        render([], `已切换 → ${label}`, "");
+        render([], "", "");
         scheduleAiRender({ head: true });
       } else {
-        updateStatus(`切换失败 ${r.status}`);
+        flashAiStat(`切换失败 ${r.status}`);
       }
     } catch {
       setLoading(false);
-      updateStatus("offline");
+      flashAiStat("offline");
     }
   }
 
@@ -2134,12 +2207,13 @@ html.khud-lock{overscroll-behavior:none}
     aiState.tools = [];
     aiState.err = "";
     aiState.lastMs = 0;
+    aiState.usage = { ctxTokens: 0, ctxLimit: 1000000, turnIn: 0, turnOut: 0, cacheRead: 0, totalIn: 0, totalOut: 0, totalCache: 0 };
     aiState.showHelp = false;
     aiState.sessionsList = null;
     aiHistSig = "";
     pushLog("ai", "new session");
     scheduleAiRender({ head: true, hist: true, prompt: true, tools: true, think: true, body: true, scroll: true });
-    updateStatus("新对话已就绪");
+    updateStatus();
     syncAiState({ quiet: true });
   }
 
@@ -2199,7 +2273,7 @@ html.khud-lock{overscroll-behavior:none}
       });
     }
     items.push({ tag: "+", title: "新建空白对话", sub: "/new", sep: archivedN === 0, actRow: true, action: () => runAiNew() });
-    render(items, `${matched.length} 个会话 · ↑↓ 选 · ↵ 切换`, ql);
+    render(items, "", ql);
   }
 
   function renderAiArchivePicker(q) {
@@ -2249,7 +2323,7 @@ html.khud-lock{overscroll-behavior:none}
         action: () => confirmPurgeArchived(purgeIdx),
       });
     }
-    render(items, `${archList.length} 个归档 · ↵ 归档或恢复`, ql);
+    render(items, "", ql);
   }
 
   function renderAiDeletePicker(q) {
@@ -2258,7 +2332,7 @@ html.khud-lock{overscroll-behavior:none}
     const sorted = [...all].sort((a, b) => (b.sessionId === aiState.sessionId ? 1 : 0) - (a.sessionId === aiState.sessionId ? 1 : 0));
     const matched = sorted.filter((s) => !ql || matchNamePy(s.title || s.sessionId, ql) || String(s.sessionId).toLowerCase().includes(ql.toLowerCase()));
     if (!matched.length) {
-      render([{ tag: "—", title: ql ? `无匹配「${ql}」的对话` : "暂无可删除的历史对话", sub: "", actRow: true }], "无对话可删", ql);
+      render([{ tag: "—", title: ql ? `无匹配「${ql}」的对话` : "暂无可删除的历史对话", sub: "", actRow: true }], "", ql);
       return;
     }
     const items = matched.map((s, idx) => {
@@ -2272,7 +2346,7 @@ html.khud-lock{overscroll-behavior:none}
         action: () => confirmDeleteAiSession(s.sessionId, idx, s.title || s.sessionId.slice(0, 8)),
       };
     });
-    render(items, "选择要永久删除的对话 · 需二次确认", ql);
+    render(items, "", ql);
   }
 
   async function runAiSessionAction(action, sid, extra = {}) {
@@ -2296,9 +2370,9 @@ html.khud-lock{overscroll-behavior:none}
         pulseAiSwap();
         pushLog(`ai /${action.slice(0, 3)}`, extra.title || (sid ? sid.slice(0, 8) : "ok"));
         await syncAiState();
-        if (action === "archive") updateStatus("已归档当前对话");
-        else if (action === "unarchive") updateStatus("已恢复对话");
-        else if (action === "rename") updateStatus(`已重命名 → ${d.title || extra.title}`);
+        if (action === "archive") flashAiStat("已归档");
+        else if (action === "unarchive") flashAiStat("已恢复");
+        else if (action === "rename") flashAiStat(`已重命名 → ${d.title || extra.title}`);
       } else {
         updateStatus(d.error || `err ${res.status}`);
       }
@@ -2382,7 +2456,7 @@ html.khud-lock{overscroll-behavior:none}
         pulseAiSwap();
         pushLog("ai /del", `deleted ${targetSid.slice(0, 8)}`);
         await syncAiState();
-        updateStatus("已删除对话");
+        flashAiStat("已删除对话");
       } else {
         updateStatus(d.error || `err ${res.status}`);
       }
@@ -2403,7 +2477,7 @@ html.khud-lock{overscroll-behavior:none}
     }
     const low = trimmed.toLowerCase();
     if (low === "help" || low === "?") {
-      render([{ tag: "help", title: "查看指令表与示例", sub: "↵ 展开", action: () => { input.value = ""; syncClearBtn(); showAiHelp(); } }], "✓ 帮助指令 · ↵ 执行", "");
+      render([{ tag: "help", title: "查看指令表与示例", sub: "↵ 展开", action: () => { input.value = ""; syncClearBtn(); showAiHelp(); } }], "", "");
       return;
     }
     if (trimmed.startsWith("/")) {
@@ -2415,7 +2489,7 @@ html.khud-lock{overscroll-behavior:none}
         const al = argStr.toLowerCase();
         const opts = AI_MODELS.filter((m) => !al || m.key.startsWith(al) || (m.aliases && m.aliases.some((a) => a.startsWith(al))) || m.title.toLowerCase().includes(al));
         if (!opts.length) {
-          render([{ tag: "err", title: `未知档位「${argStr}」`, sub: "仅支持 low / med / high / max / agy", errRow: true, action: () => rejectAiCmd(`/m ${argStr}`) }], "✗ 无效档位（不会发送）", "");
+          render([{ tag: "err", title: `未知档位「${argStr}」`, sub: "仅支持 low / med / high / max / agy", errRow: true, action: () => rejectAiCmd(`/m ${argStr}`) }], `未知档位「${argStr}」`, "");
           return;
         }
         render(opts.map((m) => {
@@ -2426,7 +2500,7 @@ html.khud-lock{overscroll-behavior:none}
             sub: isCur ? "当前使用" : m.sub,
             action: () => switchAiModel(m),
           };
-        }), "✓ 选择档位 · ↑↓ 选 · ↵ 切换", al);
+        }), "", al);
         return;
       }
 
@@ -2450,11 +2524,11 @@ html.khud-lock{overscroll-behavior:none}
 
       if (cmdTok === "/ren" || cmdTok === "/rename" || cmdTok === "/title") {
         if (!aiState.sessionId) {
-          render([{ tag: "—", title: "当前尚无已保存对话可重命名", sub: "", actRow: true }], "需先发一轮对话", "");
+          render([{ tag: "—", title: "当前尚无已保存对话可重命名", sub: "", actRow: true }], "", "");
         } else if (!argStr) {
-          render([{ tag: "ren", title: `当前标题：${aiState.sessionTitle || "#" + aiState.sessionId.slice(0, 6)}`, sub: "输入 /ren 新标题", actRow: true }], "请输入新标题", "");
+          render([{ tag: "ren", title: `当前标题：${aiState.sessionTitle || "#" + aiState.sessionId.slice(0, 6)}`, sub: "输入 /ren 新标题", actRow: true }], "", "");
         } else {
-          render([{ tag: "ren", title: `重命名为「${argStr}」`, sub: "↵ 确认", action: () => runAiSessionAction("rename", aiState.sessionId, { title: argStr }) }], "✓ 重命名对话 · ↵ 执行", "");
+          render([{ tag: "ren", title: `重命名为「${argStr}」`, sub: "↵ 确认", action: () => runAiSessionAction("rename", aiState.sessionId, { title: argStr }) }], "", "");
         }
         return;
       }
@@ -2462,7 +2536,7 @@ html.khud-lock{overscroll-behavior:none}
       aiState.sessionsList = null;
       const matched = AI_COMMANDS.filter((c) => c.cmd.startsWith(cmdTok) || c.aliases.some((a) => a.startsWith(cmdTok)));
       if (!matched.length) {
-        render([{ tag: "err", title: `未知指令 ${cmdTok}`, sub: "输入 /help 查看全部", errRow: true, action: () => rejectAiCmd(cmdTok) }], `✗ 未知指令 ${cmdTok}（已拦截）`, "");
+        render([{ tag: "err", title: `未知指令 ${cmdTok}`, sub: "输入 /help 查看全部", errRow: true, action: () => rejectAiCmd(cmdTok) }], `未知指令 ${cmdTok}`, "");
         return;
       }
       render(matched.map((c) => ({
@@ -2483,13 +2557,13 @@ html.khud-lock{overscroll-behavior:none}
             c.exec();
           }
         },
-      })), "✓ 指令可用 · ↑↓ 选 · ↵ 执行", "");
+      })), "", "");
       return;
     }
 
     aiState.sessionsList = null;
     if (rows.length) render([], "", "");
-    updateStatus(aiState.running ? "正在生成中 · 输入 /stop 可中止" : `↵ 发送给 ${shortModelName(aiState.model, aiState.engine, aiState.effort)}`);
+    updateStatus(aiState.running ? "生成中 · /stop 中止" : "");
   }
 
   async function consumeAgentSse(res) {
@@ -2570,6 +2644,9 @@ html.khud-lock{overscroll-behavior:none}
               updateStatus(activeToolBrief(aiState.tools));
               scheduleAiRender({ tools: true });
             }
+          } else if (evName === "usage" && payload) {
+            aiState.usage = { ...aiState.usage, ...payload };
+            renderAiFooterTelemetry();
           } else if (evName === "delta" && payload.text) {
             if (aiState.thinkStartAt && !aiState.thinkEndAt) {
               aiState.thinkEndAt = Date.now();
@@ -2577,7 +2654,7 @@ html.khud-lock{overscroll-behavior:none}
               scheduleAiRender({ think: true });
             }
             aiState.text += payload.text;
-            if (!aiState.tools.some((x) => x.status === "run")) updateStatus(`${shortModelName(aiState.model, aiState.engine, aiState.effort)} · 输出中`);
+            if (!aiState.tools.some((x) => x.status === "run")) updateStatus();
             kickAiStreamPacer();
           } else if (evName === "done") {
             if (aiThinkTimer) { clearInterval(aiThinkTimer); aiThinkTimer = 0; }
@@ -2585,6 +2662,7 @@ html.khud-lock{overscroll-behavior:none}
             aiState.lastMs = payload.ms || 0;
             aiState.ttftMs = payload.ttftMs || 0;
             aiState.cacheRead = payload.cacheRead || 0;
+            if (payload.usage) aiState.usage = { ...aiState.usage, ...payload.usage };
             if (payload.sessionId) aiState.sessionId = payload.sessionId;
             setLoading(false);
             pushLog("ai", `${shortModelName(aiState.model, aiState.engine, aiState.effort)} · ${fmtMs(payload.ms || 0)}`);
@@ -2597,10 +2675,7 @@ html.khud-lock{overscroll-behavior:none}
               scheduleAiRender({ body: true });
             }
             scheduleAiRender({ head: true, tools: true, think: true, scroll: true });
-            const parts = [shortModelName(aiState.model, aiState.engine, aiState.effort), fmtMs(payload.ms || 0)].filter(Boolean);
-            if (aiState.tools.length) parts.push(`${aiState.tools.length} 工具`);
-            if (payload.cacheRead) parts.push(`cache ${Math.round(payload.cacheRead / 1000)}k`);
-            updateStatus(parts.join(" · "));
+            updateStatus();
             setTimeout(() => { if (isOpen && mode === "ai" && !aiState.running) syncAiState({ quiet: true }); }, 280);
           } else if (evName === "aborted") {
             stopAiTimers();
@@ -2674,6 +2749,7 @@ html.khud-lock{overscroll-behavior:none}
       aiState.skills = Array.isArray(d.skills) ? d.skills : [];
       aiState.sessionsCount = Number(d.sessionsCount) || 0;
       aiState.archivedCount = Number(d.archivedCount) || 0;
+      if (d.usage && typeof d.usage === "object") aiState.usage = { ...aiState.usage, ...d.usage };
       aiState.history = Array.isArray(d.history) ? d.history : [];
       aiState.running = !!d.running;
       aiState.err = d.configured || aiState.engine === "agy" ? "" : "服务器尚未配置有效 DeepSeek API Key";
@@ -2998,6 +3074,16 @@ html.khud-lock{overscroll-behavior:none}
         <ul class="khud__log" aria-live="polite"></ul>
         <div class="khud__foot">
           <span class="khud__statL"></span>
+          <span class="khud__aiFootL" hidden>
+            <button type="button" class="khud__fBtn khud__fModel" data-ai-act="model" title="切换档位 / 引擎 (/m)"></button>
+            <span class="khud__aiStat" hidden>
+              <span class="khud__fSep" aria-hidden="true">·</span>
+              <span class="khud__ctxTxt"></span>
+              <i class="khud__ctxBar" aria-hidden="true"><b class="khud__ctxFill"></b></i>
+              <span class="khud__ctxPct"></span>
+              <span class="khud__tokSub"></span>
+            </span>
+          </span>
           <span class="khud__aiFoot" hidden>
             <button type="button" class="khud__fBtn is-accent" data-ai-act="jump" hidden>↓</button>
             <button type="button" class="khud__fBtn" data-ai-act="ctx" hidden>上下文</button>
@@ -3022,12 +3108,35 @@ html.khud-lock{overscroll-behavior:none}
     logEl = root.querySelector(".khud__log");
     statLeft = root.querySelector(".khud__statL");
     statRight = root.querySelector(".khud__statR");
+    aiFootL = root.querySelector(".khud__aiFootL");
+    aiModelBtn = root.querySelector(".khud__fModel");
+    aiStatWrap = root.querySelector(".khud__aiStat");
+    aiCtxTxt = root.querySelector(".khud__ctxTxt");
+    aiCtxFill = root.querySelector(".khud__ctxFill");
+    aiCtxPct = root.querySelector(".khud__ctxPct");
+    aiTokSub = root.querySelector(".khud__tokSub");
     aiFootEl = root.querySelector(".khud__aiFoot");
     aiJumpBtn = root.querySelector('[data-ai-act="jump"]');
     aiCtxBtn = root.querySelector('[data-ai-act="ctx"]');
     aiCtxSep = root.querySelector("[data-ai-ctxsep]");
     aiSessBtn = root.querySelector('[data-ai-act="sessions"]');
     aiNewBtn = root.querySelector('[data-ai-act="new"]');
+
+    aiFootL.addEventListener("pointerdown", (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest('[data-ai-act="model"]') : null;
+      if (!btn) return;
+      e.preventDefault();
+      if (/^\/(?:m|model)\b/i.test(input.value.trim()) && rows.length) {
+        input.value = "";
+        syncClearBtn();
+        evaluateAiInput("");
+      } else {
+        input.value = "/m";
+        syncClearBtn();
+        evaluateAiInput("/m");
+      }
+      safeFocus();
+    });
 
     aiFootEl.addEventListener("pointerdown", (e) => {
       const btn = e.target && e.target.closest ? e.target.closest("[data-ai-act]") : null;
