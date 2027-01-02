@@ -335,7 +335,23 @@ html.khud-lock{overscroll-behavior:none}
 .khud__statL[hidden]{display:none}
 .khud__aiFootL{min-width:0;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden}
 .khud__aiFootL[hidden]{display:none}
-.khud__fModel{color:var(--ink-soft)}
+.khud__fModel{color:var(--ink-soft);display:inline-flex;align-items:center;gap:4px}
+.khud__fModel::after{content:"▾";font-size:9px;opacity:.55;transition:transform .18s cubic-bezier(.16,1,.3,1)}
+.khud__fModel.is-open::after{transform:rotate(180deg);opacity:.9}
+.khud__pop{position:fixed;z-index:165;width:min(236px,calc(100vw - 24px));background:color-mix(in srgb,var(--bg) 97%,transparent);backdrop-filter:blur(18px) saturate(1.1);-webkit-backdrop-filter:blur(18px) saturate(1.1);border:1px solid var(--rule);border-radius:3px;box-shadow:0 16px 42px -18px rgb(6 12 30 / .36);padding:5px 0;font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11.5px;color:var(--ink);text-align:left;opacity:0;pointer-events:none;transform:translate3d(0,6px,0) scale(.98);transform-origin:bottom left;transition:opacity .18s cubic-bezier(.16,1,.3,1),transform .2s cubic-bezier(.16,1,.3,1)}
+.khud__pop.is-down{transform:translate3d(0,-6px,0) scale(.98);transform-origin:top left}
+.khud__pop.is-open{opacity:1;pointer-events:auto;transform:none}
+.khud__popGrp{padding:5px 12px 3px;font-size:10px;letter-spacing:.04em;color:var(--ink-faint);display:flex;justify-content:space-between;align-items:center}
+.khud__popGrp + .khud__popGrp,.khud__popSep{border-top:1px solid var(--rule);margin-top:4px;padding-top:6px}
+.khud__popLock{font-size:9.5px;color:var(--thread);opacity:.78}
+.khud__popItem{width:100%;display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 12px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:background-color .13s ease,color .13s ease}
+.khud__popItem:hover:not(.is-locked){background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.khud__popItem.is-locked{opacity:.4;cursor:not-allowed}
+.khud__popDot{width:4px;height:4px;border-radius:50%;background:transparent;justify-self:center}
+.khud__popItem.is-cur .khud__popDot{background:var(--thread)}
+.khud__popItem.is-cur .khud__popLbl{color:var(--ink);font-weight:500}
+.khud__popLbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-soft)}
+.khud__popSub{font-size:10px;color:var(--ink-faint);white-space:nowrap}
 .khud__aiStat{min-width:0;display:inline-flex;align-items:center;gap:6px;color:var(--ink-faint);white-space:nowrap;overflow:hidden}
 .khud__aiStat[hidden]{display:none}
 .khud__ctxBar{flex:none;width:22px;height:2px;border-radius:1px;background:var(--rule);overflow:hidden;display:inline-block;vertical-align:middle}
@@ -440,13 +456,14 @@ html.khud-lock{overscroll-behavior:none}
 
   /* ---------- DOM 与终端状态 ---------- */
   let root, boxEl, barEl, promptEl, input, clearBtn, listWrap, cursorEl, listEl, aiEl, logEl, statLeft, statRight;
-  let aiFootL, aiModelBtn, aiStatWrap, aiCtxTxt, aiCtxFill, aiCtxPct, aiTokSub;
+  let aiFootL, aiModelBtn, aiStatWrap, aiCtxTxt, aiCtxFill, aiCtxPct, aiTokSub, aiPopEl;
   let aiFootEl, aiJumpBtn, aiCtxBtn, aiCtxSep, aiSessBtn, aiNewBtn;
   let rows = [], active = 0, isOpen = false, remoteTimer = 0, remoteSeq = 0;
   let mode = "normal"; // normal | auth | vault | file | ops | confirm | ai
   let authTarget = null, authBusy = false, lastInputAt = 0, lastKeyNavAt = 0, confirmDel = null;
   const aiState = {
     running: false, model: "deepseek-flash", effort: "low", engine: "claude", agyModel: "gemini-4-neon-medium",
+    engineLocked: false, lockedEngine: null,
     sessionId: null, sessionTitle: "", sessionArchived: false, warm: false, dnsIp: "",
     skills: [], sessionsCount: 0, archivedCount: 0, controller: null,
     prompt: "", text: "", thinking: "", tools: [], err: "",
@@ -525,6 +542,11 @@ html.khud-lock{overscroll-behavior:none}
     listEl.classList.toggle("has-bot", over && listEl.scrollTop + listEl.clientHeight < listEl.scrollHeight - 4);
   }
 
+  function currentLockedEngine() {
+    if (aiState.engineLocked && aiState.lockedEngine) return aiState.lockedEngine;
+    if (aiState.sessionId && aiState.history && aiState.history.length > 0) return aiState.engine;
+    return null;
+  }
   function fmtTok(n) {
     const v = Number(n) || 0;
     if (v >= 1000000) return `${(v / 1000000).toFixed(v >= 10000000 ? 0 : 1)}M`;
@@ -539,29 +561,31 @@ html.khud-lock{overscroll-behavior:none}
     const ctx = Number(u.ctxTokens) || 0;
     const lim = Number(u.ctxLimit) || 1000000;
     const tot = (Number(u.totalIn) || 0) + (Number(u.totalOut) || 0);
-    const show = ctx > 0 || tot > 0 || (Number(u.turnOut) || 0) > 0;
+    const turns = Array.isArray(aiState.history) ? aiState.history.length : 0;
     if (aiStatWrap) {
-      aiStatWrap.hidden = !show;
-      if (show) {
-        const pct = Math.min(100, (ctx / lim) * 100);
-        const pctStr = pct >= 10 ? `${pct.toFixed(0)}%` : `${pct.toFixed(1)}%`;
-        if (aiCtxTxt) aiCtxTxt.textContent = `ctx ${fmtTok(ctx)}`;
-        if (aiCtxFill) {
-          aiCtxFill.style.width = `${Math.max(ctx > 0 ? 4 : 0, Math.min(100, pct))}%`;
-          aiCtxFill.classList.toggle("is-high", pct >= 70);
-        }
-        if (aiCtxPct) aiCtxPct.textContent = pctStr;
-        const dispTok = tot > 0 ? tot : (ctx + (Number(u.turnOut) || 0));
-        if (aiTokSub) aiTokSub.textContent = dispTok > 0 ? `· ${fmtTok(dispTok)} tok` : "";
-        const cacheRate = u.turnIn > 0 && u.cacheRead > 0 ? Math.min(100, Math.round((u.cacheRead / u.turnIn) * 100)) : 0;
-        const tip = [
-          `上下文 ${ctx.toLocaleString()} / ${fmtTok(lim)} (${pct.toFixed(2)}%)`,
-          cacheRate ? `缓存命中 ${fmtTok(u.cacheRead)} (${cacheRate}%)` : "",
-          tot > 0 ? `会话累计 ↑${fmtTok(u.totalIn)} ↓${fmtTok(u.totalOut)}` : (u.turnOut > 0 ? `本轮输出 ${fmtTok(u.turnOut)}` : ""),
-          aiState.lastMs ? `上轮 ${fmtMs(aiState.lastMs)}` : "",
-        ].filter(Boolean).join(" · ");
-        aiStatWrap.title = tip;
+      aiStatWrap.hidden = false;
+      const pct = Math.min(100, (ctx / lim) * 100);
+      const pctStr = ctx === 0 ? "0%" : (pct >= 10 ? `${pct.toFixed(0)}%` : `${pct.toFixed(1)}%`);
+      if (aiCtxTxt) aiCtxTxt.textContent = `ctx ${fmtTok(ctx)}`;
+      if (aiCtxFill) {
+        aiCtxFill.style.width = `${ctx > 0 ? Math.max(4, Math.min(100, pct)) : 0}%`;
+        aiCtxFill.classList.toggle("is-high", pct >= 70);
       }
+      if (aiCtxPct) aiCtxPct.textContent = pctStr;
+      const dispTok = tot > 0 ? tot : (ctx + (Number(u.turnOut) || 0));
+      if (aiTokSub) {
+        aiTokSub.textContent = dispTok > 0
+          ? `· ${fmtTok(dispTok)} tok`
+          : (turns > 0 ? `· ${turns} 轮` : "· 0 tok");
+      }
+      const cacheRate = u.turnIn > 0 && u.cacheRead > 0 ? Math.min(100, Math.round((u.cacheRead / u.turnIn) * 100)) : 0;
+      const tip = [
+        `上下文 ${ctx.toLocaleString()} / ${fmtTok(lim)} (${pct.toFixed(2)}%)`,
+        cacheRate ? `缓存命中 ${fmtTok(u.cacheRead)} (${cacheRate}%)` : "",
+        tot > 0 ? `本会话累计 ↑${fmtTok(u.totalIn)} ↓${fmtTok(u.totalOut)}` : (turns > 0 ? `已对话 ${turns} 轮（下轮自动记录实时 Token）` : "新对话 · 0 tokens"),
+        aiState.lastMs ? `上轮 ${fmtMs(aiState.lastMs)}` : "",
+      ].filter(Boolean).join(" · ");
+      aiStatWrap.title = tip;
     }
   }
 
@@ -630,7 +654,7 @@ html.khud-lock{overscroll-behavior:none}
     if (boxEl) boxEl.classList.toggle("is-ai", next === "ai");
     if (aiEl) {
       aiEl.hidden = next !== "ai";
-      if (next !== "ai") resetAiHeight();
+      if (next !== "ai") { closeModelPop(); resetAiHeight(); }
     }
     syncClearBtn();
     updateStatus();
@@ -1371,11 +1395,14 @@ html.khud-lock{overscroll-behavior:none}
 
   /* ---------- 服务器实时 Agent 模式 ai（严格零缓存 + Markdown + 可折叠上下文 + 工具/技能追踪 + 指令校验与多会话） ---------- */
   const AI_MODELS = [
-    { key: "low", aliases: ["fast", "flash"], engine: "claude", effort: "low", model: "deepseek-flash", title: "Flash · low", sub: "极速默认 · 国内直连" },
-    { key: "med", aliases: ["medium"], engine: "claude", effort: "medium", model: "deepseek-flash", title: "Flash · medium", sub: "均衡思考 · 国内直连" },
-    { key: "high", aliases: ["deep"], engine: "claude", effort: "high", model: "deepseek-flash", title: "Flash · high", sub: "深度推理 · 国内直连" },
-    { key: "max", aliases: [], engine: "claude", effort: "max", model: "deepseek-flash", title: "Flash · max", sub: "极限推理 · 国内直连" },
-    { key: "agy", aliases: ["neon", "gemini"], engine: "agy", effort: null, agyModel: "gemini-4-neon-medium", model: "gemini-4-neon-medium", title: "AGY · Neon (Med)", sub: "谷歌云端 · 7898 代理" },
+    { key: "low", aliases: ["fast", "flash"], engine: "claude", effort: "low", model: "deepseek-flash", title: "Flash · low", label: "low", sub: "极速" },
+    { key: "med", aliases: ["medium"], engine: "claude", effort: "medium", model: "deepseek-flash", title: "Flash · medium", label: "medium", sub: "均衡" },
+    { key: "high", aliases: ["deep"], engine: "claude", effort: "high", model: "deepseek-flash", title: "Flash · high", label: "high", sub: "深度" },
+    { key: "max", aliases: [], engine: "claude", effort: "max", model: "deepseek-flash", title: "Flash · max", label: "max", sub: "极限" },
+    { key: "agy", aliases: ["neon", "gemini"], engine: "agy", effort: null, agyModel: "gemini-4-neon-medium", model: "gemini-4-neon-medium", title: "AGY · Neon (Med)", label: "Neon (Med)", sub: "均衡" },
+    { key: "agy-h", aliases: ["neon-high"], engine: "agy", effort: null, agyModel: "gemini-4-neon-high", model: "gemini-4-neon-high", title: "AGY · Neon (High)", label: "Neon (High)", sub: "深度" },
+    { key: "agy-l", aliases: ["neon-low"], engine: "agy", effort: null, agyModel: "gemini-4-neon-low", model: "gemini-4-neon-low", title: "AGY · Neon (Low)", label: "Neon (Low)", sub: "轻快" },
+    { key: "agy-fast", aliases: ["hydro", "hydrogen"], engine: "agy", effort: null, agyModel: "gemini-4-hydrogen-low", model: "gemini-4-hydrogen-low", title: "AGY · Hydro (Low)", label: "Hydro (Low)", sub: "极速" },
   ];
   const AI_COMMANDS = [
     { cmd: "/help", aliases: ["help", "?", "/h"], tag: "/help", title: "指令表与示例", sub: "也可直接输入 help", exec: () => showAiHelp() },
@@ -2145,7 +2172,68 @@ html.khud-lock{overscroll-behavior:none}
     flashAiStat(`未知指令 ${bad}`, 2200);
   }
 
+  let aiPopOpen = false;
+  function closeModelPop() {
+    aiPopOpen = false;
+    if (aiPopEl) aiPopEl.classList.remove("is-open", "is-down");
+    if (aiModelBtn) aiModelBtn.classList.remove("is-open");
+  }
+  function isModelOptionCurrent(m) {
+    if (m.engine === "agy") return aiState.engine === "agy" && (aiState.agyModel || aiState.model) === m.agyModel;
+    return aiState.engine === "claude" && aiState.effort === m.effort;
+  }
+  function renderModelPop() {
+    if (!aiPopEl) return;
+    const lockedEng = currentLockedEngine();
+    const groups = [
+      { id: "claude", title: "DeepSeek Flash", items: AI_MODELS.filter((m) => m.engine === "claude") },
+      { id: "agy", title: "Antigravity · 7898", items: AI_MODELS.filter((m) => m.engine === "agy") },
+    ];
+    aiPopEl.innerHTML = groups.map((g, gi) => {
+      const dis = !!(lockedEng && lockedEng !== g.id);
+      const head = `<div class="khud__popGrp${gi > 0 ? " khud__popSep" : ""}"><span>${esc(g.title)}</span>${dis ? '<span class="khud__popLock">需新会话</span>' : ""}</div>`;
+      const rowsHtml = g.items.map((m) => {
+        const cur = isModelOptionCurrent(m);
+        return `<button type="button" class="khud__popItem${cur ? " is-cur" : ""}${dis ? " is-locked" : ""}" data-mkey="${esc(m.key)}"${dis ? ' aria-disabled="true"' : ""}><i class="khud__popDot" aria-hidden="true"></i><span class="khud__popLbl">${esc(m.label || m.title)}</span><span class="khud__popSub">${cur ? "当前" : esc(m.sub)}</span></button>`;
+      }).join("");
+      return head + rowsHtml;
+    }).join("");
+  }
+  function openModelPop() {
+    if (!aiPopEl || !aiModelBtn) return;
+    renderModelPop();
+    const rect = aiModelBtn.getBoundingClientRect();
+    const popW = Math.min(236, window.innerWidth - 24);
+    const left = Math.max(12, Math.min(rect.left, window.innerWidth - popW - 12));
+    aiPopEl.style.left = `${Math.round(left)}px`;
+    aiPopEl.style.top = "";
+    aiPopEl.style.bottom = "";
+    const spaceAbove = rect.top - 12;
+    const estH = aiPopEl.scrollHeight || 240;
+    if (spaceAbove >= estH || spaceAbove >= window.innerHeight - rect.bottom) {
+      aiPopEl.classList.remove("is-down");
+      aiPopEl.style.bottom = `${Math.round(window.innerHeight - rect.top + 8)}px`;
+    } else {
+      aiPopEl.classList.add("is-down");
+      aiPopEl.style.top = `${Math.round(rect.bottom + 8)}px`;
+    }
+    aiPopOpen = true;
+    aiModelBtn.classList.add("is-open");
+    requestAnimationFrame(() => { if (aiPopEl && aiPopOpen) aiPopEl.classList.add("is-open"); });
+  }
+  function toggleModelPop() {
+    if (aiPopOpen) closeModelPop();
+    else openModelPop();
+  }
+
   async function switchAiModel(cfg) {
+    const lockedEng = currentLockedEngine();
+    if (lockedEng && lockedEng !== cfg.engine) {
+      shakeBox();
+      flashAiStat(lockedEng === "agy" ? "AGY 对话无法切至 Flash，请先点新会话" : "Flash 对话无法切至 AGY，请先点新会话", 2400);
+      return;
+    }
+    closeModelPop();
     setLoading(true);
     updateStatus(`切换 ${cfg.title}…`);
     try {
@@ -2156,11 +2244,22 @@ html.khud-lock{overscroll-behavior:none}
       setLoading(false);
       if (r.status === 401) { clearAuth(); startAuth({ type: "ai" }); return; }
       const d = await r.json().catch(() => ({}));
+      if (r.status === 409 && d.error === "ENGINE_LOCKED") {
+        aiState.engineLocked = true;
+        aiState.lockedEngine = d.sessionEngine || aiState.engine;
+        shakeBox();
+        flashAiStat(d.message || "跨引擎切换请先新开会话", 2400);
+        return;
+      }
       if (r.ok && d.ok) {
         aiState.model = d.model || cfg.model;
         aiState.effort = d.effort || cfg.effort || aiState.effort;
         aiState.engine = d.engine || cfg.engine;
         aiState.agyModel = d.agyModel || cfg.agyModel || aiState.agyModel;
+        if (typeof d.engineLocked === "boolean") {
+          aiState.engineLocked = d.engineLocked;
+          aiState.lockedEngine = d.lockedEngine || null;
+        }
         aiState.showHelp = false;
         const label = shortModelName(aiState.model, aiState.engine, aiState.effort);
         pushLog("ai /m", label);
@@ -2198,6 +2297,9 @@ html.khud-lock{overscroll-behavior:none}
     aiState.sessionId = null;
     aiState.sessionTitle = "";
     aiState.sessionArchived = false;
+    aiState.engineLocked = false;
+    aiState.lockedEngine = null;
+    closeModelPop();
     aiState.history = [];
     aiState.prompt = "";
     aiState.text = "";
@@ -2489,15 +2591,18 @@ html.khud-lock{overscroll-behavior:none}
         const al = argStr.toLowerCase();
         const opts = AI_MODELS.filter((m) => !al || m.key.startsWith(al) || (m.aliases && m.aliases.some((a) => a.startsWith(al))) || m.title.toLowerCase().includes(al));
         if (!opts.length) {
-          render([{ tag: "err", title: `未知档位「${argStr}」`, sub: "仅支持 low / med / high / max / agy", errRow: true, action: () => rejectAiCmd(`/m ${argStr}`) }], `未知档位「${argStr}」`, "");
+          render([{ tag: "err", title: `未知档位「${argStr}」`, sub: "low / med / high / max / agy", errRow: true, action: () => rejectAiCmd(`/m ${argStr}`) }], `未知档位「${argStr}」`, "");
           return;
         }
+        const lockedEng = currentLockedEngine();
         render(opts.map((m) => {
-          const isCur = (m.engine === "agy" && aiState.engine === "agy") || (m.engine === "claude" && aiState.engine === "claude" && aiState.effort === m.effort);
+          const isCur = isModelOptionCurrent(m);
+          const locked = !!(lockedEng && lockedEng !== m.engine);
           return {
-            tag: isCur ? "●" : m.key,
+            tag: isCur ? "●" : (locked ? "锁" : m.key),
             title: m.title,
-            sub: isCur ? "当前使用" : m.sub,
+            sub: isCur ? "当前使用" : (locked ? "跨引擎 · 需先 /new" : m.sub),
+            actRow: locked,
             action: () => switchAiModel(m),
           };
         }), "", al);
@@ -2741,6 +2846,8 @@ html.khud-lock{overscroll-behavior:none}
       aiState.effort = d.effort || "low";
       aiState.engine = d.engine || "claude";
       aiState.agyModel = d.agyModel || "gemini-4-neon-medium";
+      aiState.engineLocked = !!d.engineLocked;
+      aiState.lockedEngine = d.lockedEngine || null;
       aiState.sessionId = d.sessionId || null;
       aiState.sessionTitle = d.sessionTitle || "";
       aiState.sessionArchived = !!d.sessionArchived;
@@ -3094,7 +3201,8 @@ html.khud-lock{overscroll-behavior:none}
           </span>
           <span class="khud__statR"></span>
         </div>
-      </div>`;
+      </div>
+      <div class="khud__pop" role="menu" aria-label="模型与档位"></div>`;
     document.body.appendChild(root);
     boxEl = root.querySelector(".khud__box");
     barEl = root.querySelector(".khud__bar");
@@ -3115,6 +3223,7 @@ html.khud-lock{overscroll-behavior:none}
     aiCtxFill = root.querySelector(".khud__ctxFill");
     aiCtxPct = root.querySelector(".khud__ctxPct");
     aiTokSub = root.querySelector(".khud__tokSub");
+    aiPopEl = root.querySelector(".khud__pop");
     aiFootEl = root.querySelector(".khud__aiFoot");
     aiJumpBtn = root.querySelector('[data-ai-act="jump"]');
     aiCtxBtn = root.querySelector('[data-ai-act="ctx"]');
@@ -3126,16 +3235,22 @@ html.khud-lock{overscroll-behavior:none}
       const btn = e.target && e.target.closest ? e.target.closest('[data-ai-act="model"]') : null;
       if (!btn) return;
       e.preventDefault();
-      if (/^\/(?:m|model)\b/i.test(input.value.trim()) && rows.length) {
-        input.value = "";
-        syncClearBtn();
-        evaluateAiInput("");
-      } else {
-        input.value = "/m";
-        syncClearBtn();
-        evaluateAiInput("/m");
+      e.stopPropagation();
+      toggleModelPop();
+    });
+    aiPopEl.addEventListener("pointerdown", (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest(".khud__popItem") : null;
+      if (!btn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (btn.classList.contains("is-locked")) {
+        const lockedEng = currentLockedEngine();
+        shakeBox();
+        flashAiStat(lockedEng === "agy" ? "AGY 对话无法切至 Flash，请先点新会话" : "Flash 对话无法切至 AGY，请先点新会话", 2200);
+        return;
       }
-      safeFocus();
+      const m = AI_MODELS.find((x) => x.key === btn.dataset.mkey);
+      if (m) switchAiModel(m);
     });
 
     aiFootEl.addEventListener("pointerdown", (e) => {
@@ -3189,7 +3304,12 @@ html.khud-lock{overscroll-behavior:none}
       }
       safeFocus();
     });
-    root.addEventListener("pointerdown", (e) => { if (e.target === root) { e.preventDefault(); close(); } });
+    root.addEventListener("pointerdown", (e) => {
+      if (aiPopOpen && aiPopEl && !aiPopEl.contains(e.target) && (!aiModelBtn || !aiModelBtn.contains(e.target))) {
+        closeModelPop();
+      }
+      if (e.target === root) { e.preventDefault(); close(); }
+    });
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden && isOpen && mode === "ai") syncAiState({ quiet: true });
     });
@@ -3279,6 +3399,7 @@ html.khud-lock{overscroll-behavior:none}
       if (e.key === "Escape") {
         e.preventDefault();
         if (mode === "ai") {
+          if (aiPopOpen) { closeModelPop(); return; }
           if (rows.length || input.value.trim().startsWith("/")) {
             input.value = "";
             syncClearBtn();
@@ -3860,6 +3981,7 @@ html.khud-lock{overscroll-behavior:none}
     root.style.top = "";
     root.style.height = "";
     if (listEl) listEl.style.maxHeight = "";
+    closeModelPop();
     resetAiHeight();
     if (input.__preBq != null) {
       input.value = input.__preBq;
