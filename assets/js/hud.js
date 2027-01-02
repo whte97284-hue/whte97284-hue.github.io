@@ -333,31 +333,42 @@ html.khud-lock{overscroll-behavior:none}
 .khud__foot{flex:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 16px;border-top:1px solid var(--rule);font-family:var(--mono,ui-monospace,Consolas,monospace);font-variant-numeric:tabular-nums;font-size:11px;color:var(--ink-faint);text-align:left;touch-action:none}
 .khud__statL{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .khud__statL[hidden]{display:none}
-.khud__aiFootL{min-width:0;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden}
+.khud__aiFootL{min-width:0;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden}
 .khud__aiFootL[hidden]{display:none}
-.khud__fModel{color:var(--ink-soft);display:inline-flex;align-items:center;gap:4px}
-.khud__fModel::after{content:"▾";font-size:9px;opacity:.55;transition:transform .18s cubic-bezier(.16,1,.3,1)}
+.khud__fModel{color:var(--ink-soft);display:inline-flex;align-items:center;gap:4px;transition:color .14s ease,opacity .18s ease}
+.khud__fModel.is-swap{opacity:.42}
+.khud__fModel::after{content:"▾";font-size:9px;opacity:.55;transition:transform .22s cubic-bezier(.16,1,.3,1),opacity .18s ease}
 .khud__fModel.is-open::after{transform:rotate(180deg);opacity:.9}
-.khud__pop{position:fixed;z-index:165;width:min(236px,calc(100vw - 24px));background:color-mix(in srgb,var(--bg) 97%,transparent);backdrop-filter:blur(18px) saturate(1.1);-webkit-backdrop-filter:blur(18px) saturate(1.1);border:1px solid var(--rule);border-radius:3px;box-shadow:0 16px 42px -18px rgb(6 12 30 / .36);padding:5px 0;font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11.5px;color:var(--ink);text-align:left;opacity:0;pointer-events:none;transform:translate3d(0,6px,0) scale(.98);transform-origin:bottom left;transition:opacity .18s cubic-bezier(.16,1,.3,1),transform .2s cubic-bezier(.16,1,.3,1)}
-.khud__pop.is-down{transform:translate3d(0,-6px,0) scale(.98);transform-origin:top left}
-.khud__pop.is-open{opacity:1;pointer-events:auto;transform:none}
+.khud__fDiv{flex:none;width:1px;height:10px;background:var(--rule);opacity:.85}
+.khud__pop{position:fixed;z-index:165;width:min(232px,calc(100vw - 24px));background:color-mix(in srgb,var(--bg) 97%,transparent);backdrop-filter:blur(18px) saturate(1.1);-webkit-backdrop-filter:blur(18px) saturate(1.1);border:1px solid var(--rule);border-radius:4px;box-shadow:0 16px 42px -16px rgb(6 12 30 / .36);padding:5px 0;font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11.5px;color:var(--ink);text-align:left;visibility:hidden;opacity:0;pointer-events:none;transform:translate3d(0,8px,0) scale(.96);transform-origin:bottom left;will-change:transform,opacity;transition:opacity .19s cubic-bezier(.16,1,.3,1),transform .24s cubic-bezier(.16,1,.3,1),visibility 0s linear .24s}
+.khud__pop.is-down{transform:translate3d(0,-8px,0) scale(.96);transform-origin:top left}
+.khud__pop.is-open{visibility:visible;opacity:1;pointer-events:auto;transform:translate3d(0,0,0) scale(1);transition:opacity .2s cubic-bezier(.16,1,.3,1),transform .25s cubic-bezier(.16,1,.3,1),visibility 0s linear 0s}
 .khud__popGrp{padding:5px 12px 3px;font-size:10px;letter-spacing:.04em;color:var(--ink-faint);display:flex;justify-content:space-between;align-items:center}
 .khud__popGrp + .khud__popGrp,.khud__popSep{border-top:1px solid var(--rule);margin-top:4px;padding-top:6px}
+.khud__popMeta{font-size:10px;color:var(--ink-faint);opacity:.85}
 .khud__popLock{font-size:9.5px;color:var(--thread);opacity:.78}
-.khud__popItem{width:100%;display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 12px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:background-color .13s ease,color .13s ease}
+.khud__popItem{width:100%;display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 12px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:background-color .13s ease,color .13s ease,transform .12s ease}
 .khud__popItem:hover:not(.is-locked){background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.khud__popItem:active:not(.is-locked){transform:scale(.99)}
 .khud__popItem.is-locked{opacity:.4;cursor:not-allowed}
-.khud__popDot{width:4px;height:4px;border-radius:50%;background:transparent;justify-self:center}
+.khud__popDot{width:4px;height:4px;border-radius:50%;background:transparent;justify-self:center;transition:background-color .16s ease}
 .khud__popItem.is-cur .khud__popDot{background:var(--thread)}
 .khud__popItem.is-cur .khud__popLbl{color:var(--ink);font-weight:500}
 .khud__popLbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-soft)}
 .khud__popSub{font-size:10px;color:var(--ink-faint);white-space:nowrap}
 .khud__aiStat{min-width:0;display:inline-flex;align-items:center;gap:6px;color:var(--ink-faint);white-space:nowrap;overflow:hidden}
 .khud__aiStat[hidden]{display:none}
-.khud__ctxBar{flex:none;width:22px;height:2px;border-radius:1px;background:var(--rule);overflow:hidden;display:inline-block;vertical-align:middle}
-.khud__ctxFill{display:block;height:100%;width:0;background:var(--ink-soft);transition:width .28s cubic-bezier(.16,1,.3,1),background-color .2s ease}
-.khud__ctxFill.is-high{background:var(--thread)}
-.khud__tokSub{opacity:.82}
+.khud__ring{flex:none;width:14px;height:14px;display:inline-flex;align-items:center;justify-content:center;cursor:default;transition:opacity .22s ease}
+.khud__ring[hidden]{display:none}
+.khud__ring.is-pending{opacity:.42}
+.khud__ring svg{width:14px;height:14px;display:block;overflow:visible}
+.khud__ringBg{fill:none;stroke:color-mix(in srgb,var(--ink) 13%,transparent);stroke-width:2.5}
+.khud__ringFg{fill:none;stroke:#d49a18;stroke-width:2.5;stroke-linecap:round;transform:rotate(-90deg);transform-origin:9px 9px;stroke-dasharray:38.96;stroke-dashoffset:38.96;transition:stroke-dashoffset .55s cubic-bezier(.16,1,.3,1),stroke .25s ease,stroke-opacity .22s ease}
+html[data-theme="night"] .khud__ringFg,html[data-phase="yoru"]:not([data-theme="day"]) .khud__ringFg{stroke:#f0c43e}
+.khud__ringFg.is-low{stroke:var(--thread)!important}
+.khud__tokTxt{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC",sans-serif;font-size:11.5px;font-variant-numeric:tabular-nums;letter-spacing:.01em;color:var(--ink-faint);line-height:1}
+.khud__bal{font-size:10.5px;color:var(--ink-faint);opacity:.78;margin-left:2px}
+.khud__bal[hidden]{display:none}
 .khud__aiFoot{flex:none;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
 .khud__aiFoot[hidden]{display:none}
 .khud__fBtn{padding:2px 0;border:0;background:none;color:var(--ink-faint);font:inherit;cursor:pointer;white-space:nowrap;transition:color .14s ease,opacity .14s ease}
@@ -381,10 +392,10 @@ html.khud-lock{overscroll-behavior:none}
   .khud__log{max-height:80px;padding:6px 14px}
   .khud__foot{padding:7px 14px;gap:8px}
   .khud__aiFoot{gap:7px}
-  .khud__tokSub,.khud__ctxBar{display:none}
+  .khud__tokUnit,.khud__bal{display:none}
 }
 @media (prefers-reduced-motion:reduce){
-  .khud,.khud__box,.khud__cursor,.khud__listWrap,.khud__prompt,.khud__clr,.khud__item,.khud__sub,.khud__aiCur,.khud__aiInner,.khud__aiTurn,.khud__aiThink,.khud__aiTool,.khud__md > .is-in{transition:none!important;animation:none!important}
+  .khud,.khud__box,.khud__cursor,.khud__listWrap,.khud__prompt,.khud__clr,.khud__item,.khud__sub,.khud__aiCur,.khud__aiInner,.khud__aiTurn,.khud__aiThink,.khud__aiTool,.khud__pop,.khud__ringFg,.khud__fModel,.khud__fModel::after,.khud__md > .is-in{transition:none!important;animation:none!important}
   .khud__bar.is-loading::after,.khud__log li.is-new,.khud__aiTurn[open] > .khud__aiTurnBody,.khud__aiThink[open] > .khud__aiThinkBody,.khud__aiToolsFold[open] > .khud__aiToolsFoldBody{animation:none!important}
 }
 `;
@@ -456,7 +467,7 @@ html.khud-lock{overscroll-behavior:none}
 
   /* ---------- DOM 与终端状态 ---------- */
   let root, boxEl, barEl, promptEl, input, clearBtn, listWrap, cursorEl, listEl, aiEl, logEl, statLeft, statRight;
-  let aiFootL, aiModelBtn, aiStatWrap, aiCtxTxt, aiCtxFill, aiCtxPct, aiTokSub, aiPopEl;
+  let aiFootL, aiModelBtn, aiStatWrap, aiRingWrap, aiRingFg, aiTokTxt, aiTokNum, aiBalEl, aiPopEl;
   let aiFootEl, aiJumpBtn, aiCtxBtn, aiCtxSep, aiSessBtn, aiNewBtn;
   let rows = [], active = 0, isOpen = false, remoteTimer = 0, remoteSeq = 0;
   let mode = "normal"; // normal | auth | vault | file | ops | confirm | ai
@@ -469,6 +480,7 @@ html.khud-lock{overscroll-behavior:none}
     prompt: "", text: "", thinking: "", tools: [], err: "",
     history: [], lastMs: 0, ttftMs: 0, cacheRead: 0,
     usage: { ctxTokens: 0, ctxLimit: 1000000, turnIn: 0, turnOut: 0, cacheRead: 0, totalIn: 0, totalOut: 0, totalCache: 0 },
+    quota: { agy: null, deepseek: null, updatedAt: 0 },
     startedAt: 0, thinkStartAt: 0, thinkEndAt: 0,
     showHelp: false, ctxExpanded: false, userToggledThink: false,
     sessionsList: null, sessionsLoading: false,
@@ -548,11 +560,29 @@ html.khud-lock{overscroll-behavior:none}
     return null;
   }
   function fmtTok(n) {
-    const v = Number(n) || 0;
-    if (v >= 1000000) return `${(v / 1000000).toFixed(v >= 10000000 ? 0 : 1)}M`;
-    if (v >= 1000) return `${(v / 1000).toFixed(v >= 100000 ? 0 : 1)}k`;
+    const v = Math.max(0, Math.round(Number(n) || 0));
+    if (v >= 1000000) {
+      const m = v / 1000000;
+      const s = m.toFixed(m >= 10 || Math.abs(m - Math.round(m)) < 0.05 ? 0 : 1);
+      return `${s.replace(/\.0$/, "")}M`;
+    }
+    if (v >= 1000) {
+      const k = v / 1000;
+      const s = k.toFixed(Math.abs(k - Math.round(k)) < 0.05 ? 0 : 1);
+      return `${s.replace(/\.0$/, "")}K`;
+    }
     return String(v);
   }
+  function fmtResetTime(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    const p2 = (x) => String(x).padStart(2, "0");
+    const now = new Date();
+    const sameDay = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+    return sameDay ? `${p2(d.getHours())}:${p2(d.getMinutes())}` : `${p2(d.getMonth() + 1)}/${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  }
+  const RING_CIRC = 38.96;
   function renderAiFooterTelemetry() {
     if (!aiFootL) return;
     const label = shortModelName(aiState.model, aiState.engine, aiState.effort);
@@ -562,30 +592,58 @@ html.khud-lock{overscroll-behavior:none}
     const lim = Number(u.ctxLimit) || 1000000;
     const tot = (Number(u.totalIn) || 0) + (Number(u.totalOut) || 0);
     const turns = Array.isArray(aiState.history) ? aiState.history.length : 0;
+    const isAgy = aiState.engine === "agy";
+    const agyQ = aiState.quota && aiState.quota.agy;
+    const dsQ = aiState.quota && aiState.quota.deepseek;
     if (aiStatWrap) {
       aiStatWrap.hidden = false;
+      if (aiRingWrap && aiRingFg) {
+        if (isAgy) {
+          aiRingWrap.hidden = false;
+          const wk = agyQ && agyQ.weekly;
+          const fh = agyQ && agyQ.fiveHour;
+          if (wk) {
+            const rem = Math.max(0, Math.min(1, Number(wk.remaining) || 0));
+            aiRingWrap.classList.remove("is-pending");
+            aiRingFg.style.strokeDashoffset = (RING_CIRC * (1 - rem)).toFixed(2);
+            aiRingFg.style.strokeOpacity = rem > 0.004 ? "1" : "0";
+            aiRingFg.classList.toggle("is-low", rem < 0.2);
+            const wkReset = fmtResetTime(wk.resetTime);
+            const fhReset = fh ? fmtResetTime(fh.resetTime) : "";
+            aiRingWrap.title = [
+              `周额度剩余 ${wk.pct}%${wkReset ? `（重置 ${wkReset}）` : ""}`,
+              fh ? `5h 剩余 ${fh.pct}%${fhReset ? `（重置 ${fhReset}）` : ""}` : "",
+            ].filter(Boolean).join(" · ");
+          } else {
+            aiRingWrap.classList.add("is-pending");
+            aiRingFg.style.strokeDashoffset = String(RING_CIRC);
+            aiRingFg.style.strokeOpacity = "0";
+            aiRingFg.classList.remove("is-low");
+            aiRingWrap.title = "正在同步 Antigravity 周额度…";
+          }
+        } else {
+          aiRingWrap.hidden = true;
+        }
+      }
+      if (aiTokNum) aiTokNum.textContent = `${fmtTok(ctx)} / ${fmtTok(lim)}`;
+      if (aiBalEl) {
+        if (!isAgy && dsQ && dsQ.total) {
+          aiBalEl.hidden = false;
+          aiBalEl.textContent = `¥${dsQ.total}`;
+          aiBalEl.title = `DeepSeek 实时余额 ¥${dsQ.total} ${dsQ.currency || "CNY"}`;
+        } else {
+          aiBalEl.hidden = true;
+        }
+      }
       const pct = Math.min(100, (ctx / lim) * 100);
-      const pctStr = ctx === 0 ? "0%" : (pct >= 10 ? `${pct.toFixed(0)}%` : `${pct.toFixed(1)}%`);
-      if (aiCtxTxt) aiCtxTxt.textContent = `ctx ${fmtTok(ctx)}`;
-      if (aiCtxFill) {
-        aiCtxFill.style.width = `${ctx > 0 ? Math.max(4, Math.min(100, pct)) : 0}%`;
-        aiCtxFill.classList.toggle("is-high", pct >= 70);
-      }
-      if (aiCtxPct) aiCtxPct.textContent = pctStr;
-      const dispTok = tot > 0 ? tot : (ctx + (Number(u.turnOut) || 0));
-      if (aiTokSub) {
-        aiTokSub.textContent = dispTok > 0
-          ? `· ${fmtTok(dispTok)} tok`
-          : (turns > 0 ? `· ${turns} 轮` : "· 0 tok");
-      }
       const cacheRate = u.turnIn > 0 && u.cacheRead > 0 ? Math.min(100, Math.round((u.cacheRead / u.turnIn) * 100)) : 0;
       const tip = [
-        `上下文 ${ctx.toLocaleString()} / ${fmtTok(lim)} (${pct.toFixed(2)}%)`,
+        `上下文 ${ctx.toLocaleString()} / ${lim.toLocaleString()} (${pct.toFixed(2)}%)`,
         cacheRate ? `缓存命中 ${fmtTok(u.cacheRead)} (${cacheRate}%)` : "",
-        tot > 0 ? `本会话累计 ↑${fmtTok(u.totalIn)} ↓${fmtTok(u.totalOut)}` : (turns > 0 ? `已对话 ${turns} 轮（下轮自动记录实时 Token）` : "新对话 · 0 tokens"),
+        tot > 0 ? `本会话累计 ↑${fmtTok(u.totalIn)} ↓${fmtTok(u.totalOut)}` : (turns > 0 ? `已对话 ${turns} 轮` : "新对话"),
         aiState.lastMs ? `上轮 ${fmtMs(aiState.lastMs)}` : "",
       ].filter(Boolean).join(" · ");
-      aiStatWrap.title = tip;
+      if (aiTokTxt) aiTokTxt.title = tip;
     }
   }
 
@@ -1399,10 +1457,8 @@ html.khud-lock{overscroll-behavior:none}
     { key: "med", aliases: ["medium"], engine: "claude", effort: "medium", model: "deepseek-flash", title: "Flash · medium", label: "medium", sub: "均衡" },
     { key: "high", aliases: ["deep"], engine: "claude", effort: "high", model: "deepseek-flash", title: "Flash · high", label: "high", sub: "深度" },
     { key: "max", aliases: [], engine: "claude", effort: "max", model: "deepseek-flash", title: "Flash · max", label: "max", sub: "极限" },
-    { key: "agy", aliases: ["neon", "gemini"], engine: "agy", effort: null, agyModel: "gemini-4-neon-medium", model: "gemini-4-neon-medium", title: "AGY · Neon (Med)", label: "Neon (Med)", sub: "均衡" },
-    { key: "agy-h", aliases: ["neon-high"], engine: "agy", effort: null, agyModel: "gemini-4-neon-high", model: "gemini-4-neon-high", title: "AGY · Neon (High)", label: "Neon (High)", sub: "深度" },
-    { key: "agy-l", aliases: ["neon-low"], engine: "agy", effort: null, agyModel: "gemini-4-neon-low", model: "gemini-4-neon-low", title: "AGY · Neon (Low)", label: "Neon (Low)", sub: "轻快" },
-    { key: "agy-fast", aliases: ["hydro", "hydrogen"], engine: "agy", effort: null, agyModel: "gemini-4-hydrogen-low", model: "gemini-4-hydrogen-low", title: "AGY · Hydro (Low)", label: "Hydro (Low)", sub: "极速" },
+    { key: "agy", aliases: ["neon", "gemini", "neon-med"], engine: "agy", effort: null, agyModel: "gemini-4-neon-medium", model: "gemini-4-neon-medium", title: "Neon (Med)", label: "Neon (Med)", sub: "均衡" },
+    { key: "helium", aliases: ["he", "agy-h", "helium-high"], engine: "agy", effort: null, agyModel: "gemini-helium-high", model: "gemini-helium-high", title: "Helium (High)", label: "Helium (High)", sub: "深度" },
   ];
   const AI_COMMANDS = [
     { cmd: "/help", aliases: ["help", "?", "/h"], tag: "/help", title: "指令表与示例", sub: "也可直接输入 help", exec: () => showAiHelp() },
@@ -1411,7 +1467,7 @@ html.khud-lock{overscroll-behavior:none}
     { cmd: "/arc", aliases: ["/archive", "/gd"], tag: "/arc", title: "归档 / 恢复对话", sub: "收起或查看已归档会话", fillAi: "/arc" },
     { cmd: "/del", aliases: ["/delete", "/rm"], tag: "/del", title: "删除对话", sub: "可选当前或任意历史会话", fillAi: "/del" },
     { cmd: "/ren", aliases: ["/rename", "/title"], tag: "/ren", title: "重命名当前对话", sub: "/ren 新标题", fillAi: "/ren " },
-    { cmd: "/m", aliases: ["/model"], tag: "/m", title: "切换档位 / 引擎", sub: "low · med · high · max · agy", fillAi: "/m " },
+    { cmd: "/m", aliases: ["/model"], tag: "/m", title: "切换档位 / 引擎", sub: "low · med · high · max · neon · helium", fillAi: "/m " },
     { cmd: "/ctx", aliases: ["/fold"], tag: "/ctx", title: "展开 / 折叠上下文", sub: "切换历史轮次状态", exec: () => toggleAiCtx() },
     { cmd: "/stop", aliases: ["/abort"], tag: "/stop", title: "中止当前生成", sub: "立即断开服务器流", exec: () => runAiAbort() },
     { cmd: "/sync", aliases: ["/refresh"], tag: "/sync", title: "强制实时同步", sub: "零缓存拉取最新状态", exec: () => { aiState.showHelp = false; syncAiState(); } },
@@ -1426,7 +1482,7 @@ html.khud-lock{overscroll-behavior:none}
     "| `/del [词]` | 删除当前或任意指定对话（二次确认） | `/del` |",
     "| `/ren <名>` | 重命名当前对话标题 | `/ren 巡检记录` |",
     "| `/new` | 新建空白对话 | `/new` |",
-    "| `/m [档位]` | Flash 档位 `low`/`med`/`high`/`max` 或 `agy` | `/m med` · `/m agy` |",
+    "| `/m [档位]` | Flash 档位 `low`/`med`/`high`/`max` 或 `neon` / `helium` | `/m med` · `/m helium` |",
     "| `/ctx` | 展开 / 折叠历史上下文 | `/ctx` |",
     "| `/stop` | 中止当前生成 | `/stop` |",
     "| `/sync` | 同步服务器状态 | `/sync` |",
@@ -1454,11 +1510,12 @@ html.khud-lock{overscroll-behavior:none}
   const shortModelName = (m, eng, eff) => {
     if (eng === "agy" || /^gemini-/.test(String(m || ""))) {
       const s = String(m || "");
-      if (s.includes("neon-medium")) return "AGY · Neon";
-      if (s.includes("neon-high")) return "AGY · Neon(H)";
-      if (s.includes("neon-low")) return "AGY · Neon(L)";
-      if (s.includes("hydrogen")) return "AGY · Hydro";
-      return "AGY · Neon";
+      if (s.includes("helium")) return "Helium (High)";
+      if (s.includes("neon-medium")) return "Neon (Med)";
+      if (s.includes("neon-high")) return "Neon (High)";
+      if (s.includes("neon-low")) return "Neon (Low)";
+      if (s.includes("hydrogen")) return "Hydro";
+      return "Neon (Med)";
     }
     const e = eff === "medium" ? "med" : (eff || "low");
     return `Flash · ${e}`;
@@ -2172,11 +2229,15 @@ html.khud-lock{overscroll-behavior:none}
     flashAiStat(`未知指令 ${bad}`, 2200);
   }
 
-  let aiPopOpen = false;
+  let aiPopOpen = false, aiPopRaf = 0;
   function closeModelPop() {
     aiPopOpen = false;
-    if (aiPopEl) aiPopEl.classList.remove("is-open", "is-down");
-    if (aiModelBtn) aiModelBtn.classList.remove("is-open");
+    if (aiPopRaf) { cancelAnimationFrame(aiPopRaf); aiPopRaf = 0; }
+    if (aiPopEl) aiPopEl.classList.remove("is-open");
+    if (aiModelBtn) {
+      aiModelBtn.classList.remove("is-open");
+      aiModelBtn.setAttribute("aria-expanded", "false");
+    }
   }
   function isModelOptionCurrent(m) {
     if (m.engine === "agy") return aiState.engine === "agy" && (aiState.agyModel || aiState.model) === m.agyModel;
@@ -2185,13 +2246,16 @@ html.khud-lock{overscroll-behavior:none}
   function renderModelPop() {
     if (!aiPopEl) return;
     const lockedEng = currentLockedEngine();
+    const wk = aiState.quota && aiState.quota.agy && aiState.quota.agy.weekly;
+    const ds = aiState.quota && aiState.quota.deepseek;
     const groups = [
-      { id: "claude", title: "DeepSeek Flash", items: AI_MODELS.filter((m) => m.engine === "claude") },
-      { id: "agy", title: "Antigravity · 7898", items: AI_MODELS.filter((m) => m.engine === "agy") },
+      { id: "claude", title: "DeepSeek Flash", meta: ds && ds.total ? `¥${ds.total}` : "", items: AI_MODELS.filter((m) => m.engine === "claude") },
+      { id: "agy", title: "Antigravity", meta: wk ? `周 ${wk.pct}%` : "", items: AI_MODELS.filter((m) => m.engine === "agy") },
     ];
     aiPopEl.innerHTML = groups.map((g, gi) => {
       const dis = !!(lockedEng && lockedEng !== g.id);
-      const head = `<div class="khud__popGrp${gi > 0 ? " khud__popSep" : ""}"><span>${esc(g.title)}</span>${dis ? '<span class="khud__popLock">需新会话</span>' : ""}</div>`;
+      const rightTag = dis ? '<span class="khud__popLock">需新会话</span>' : (g.meta ? `<span class="khud__popMeta">${esc(g.meta)}</span>` : "");
+      const head = `<div class="khud__popGrp${gi > 0 ? " khud__popSep" : ""}"><span>${esc(g.title)}</span>${rightTag}</div>`;
       const rowsHtml = g.items.map((m) => {
         const cur = isModelOptionCurrent(m);
         return `<button type="button" class="khud__popItem${cur ? " is-cur" : ""}${dis ? " is-locked" : ""}" data-mkey="${esc(m.key)}"${dis ? ' aria-disabled="true"' : ""}><i class="khud__popDot" aria-hidden="true"></i><span class="khud__popLbl">${esc(m.label || m.title)}</span><span class="khud__popSub">${cur ? "当前" : esc(m.sub)}</span></button>`;
@@ -2200,26 +2264,40 @@ html.khud-lock{overscroll-behavior:none}
     }).join("");
   }
   function openModelPop() {
-    if (!aiPopEl || !aiModelBtn) return;
+    if (!aiPopEl || !aiModelBtn || !root) return;
+    if (aiPopRaf) { cancelAnimationFrame(aiPopRaf); aiPopRaf = 0; }
     renderModelPop();
+    aiPopEl.style.transition = "none";
+    aiPopEl.classList.remove("is-open");
+    const rootR = root.getBoundingClientRect();
     const rect = aiModelBtn.getBoundingClientRect();
-    const popW = Math.min(236, window.innerWidth - 24);
-    const left = Math.max(12, Math.min(rect.left, window.innerWidth - popW - 12));
+    const popW = Math.min(232, rootR.width - 24);
+    const left = Math.max(12, Math.min(rect.left - rootR.left, rootR.width - popW - 12));
     aiPopEl.style.left = `${Math.round(left)}px`;
     aiPopEl.style.top = "";
     aiPopEl.style.bottom = "";
-    const spaceAbove = rect.top - 12;
-    const estH = aiPopEl.scrollHeight || 240;
-    if (spaceAbove >= estH || spaceAbove >= window.innerHeight - rect.bottom) {
+    const estH = aiPopEl.offsetHeight || 220;
+    const spaceAbove = rect.top - rootR.top - 12;
+    const spaceBelow = rootR.bottom - rect.bottom - 12;
+    if (spaceAbove >= estH || spaceAbove >= spaceBelow) {
       aiPopEl.classList.remove("is-down");
-      aiPopEl.style.bottom = `${Math.round(window.innerHeight - rect.top + 8)}px`;
+      aiPopEl.style.bottom = `${Math.round(rootR.bottom - rect.top + 8)}px`;
     } else {
       aiPopEl.classList.add("is-down");
-      aiPopEl.style.top = `${Math.round(rect.bottom + 8)}px`;
+      aiPopEl.style.top = `${Math.round(rect.bottom - rootR.top + 8)}px`;
     }
+    void aiPopEl.offsetHeight;
+    void getComputedStyle(aiPopEl).transform;
+    aiPopEl.style.transition = "";
     aiPopOpen = true;
     aiModelBtn.classList.add("is-open");
-    requestAnimationFrame(() => { if (aiPopEl && aiPopOpen) aiPopEl.classList.add("is-open"); });
+    aiModelBtn.setAttribute("aria-expanded", "true");
+    aiPopRaf = requestAnimationFrame(() => {
+      aiPopRaf = requestAnimationFrame(() => {
+        aiPopRaf = 0;
+        if (aiPopEl && aiPopOpen) aiPopEl.classList.add("is-open");
+      });
+    });
   }
   function toggleModelPop() {
     if (aiPopOpen) closeModelPop();
@@ -2229,22 +2307,24 @@ html.khud-lock{overscroll-behavior:none}
   async function switchAiModel(cfg) {
     const lockedEng = currentLockedEngine();
     if (lockedEng && lockedEng !== cfg.engine) {
+      closeModelPop();
       shakeBox();
       flashAiStat(lockedEng === "agy" ? "AGY 对话无法切至 Flash，请先点新会话" : "Flash 对话无法切至 AGY，请先点新会话", 2400);
       return;
     }
     closeModelPop();
     setLoading(true);
-    updateStatus(`切换 ${cfg.title}…`);
+    if (aiModelBtn) aiModelBtn.classList.add("is-swap");
     try {
       const body = { engine: cfg.engine };
       if (cfg.effort) body.effort = cfg.effort;
       if (cfg.agyModel) body.agyModel = cfg.agyModel;
       const r = await agentFetch("/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       setLoading(false);
-      if (r.status === 401) { clearAuth(); startAuth({ type: "ai" }); return; }
+      if (r.status === 401) { if (aiModelBtn) aiModelBtn.classList.remove("is-swap"); clearAuth(); startAuth({ type: "ai" }); return; }
       const d = await r.json().catch(() => ({}));
       if (r.status === 409 && d.error === "ENGINE_LOCKED") {
+        if (aiModelBtn) aiModelBtn.classList.remove("is-swap");
         aiState.engineLocked = true;
         aiState.lockedEngine = d.sessionEngine || aiState.engine;
         shakeBox();
@@ -2263,15 +2343,21 @@ html.khud-lock{overscroll-behavior:none}
         aiState.showHelp = false;
         const label = shortModelName(aiState.model, aiState.engine, aiState.effort);
         pushLog("ai /m", label);
-        input.value = "";
-        syncClearBtn();
-        render([], "", "");
+        if (input.value.trim() || rows.length) {
+          input.value = "";
+          syncClearBtn();
+          render([], "", "");
+        }
+        renderAiFooterTelemetry();
+        requestAnimationFrame(() => { if (aiModelBtn) aiModelBtn.classList.remove("is-swap"); });
         scheduleAiRender({ head: true });
       } else {
+        if (aiModelBtn) aiModelBtn.classList.remove("is-swap");
         flashAiStat(`切换失败 ${r.status}`);
       }
     } catch {
       setLoading(false);
+      if (aiModelBtn) aiModelBtn.classList.remove("is-swap");
       flashAiStat("offline");
     }
   }
@@ -2857,6 +2943,10 @@ html.khud-lock{overscroll-behavior:none}
       aiState.sessionsCount = Number(d.sessionsCount) || 0;
       aiState.archivedCount = Number(d.archivedCount) || 0;
       if (d.usage && typeof d.usage === "object") aiState.usage = { ...aiState.usage, ...d.usage };
+      if (d.quota && typeof d.quota === "object") aiState.quota = { ...aiState.quota, ...d.quota };
+      if (!quiet && d.engine === "agy" && !(d.quota && d.quota.agy && d.quota.agy.weekly)) {
+        setTimeout(() => { if (isOpen && mode === "ai" && !aiState.running) syncAiState({ quiet: true }); }, 2800);
+      }
       aiState.history = Array.isArray(d.history) ? d.history : [];
       aiState.running = !!d.running;
       aiState.err = d.configured || aiState.engine === "agy" ? "" : "服务器尚未配置有效 DeepSeek API Key";
@@ -3182,13 +3272,17 @@ html.khud-lock{overscroll-behavior:none}
         <div class="khud__foot">
           <span class="khud__statL"></span>
           <span class="khud__aiFootL" hidden>
-            <button type="button" class="khud__fBtn khud__fModel" data-ai-act="model" title="切换档位 / 引擎 (/m)"></button>
+            <button type="button" class="khud__fBtn khud__fModel" data-ai-act="model" aria-haspopup="menu" aria-expanded="false" title="切换模型 / 档位 (/m)"></button>
+            <span class="khud__fDiv" aria-hidden="true"></span>
             <span class="khud__aiStat" hidden>
-              <span class="khud__fSep" aria-hidden="true">·</span>
-              <span class="khud__ctxTxt"></span>
-              <i class="khud__ctxBar" aria-hidden="true"><b class="khud__ctxFill"></b></i>
-              <span class="khud__ctxPct"></span>
-              <span class="khud__tokSub"></span>
+              <span class="khud__ring" hidden>
+                <svg viewBox="0 0 18 18" width="14" height="14" aria-hidden="true">
+                  <circle class="khud__ringBg" cx="9" cy="9" r="6.2"/>
+                  <circle class="khud__ringFg" cx="9" cy="9" r="6.2"/>
+                </svg>
+              </span>
+              <span class="khud__tokTxt"><span class="khud__tokNum">0 / 1M</span><span class="khud__tokUnit"> 个 token</span></span>
+              <span class="khud__bal" hidden></span>
             </span>
           </span>
           <span class="khud__aiFoot" hidden>
@@ -3219,10 +3313,11 @@ html.khud-lock{overscroll-behavior:none}
     aiFootL = root.querySelector(".khud__aiFootL");
     aiModelBtn = root.querySelector(".khud__fModel");
     aiStatWrap = root.querySelector(".khud__aiStat");
-    aiCtxTxt = root.querySelector(".khud__ctxTxt");
-    aiCtxFill = root.querySelector(".khud__ctxFill");
-    aiCtxPct = root.querySelector(".khud__ctxPct");
-    aiTokSub = root.querySelector(".khud__tokSub");
+    aiRingWrap = root.querySelector(".khud__ring");
+    aiRingFg = root.querySelector(".khud__ringFg");
+    aiTokTxt = root.querySelector(".khud__tokTxt");
+    aiTokNum = root.querySelector(".khud__tokNum");
+    aiBalEl = root.querySelector(".khud__bal");
     aiPopEl = root.querySelector(".khud__pop");
     aiFootEl = root.querySelector(".khud__aiFoot");
     aiJumpBtn = root.querySelector('[data-ai-act="jump"]');
@@ -3245,6 +3340,7 @@ html.khud-lock{overscroll-behavior:none}
       e.stopPropagation();
       if (btn.classList.contains("is-locked")) {
         const lockedEng = currentLockedEngine();
+        closeModelPop();
         shakeBox();
         flashAiStat(lockedEng === "agy" ? "AGY 对话无法切至 Flash，请先点新会话" : "Flash 对话无法切至 AGY，请先点新会话", 2200);
         return;
@@ -3541,6 +3637,7 @@ html.khud-lock{overscroll-behavior:none}
 
   function syncViewport() {
     if (!isOpen || !root) return;
+    if (aiPopOpen) closeModelPop();
     const vv = window.visualViewport;
     const vh = vv ? vv.height : window.innerHeight;
     const vt = vv ? vv.offsetTop : 0;
