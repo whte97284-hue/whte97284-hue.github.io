@@ -228,23 +228,25 @@ html.khud-lock{overscroll-behavior:none}
 .khud__ai::-webkit-scrollbar{width:3px;height:3px}
 .khud__ai::-webkit-scrollbar-track{background:transparent}
 .khud__ai::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ink) 20%,transparent);border-radius:2px}
-.khud__aiInner{padding:11px 16px 14px;opacity:1;transform:none;transition:opacity .24s cubic-bezier(.16,1,.3,1),transform .24s cubic-bezier(.16,1,.3,1)}
+.khud__aiInner{padding:11px 16px 14px;opacity:1;transform:none;transition:opacity .26s cubic-bezier(.16,1,.3,1),transform .28s cubic-bezier(.16,1,.3,1)}
 .khud__ai.is-empty .khud__aiInner{opacity:0;transform:translate3d(0,3px,0)}
 .khud__aiInner.is-swap{opacity:.18;transform:translate3d(0,2px,0);transition:none}
 .khud__aiHist{margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed var(--rule)}
 .khud__aiHist:empty{display:none}
-.khud__aiTurn{border-left:1.5px solid var(--rule);padding-left:10px;margin:0 0 6px;transition:border-color .2s ease}
+.khud__aiTurn{border-left:1.5px solid var(--rule);padding-left:10px;margin:0 0 6px;transition:border-color .24s ease,margin-bottom .32s cubic-bezier(.16,1,.3,1)}
 .khud__aiTurn:last-child{margin-bottom:0}
-.khud__aiTurn[open]{border-left-color:color-mix(in srgb,var(--thread) 48%,var(--rule));margin-bottom:10px}
-.khud__aiTurn > summary{list-style:none;display:flex;align-items:baseline;justify-content:space-between;gap:10px;cursor:pointer;padding:2px 0;font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11.5px;color:var(--ink-faint);user-select:none;-webkit-user-select:none;transition:color .16s ease}
-.khud__aiTurn > summary::-webkit-details-marker{display:none}
-.khud__aiTurn > summary:hover,.khud__aiTurn[open] > summary{color:var(--ink-soft)}
-.khud__aiTurnQ{min-width:0;display:flex;align-items:baseline;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.khud__aiTurnQ::before{content:"▸";flex:none;opacity:.58;display:inline-block;transition:transform .2s cubic-bezier(.16,1,.3,1)}
-.khud__aiTurn[open] .khud__aiTurnQ::before{transform:rotate(90deg);opacity:.85}
+.khud__aiTurn.is-open{border-left-color:color-mix(in srgb,var(--thread) 48%,var(--rule));margin-bottom:10px}
+.khud__aiTurn.is-open:last-child{margin-bottom:0}
+.khud__aiTurnBtn{width:100%;border:0;background:none;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;padding:2px 0;font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11.5px;line-height:1.45;color:var(--ink-faint);text-align:left;user-select:none;-webkit-user-select:none;transition:color .16s ease}
+.khud__aiTurnBtn:hover,.khud__aiTurn.is-open > .khud__aiTurnBtn{color:var(--ink-soft)}
+.khud__aiTurnQ{min-width:0;display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.khud__aiTurnQ::before{content:"▸";flex:none;opacity:.58;display:inline-block;transition:transform .26s cubic-bezier(.16,1,.3,1),opacity .2s ease}
+.khud__aiTurn.is-open .khud__aiTurnQ::before{transform:rotate(90deg);opacity:.85}
 .khud__aiTurnMeta{flex:none;font-size:10.5px;opacity:.75;white-space:nowrap}
-.khud__aiTurnBody{padding:6px 0 4px}
-.khud__aiTurn[open] > .khud__aiTurnBody{animation:khudDetailIn .22s cubic-bezier(.16,1,.3,1)}
+.khud__aiTurnClip{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .34s cubic-bezier(.16,1,.3,1),opacity .24s cubic-bezier(.16,1,.3,1)}
+.khud__aiTurn.is-open > .khud__aiTurnClip{grid-template-rows:1fr;opacity:1}
+.khud__aiTurnBody{min-height:0;overflow:hidden;padding:0;transform:translate3d(0,-6px,0);transition:padding .34s cubic-bezier(.16,1,.3,1),transform .34s cubic-bezier(.16,1,.3,1)}
+.khud__aiTurn.is-open > .khud__aiTurnClip > .khud__aiTurnBody{padding:6px 0 4px;transform:none}
 .khud__aiPrompt{margin:0 0 8px;font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:12px;line-height:1.55;color:var(--ink-soft);display:flex;gap:6px;align-items:baseline;animation:khudBlockIn .2s cubic-bezier(.16,1,.3,1)}
 .khud__aiPrompt::before{content:">";color:var(--thread);opacity:.78;flex:none}
 .khud__aiPrompt[hidden]{display:none}
@@ -330,23 +332,23 @@ html.khud-lock{overscroll-behavior:none}
 .khud__logOut{color:var(--ink-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .khud__logOut.is-err{color:var(--thread)}
 .khud__logCnt{margin-left:5px;opacity:.6;font-size:10px}
-.khud__foot{flex:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 16px;border-top:1px solid var(--rule);font-family:var(--mono,ui-monospace,Consolas,monospace);font-variant-numeric:tabular-nums;font-size:11px;color:var(--ink-faint);text-align:left;touch-action:none}
-.khud__statL{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.khud__foot{flex:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 16px;border-top:1px solid var(--rule);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;font-variant-numeric:tabular-nums;font-size:11.5px;font-weight:400;line-height:1;letter-spacing:.01em;color:var(--ink-faint);text-align:left;touch-action:none}
+.khud__statL{min-width:0;display:inline-flex;align-items:center;height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .khud__statL[hidden]{display:none}
-.khud__aiFootL{min-width:0;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden}
+.khud__aiFootL{min-width:0;display:inline-flex;align-items:center;gap:8px;height:20px;white-space:nowrap;overflow:hidden}
 .khud__aiFootL[hidden]{display:none}
-.khud__fModel{color:var(--ink-soft);display:inline-flex;align-items:center;gap:4px;transition:color .14s ease,opacity .18s ease}
+.khud__fModel{color:var(--ink-soft);display:inline-flex;align-items:center;gap:4px;height:20px;line-height:1;transition:color .14s ease,opacity .18s ease}
 .khud__fModel.is-swap{opacity:.42}
-.khud__fModel::after{content:"▾";font-size:9px;opacity:.55;transition:transform .22s cubic-bezier(.16,1,.3,1),opacity .18s ease}
-.khud__fModel.is-open::after{transform:rotate(180deg);opacity:.9}
-.khud__fDiv{flex:none;width:1px;height:10px;background:var(--rule);opacity:.85}
-.khud__pop{position:fixed;z-index:165;width:min(232px,calc(100vw - 24px));background:color-mix(in srgb,var(--bg) 97%,transparent);backdrop-filter:blur(18px) saturate(1.1);-webkit-backdrop-filter:blur(18px) saturate(1.1);border:1px solid var(--rule);border-radius:4px;box-shadow:0 16px 42px -16px rgb(6 12 30 / .36);padding:5px 0;font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11.5px;color:var(--ink);text-align:left;visibility:hidden;opacity:0;pointer-events:none;transform:translate3d(0,8px,0) scale(.96);transform-origin:bottom left;will-change:transform,opacity;transition:opacity .19s cubic-bezier(.16,1,.3,1),transform .24s cubic-bezier(.16,1,.3,1),visibility 0s linear .24s}
+.khud__chev{flex:none;width:10px;height:10px;opacity:.55;transition:transform .22s cubic-bezier(.16,1,.3,1),opacity .18s ease}
+.khud__fModel.is-open .khud__chev{transform:rotate(180deg);opacity:.9}
+.khud__fDiv{flex:none;width:1px;height:10px;background:var(--rule);opacity:.9;align-self:center}
+.khud__pop{position:fixed;z-index:165;width:min(232px,calc(100vw - 24px));background:color-mix(in srgb,var(--bg) 97%,transparent);backdrop-filter:blur(18px) saturate(1.1);-webkit-backdrop-filter:blur(18px) saturate(1.1);border:1px solid var(--rule);border-radius:4px;box-shadow:0 16px 42px -16px rgb(6 12 30 / .36);padding:5px 0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;font-variant-numeric:tabular-nums;font-size:12px;color:var(--ink);text-align:left;visibility:hidden;opacity:0;pointer-events:none;transform:translate3d(0,8px,0) scale(.96);transform-origin:bottom left;will-change:transform,opacity;transition:opacity .19s cubic-bezier(.16,1,.3,1),transform .24s cubic-bezier(.16,1,.3,1),visibility 0s linear .24s}
 .khud__pop.is-down{transform:translate3d(0,-8px,0) scale(.96);transform-origin:top left}
 .khud__pop.is-open{visibility:visible;opacity:1;pointer-events:auto;transform:translate3d(0,0,0) scale(1);transition:opacity .2s cubic-bezier(.16,1,.3,1),transform .25s cubic-bezier(.16,1,.3,1),visibility 0s linear 0s}
-.khud__popGrp{padding:5px 12px 3px;font-size:10px;letter-spacing:.04em;color:var(--ink-faint);display:flex;justify-content:space-between;align-items:center}
+.khud__popGrp{padding:5px 12px 3px;font-size:10.5px;letter-spacing:.03em;color:var(--ink-faint);display:flex;justify-content:space-between;align-items:center}
 .khud__popGrp + .khud__popGrp,.khud__popSep{border-top:1px solid var(--rule);margin-top:4px;padding-top:6px}
-.khud__popMeta{font-size:10px;color:var(--ink-faint);opacity:.85}
-.khud__popLock{font-size:9.5px;color:var(--thread);opacity:.78}
+.khud__popMeta{font-size:10.5px;color:var(--ink-faint);opacity:.85}
+.khud__popLock{font-size:10px;color:var(--thread);opacity:.78}
 .khud__popItem{width:100%;display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 12px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:background-color .13s ease,color .13s ease,transform .12s ease}
 .khud__popItem:hover:not(.is-locked){background:color-mix(in srgb,var(--ink) 5%,transparent)}
 .khud__popItem:active:not(.is-locked){transform:scale(.99)}
@@ -355,29 +357,29 @@ html.khud-lock{overscroll-behavior:none}
 .khud__popItem.is-cur .khud__popDot{background:var(--thread)}
 .khud__popItem.is-cur .khud__popLbl{color:var(--ink);font-weight:500}
 .khud__popLbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-soft)}
-.khud__popSub{font-size:10px;color:var(--ink-faint);white-space:nowrap}
-.khud__aiStat{min-width:0;display:inline-flex;align-items:center;gap:6px;color:var(--ink-faint);white-space:nowrap;overflow:hidden}
+.khud__popSub{font-size:10.5px;color:var(--ink-faint);white-space:nowrap}
+.khud__aiStat{min-width:0;display:inline-flex;align-items:center;gap:6px;height:20px;color:var(--ink-faint);white-space:nowrap;overflow:hidden}
 .khud__aiStat[hidden]{display:none}
-.khud__ring{flex:none;width:14px;height:14px;display:inline-flex;align-items:center;justify-content:center;cursor:default;transition:opacity .22s ease}
+.khud__ring{flex:none;width:13px;height:13px;display:inline-flex;align-items:center;justify-content:center;cursor:default;transition:opacity .22s ease}
 .khud__ring[hidden]{display:none}
 .khud__ring.is-pending{opacity:.42}
-.khud__ring svg{width:14px;height:14px;display:block;overflow:visible}
+.khud__ring svg{width:13px;height:13px;display:block;overflow:visible}
 .khud__ringBg{fill:none;stroke:color-mix(in srgb,var(--ink) 13%,transparent);stroke-width:2.5}
 .khud__ringFg{fill:none;stroke:#d49a18;stroke-width:2.5;stroke-linecap:round;transform:rotate(-90deg);transform-origin:9px 9px;stroke-dasharray:38.96;stroke-dashoffset:38.96;transition:stroke-dashoffset .55s cubic-bezier(.16,1,.3,1),stroke .25s ease,stroke-opacity .22s ease}
 html[data-theme="night"] .khud__ringFg,html[data-phase="yoru"]:not([data-theme="day"]) .khud__ringFg{stroke:#f0c43e}
 .khud__ringFg.is-low{stroke:var(--thread)!important}
-.khud__tokTxt{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC",sans-serif;font-size:11.5px;font-variant-numeric:tabular-nums;letter-spacing:.01em;color:var(--ink-faint);line-height:1}
-.khud__bal{font-size:10.5px;color:var(--ink-faint);opacity:.78;margin-left:2px}
+.khud__tokTxt{display:inline-flex;align-items:center;height:20px;font:inherit;line-height:1;color:var(--ink-faint)}
+.khud__bal{display:inline-flex;align-items:center;height:20px;font:inherit;line-height:1;color:var(--ink-faint);opacity:.86}
 .khud__bal[hidden]{display:none}
-.khud__aiFoot{flex:none;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.khud__aiFoot{flex:none;display:inline-flex;align-items:center;gap:7px;height:20px;white-space:nowrap}
 .khud__aiFoot[hidden]{display:none}
-.khud__fBtn{padding:2px 0;border:0;background:none;color:var(--ink-faint);font:inherit;cursor:pointer;white-space:nowrap;transition:color .14s ease,opacity .14s ease}
+.khud__fBtn{display:inline-flex;align-items:center;height:20px;padding:0;border:0;background:none;color:var(--ink-faint);font:inherit;line-height:1;cursor:pointer;white-space:nowrap;transition:color .14s ease,opacity .14s ease}
 .khud__fBtn:hover{color:var(--ink)}
 .khud__fBtn.is-accent{color:var(--thread)}
 .khud__fBtn[hidden]{display:none}
-.khud__fSep{opacity:.38;user-select:none}
+.khud__fSep{display:inline-flex;align-items:center;height:20px;line-height:1;opacity:.42;user-select:none}
 .khud__fSep[hidden]{display:none}
-.khud__statR{flex:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.khud__statR{flex:none;display:inline-flex;align-items:center;gap:6px;height:20px;line-height:1;white-space:nowrap}
 .khud__statR[hidden]{display:none}
 .khud__statR::before{content:"";width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.45;transition:background-color .2s ease,opacity .2s ease}
 .khud__statR[data-on="1"]::before{background:#5a8f69;opacity:.9}
@@ -392,10 +394,10 @@ html[data-theme="night"] .khud__ringFg,html[data-phase="yoru"]:not([data-theme="
   .khud__log{max-height:80px;padding:6px 14px}
   .khud__foot{padding:7px 14px;gap:8px}
   .khud__aiFoot{gap:7px}
-  .khud__tokUnit,.khud__bal{display:none}
+  .khud__tokUnit,.khud__bal,.khud__balSep{display:none}
 }
 @media (prefers-reduced-motion:reduce){
-  .khud,.khud__box,.khud__cursor,.khud__listWrap,.khud__prompt,.khud__clr,.khud__item,.khud__sub,.khud__aiCur,.khud__aiInner,.khud__aiTurn,.khud__aiThink,.khud__aiTool,.khud__pop,.khud__ringFg,.khud__fModel,.khud__fModel::after,.khud__md > .is-in{transition:none!important;animation:none!important}
+  .khud,.khud__box,.khud__cursor,.khud__listWrap,.khud__prompt,.khud__clr,.khud__item,.khud__sub,.khud__aiCur,.khud__aiInner,.khud__aiTurn,.khud__aiTurnClip,.khud__aiTurnBody,.khud__aiTurnQ::before,.khud__aiThink,.khud__aiTool,.khud__pop,.khud__ringFg,.khud__fModel,.khud__chev,.khud__md > .is-in{transition:none!important;animation:none!important}
   .khud__bar.is-loading::after,.khud__log li.is-new,.khud__aiTurn[open] > .khud__aiTurnBody,.khud__aiThink[open] > .khud__aiThinkBody,.khud__aiToolsFold[open] > .khud__aiToolsFoldBody{animation:none!important}
 }
 `;
@@ -467,7 +469,7 @@ html[data-theme="night"] .khud__ringFg,html[data-phase="yoru"]:not([data-theme="
 
   /* ---------- DOM 与终端状态 ---------- */
   let root, boxEl, barEl, promptEl, input, clearBtn, listWrap, cursorEl, listEl, aiEl, logEl, statLeft, statRight;
-  let aiFootL, aiModelBtn, aiStatWrap, aiRingWrap, aiRingFg, aiTokTxt, aiTokNum, aiBalEl, aiPopEl;
+  let aiFootL, aiModelBtn, aiModelLbl, aiStatWrap, aiRingWrap, aiRingFg, aiTokTxt, aiTokNum, aiBalSep, aiBalEl, aiPopEl;
   let aiFootEl, aiJumpBtn, aiCtxBtn, aiCtxSep, aiSessBtn, aiNewBtn;
   let rows = [], active = 0, isOpen = false, remoteTimer = 0, remoteSeq = 0;
   let mode = "normal"; // normal | auth | vault | file | ops | confirm | ai
@@ -586,7 +588,8 @@ html[data-theme="night"] .khud__ringFg,html[data-phase="yoru"]:not([data-theme="
   function renderAiFooterTelemetry() {
     if (!aiFootL) return;
     const label = shortModelName(aiState.model, aiState.engine, aiState.effort);
-    if (aiModelBtn) aiModelBtn.textContent = label;
+    if (aiModelLbl) aiModelLbl.textContent = label;
+    else if (aiModelBtn) aiModelBtn.textContent = label;
     const u = aiState.usage || {};
     const ctx = Number(u.ctxTokens) || 0;
     const lim = Number(u.ctxLimit) || 1000000;
@@ -627,12 +630,12 @@ html[data-theme="night"] .khud__ringFg,html[data-phase="yoru"]:not([data-theme="
       }
       if (aiTokNum) aiTokNum.textContent = `${fmtTok(ctx)} / ${fmtTok(lim)}`;
       if (aiBalEl) {
-        if (!isAgy && dsQ && dsQ.total) {
-          aiBalEl.hidden = false;
+        const showBal = !isAgy && !!(dsQ && dsQ.total);
+        if (aiBalSep) aiBalSep.hidden = !showBal;
+        aiBalEl.hidden = !showBal;
+        if (showBal) {
           aiBalEl.textContent = `¥${dsQ.total}`;
           aiBalEl.title = `DeepSeek 实时余额 ¥${dsQ.total} ${dsQ.currency || "CNY"}`;
-        } else {
-          aiBalEl.hidden = true;
         }
       }
       const pct = Math.min(100, (ctx / lim) * 100);
@@ -1818,7 +1821,8 @@ html[data-theme="night"] .khud__ringFg,html[data-phase="yoru"]:not([data-theme="
     aiEl.style.height = h <= 0.4 ? "0px" : `${h.toFixed(1)}px`;
     const needScroll = nat > aiCapH + 1;
     aiEl.style.overflowY = needScroll ? "auto" : "hidden";
-    if (needScroll && aiScrollLock) {
+    const autoFollow = aiScrollLock && (aiState.running || !!aiStreamRaf);
+    if (needScroll && autoFollow) {
       const maxTop = Math.max(0, aiEl.scrollHeight - aiEl.clientHeight);
       const rem = maxTop - aiEl.scrollTop;
       if (Math.abs(rem) < 1.2 || prefersReducedMotion()) aiEl.scrollTop = maxTop;
@@ -1837,7 +1841,8 @@ html[data-theme="night"] .khud__ringFg,html[data-phase="yoru"]:not([data-theme="
     const dt = dtMs / 1000;
     const x0 = aiCurH - aiTargetH;
     const needScroll = nat > aiCapH + 1;
-    const scrollRem = (needScroll && aiScrollLock) ? Math.abs(Math.max(0, aiEl.scrollHeight - aiEl.clientHeight) - aiEl.scrollTop) : 0;
+    const autoFollow = aiScrollLock && (aiState.running || !!aiStreamRaf);
+    const scrollRem = (needScroll && autoFollow) ? Math.abs(Math.max(0, aiEl.scrollHeight - aiEl.clientHeight) - aiEl.scrollTop) : 0;
 
     if ((Math.abs(x0) < 0.45 && Math.abs(aiVelH) < 4) || prefersReducedMotion()) {
       aiCurH = aiTargetH;
@@ -1850,7 +1855,7 @@ html[data-theme="night"] .khud__ringFg,html[data-phase="yoru"]:not([data-theme="
       }
       return;
     }
-    const omega = 13.5;
+    const omega = 15.5;
     const exp = Math.exp(-omega * dt);
     const x1 = (x0 + (aiVelH + omega * x0) * dt) * exp;
     const v1 = (aiVelH - omega * (aiVelH + omega * x0) * dt) * exp;
@@ -1870,7 +1875,8 @@ html[data-theme="night"] .khud__ringFg,html[data-phase="yoru"]:not([data-theme="
       return;
     }
     const needScroll = nat > aiCapH + 1;
-    const scrollRem = (needScroll && aiScrollLock) ? Math.abs(Math.max(0, aiEl.scrollHeight - aiEl.clientHeight) - aiEl.scrollTop) : 0;
+    const autoFollow = aiScrollLock && (aiState.running || !!aiStreamRaf);
+    const scrollRem = (needScroll && autoFollow) ? Math.abs(Math.max(0, aiEl.scrollHeight - aiEl.clientHeight) - aiEl.scrollTop) : 0;
     if (Math.abs(aiTargetH - aiCurH) < 0.45 && Math.abs(aiVelH) < 4 && scrollRem < 1.2) {
       applyAiHeight(aiTargetH, nat, 16);
       return;
@@ -2036,12 +2042,16 @@ html[data-theme="night"] .khud__ringFg,html[data-phase="yoru"]:not([data-theme="
       if (e.deltaY < 0) { aiScrollLock = false; syncAiMask(); }
     }, { passive: true });
     aiDom.thinkSum.addEventListener("click", () => { aiState.userToggledThink = true; });
-    aiDom.hist.addEventListener("toggle", (e) => {
-      const det = e.target;
-      if (!det || !det.classList || !det.classList.contains("khud__aiTurn")) return;
-      if (det.open && det.dataset.rendered !== "1") hydrateHistoryTurn(det);
-      syncAiHeight(false);
-    }, true);
+    aiDom.hist.addEventListener("click", (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest(".khud__aiTurnBtn") : null;
+      if (!btn) return;
+      const turnEl = btn.closest(".khud__aiTurn");
+      if (!turnEl) return;
+      e.preventDefault();
+      setTurnOpen(turnEl, turnEl.dataset.open !== "1", false);
+      syncAiCtxBtnState();
+    });
+    aiDom.hist.addEventListener("toggle", () => { syncAiHeight(false); }, true);
     aiDom.tools.addEventListener("toggle", () => { syncAiHeight(false); }, true);
     aiEl.addEventListener("click", (e) => {
       const copyBtn = e.target && e.target.closest ? e.target.closest(".khud__copy") : null;
@@ -2059,17 +2069,56 @@ html[data-theme="night"] .khud__ringFg,html[data-phase="yoru"]:not([data-theme="
     return aiDom;
   }
 
-  function hydrateHistoryTurn(det) {
-    const idx = +det.dataset.idx;
+  function hydrateHistoryTurn(turnEl) {
+    const idx = +turnEl.dataset.idx;
     const t = aiState.history[idx];
-    const box = det.querySelector(".khud__aiTurnBody");
+    const box = turnEl.querySelector(".khud__aiTurnBody");
     if (!t || !box) return;
     let html = "";
     if (Array.isArray(t.tools) && t.tools.length) html += `<div class="khud__aiTools">${renderToolsHtml(t.tools)}</div>`;
     if (t.thinking) html += `<details class="khud__aiThink"><summary>思考过程</summary><div class="khud__aiThinkBody">${esc(t.thinking)}</div></details>`;
     html += `<div class="khud__md">${renderMd(t.reply || "（无正文输出）")}</div>`;
     box.innerHTML = html;
-    det.dataset.rendered = "1";
+    turnEl.dataset.rendered = "1";
+  }
+
+  function setTurnOpen(turnEl, wantOpen, instant = false) {
+    if (!turnEl) return;
+    const next = !!wantOpen;
+    if ((turnEl.dataset.open === "1") === next && turnEl.classList.contains("is-open") === next) return;
+    turnEl.dataset.open = next ? "1" : "0";
+    const btn = turnEl.querySelector(".khud__aiTurnBtn");
+    if (next && turnEl.dataset.rendered !== "1") hydrateHistoryTurn(turnEl);
+    if (btn) btn.setAttribute("aria-expanded", String(next));
+    if (!aiState.running) aiScrollLock = false;
+    if (instant || prefersReducedMotion()) {
+      const clip = turnEl.querySelector(".khud__aiTurnClip");
+      if (clip) clip.style.transition = "none";
+      turnEl.classList.toggle("is-open", next);
+      if (clip) { void clip.offsetHeight; clip.style.transition = ""; }
+      syncAiHeight(instant);
+      return;
+    }
+    if (next) {
+      void turnEl.offsetHeight;
+      requestAnimationFrame(() => {
+        if (!turnEl.isConnected || turnEl.dataset.open !== "1") return;
+        turnEl.classList.add("is-open");
+        syncAiHeight(false);
+      });
+    } else {
+      turnEl.classList.remove("is-open");
+      syncAiHeight(false);
+    }
+  }
+
+  function syncAiCtxBtnState() {
+    if (!aiDom || !aiDom.hist || !aiCtxBtn) return;
+    const turns = Array.from(aiDom.hist.querySelectorAll(".khud__aiTurn"));
+    if (!turns.length) return;
+    const allOpen = turns.every((el) => el.dataset.open === "1");
+    aiState.ctxExpanded = allOpen;
+    aiCtxBtn.textContent = allOpen ? "收起" : `上下文(${turns.length})`;
   }
 
   function scheduleAiRender(flags = { head: true, hist: true, prompt: true, tools: true, think: true, body: true, scroll: true }) {
@@ -2108,7 +2157,7 @@ html[data-theme="night"] .khud__ringFg,html[data-phase="yoru"]:not([data-theme="
 
     if (aiDirty.hist) {
       aiDirty.hist = false;
-      const sig = `${aiState.sessionId || "new"}|${histTurns.map((t) => t.id || t.ts).join(",")}|${aiState.ctxExpanded ? 1 : 0}`;
+      const sig = `${aiState.sessionId || "new"}|${histTurns.map((t) => t.id || t.ts).join(",")}`;
       if (sig !== aiHistSig) {
         aiHistSig = sig;
         if (!histTurns.length) {
@@ -2117,10 +2166,10 @@ html[data-theme="night"] .khud__ringFg,html[data-phase="yoru"]:not([data-theme="
           d.hist.innerHTML = histTurns.map((t, i) => {
             const toolsN = Array.isArray(t.tools) ? t.tools.length : 0;
             const meta = [toolsN ? `${toolsN} 调用` : "", t.ms ? fmtMs(t.ms) : ""].filter(Boolean).join(" · ");
-            return `<details class="khud__aiTurn" data-idx="${i}"${aiState.ctxExpanded ? " open" : ""}><summary><span class="khud__aiTurnQ">${esc((t.prompt || "").replace(/\s+/g, " "))}</span><span class="khud__aiTurnMeta">${esc(meta)}</span></summary><div class="khud__aiTurnBody"></div></details>`;
+            return `<div class="khud__aiTurn${aiState.ctxExpanded ? " is-open" : ""}" data-idx="${i}" data-open="${aiState.ctxExpanded ? "1" : "0"}"><button type="button" class="khud__aiTurnBtn" aria-expanded="${aiState.ctxExpanded ? "true" : "false"}"><span class="khud__aiTurnQ">${esc((t.prompt || "").replace(/\s+/g, " "))}</span><span class="khud__aiTurnMeta">${esc(meta)}</span></button><div class="khud__aiTurnClip"><div class="khud__aiTurnBody"></div></div></div>`;
           }).join("");
           if (aiState.ctxExpanded) {
-            d.hist.querySelectorAll(".khud__aiTurn").forEach((det) => hydrateHistoryTurn(det));
+            d.hist.querySelectorAll(".khud__aiTurn").forEach((el) => hydrateHistoryTurn(el));
           }
         }
       }
@@ -2212,9 +2261,17 @@ html[data-theme="night"] .khud__ringFg,html[data-phase="yoru"]:not([data-theme="
     }, ms);
   }
   function toggleAiCtx() {
-    aiState.ctxExpanded = !aiState.ctxExpanded;
-    aiHistSig = "";
-    scheduleAiRender({ head: true, hist: true });
+    const next = !aiState.ctxExpanded;
+    aiState.ctxExpanded = next;
+    const d = ensureAiDom();
+    const turns = d && d.hist ? Array.from(d.hist.querySelectorAll(".khud__aiTurn")) : [];
+    if (turns.length) {
+      if (aiCtxBtn) aiCtxBtn.textContent = next ? "收起" : `上下文(${turns.length})`;
+      turns.forEach((el) => setTurnOpen(el, next, false));
+    } else {
+      aiHistSig = "";
+      scheduleAiRender({ head: true, hist: true });
+    }
     updateStatus();
   }
   function showAiHelp() {
@@ -3272,16 +3329,17 @@ html[data-theme="night"] .khud__ringFg,html[data-phase="yoru"]:not([data-theme="
         <div class="khud__foot">
           <span class="khud__statL"></span>
           <span class="khud__aiFootL" hidden>
-            <button type="button" class="khud__fBtn khud__fModel" data-ai-act="model" aria-haspopup="menu" aria-expanded="false" title="切换模型 / 档位 (/m)"></button>
+            <button type="button" class="khud__fBtn khud__fModel" data-ai-act="model" aria-haspopup="menu" aria-expanded="false" title="切换模型 / 档位 (/m)"><span class="khud__fModelLbl"></span><svg class="khud__chev" viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2.2 3.6 5 6.4 7.8 3.6" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <span class="khud__fDiv" aria-hidden="true"></span>
             <span class="khud__aiStat" hidden>
               <span class="khud__ring" hidden>
-                <svg viewBox="0 0 18 18" width="14" height="14" aria-hidden="true">
+                <svg viewBox="0 0 18 18" width="13" height="13" aria-hidden="true">
                   <circle class="khud__ringBg" cx="9" cy="9" r="6.2"/>
                   <circle class="khud__ringFg" cx="9" cy="9" r="6.2"/>
                 </svg>
               </span>
               <span class="khud__tokTxt"><span class="khud__tokNum">0 / 1M</span><span class="khud__tokUnit"> 个 token</span></span>
+              <span class="khud__fSep khud__balSep" hidden aria-hidden="true">·</span>
               <span class="khud__bal" hidden></span>
             </span>
           </span>
@@ -3312,11 +3370,13 @@ html[data-theme="night"] .khud__ringFg,html[data-phase="yoru"]:not([data-theme="
     statRight = root.querySelector(".khud__statR");
     aiFootL = root.querySelector(".khud__aiFootL");
     aiModelBtn = root.querySelector(".khud__fModel");
+    aiModelLbl = root.querySelector(".khud__fModelLbl");
     aiStatWrap = root.querySelector(".khud__aiStat");
     aiRingWrap = root.querySelector(".khud__ring");
     aiRingFg = root.querySelector(".khud__ringFg");
     aiTokTxt = root.querySelector(".khud__tokTxt");
     aiTokNum = root.querySelector(".khud__tokNum");
+    aiBalSep = root.querySelector(".khud__balSep");
     aiBalEl = root.querySelector(".khud__bal");
     aiPopEl = root.querySelector(".khud__pop");
     aiFootEl = root.querySelector(".khud__aiFoot");
