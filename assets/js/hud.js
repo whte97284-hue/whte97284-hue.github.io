@@ -324,7 +324,7 @@ html.khud-lock{overscroll-behavior:none}
   let rows = [], active = 0, isOpen = false, remoteTimer = 0, remoteSeq = 0;
   let mode = "normal"; // normal | auth | vault | file | ops | confirm | ai
   let authTarget = null, authBusy = false, lastInputAt = 0, lastKeyNavAt = 0, confirmDel = null;
-  const aiState = { running: false, model: "deepseek-chat", engine: "claude", sessionId: null, skills: [], controller: null, prompt: "", text: "", thinking: "", tools: [], err: "" };
+  const aiState = { running: false, model: "deepseek-v4-pro", engine: "claude", sessionId: null, skills: [], controller: null, prompt: "", text: "", thinking: "", tools: [], err: "" };
   let logs = (() => {
     try { const j = JSON.parse(sessionStorage.getItem(LOG_KEY) || "[]"); return Array.isArray(j) ? j.slice(-12) : []; } catch (e) { return []; }
   })();
@@ -1387,15 +1387,16 @@ html.khud-lock{overscroll-behavior:none}
     if (text.startsWith("/m ")) {
       const arg = text.slice(3).trim().toLowerCase();
       const map = {
-        chat: { engine: "claude", model: "deepseek-chat" },
-        reasoner: { engine: "claude", model: "deepseek-reasoner" },
-        r1: { engine: "claude", model: "deepseek-reasoner" },
+        pro: { engine: "claude", model: "deepseek-v4-pro" },
         v4: { engine: "claude", model: "deepseek-v4-pro" },
         flash: { engine: "claude", model: "deepseek-flash" },
+        fast: { engine: "claude", model: "deepseek-flash" },
+        chat: { engine: "claude", model: "deepseek-chat" },
+        reasoner: { engine: "claude", model: "deepseek-reasoner" },
         agy: { engine: "agy" },
       };
       const cfg = map[arg];
-      if (!cfg) { updateStatus("可选: chat / reasoner / v4 / agy"); return; }
+      if (!cfg) { updateStatus("可选: pro / flash / agy"); return; }
       const r = await agentFetch("/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cfg) });
       const d = await r.json().catch(() => ({}));
       if (r.ok && d.ok) {
