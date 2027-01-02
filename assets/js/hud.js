@@ -172,13 +172,13 @@
 html.khud-lock{overscroll-behavior:none}
 .khud{position:fixed;top:0;left:0;right:0;height:100dvh;z-index:160;display:grid;place-items:start center;padding:clamp(56px,13vh,140px) 16px 24px;background:color-mix(in srgb,var(--bg) 28%,rgb(6 12 30 / .28));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;pointer-events:none;touch-action:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;transition:opacity .18s cubic-bezier(.16,1,.3,1)}
 .khud.is-open{opacity:1;pointer-events:auto}
-.khud__box{width:min(92vw,540px);max-height:calc(100% - 8px);display:flex;flex-direction:column;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(18px) saturate(1.1);-webkit-backdrop-filter:blur(18px) saturate(1.1);color:var(--ink);border:1px solid var(--rule);border-radius:3px;box-shadow:0 28px 80px -28px rgb(6 12 30 / .38),inset 0 1px 0 color-mix(in srgb,var(--ink) 4%,transparent);overflow:hidden;transform:translateY(-6px) scale(.99);will-change:transform,opacity;transition:transform .22s cubic-bezier(.16,1,.3,1),width .26s cubic-bezier(.16,1,.3,1)}
+.khud__box{width:min(92vw,540px);max-height:calc(100% - 8px);display:flex;flex-direction:column;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(18px) saturate(1.1);-webkit-backdrop-filter:blur(18px) saturate(1.1);color:var(--ink);border:1px solid var(--rule);border-radius:3px;box-shadow:0 28px 80px -28px rgb(6 12 30 / .38),inset 0 1px 0 color-mix(in srgb,var(--ink) 4%,transparent);overflow:hidden;transform:translateY(-6px) scale(.99);will-change:transform,opacity;transition:transform .24s cubic-bezier(.16,1,.3,1),width .3s cubic-bezier(.16,1,.3,1)}
 .khud__box.is-ai{width:min(94vw,660px)}
 .khud__box.is-ai .khud__log{display:none}
 .khud.is-open .khud__box{transform:none}
 .khud__box.is-shake{animation:khudShake .24s cubic-bezier(.36,.07,.19,.97)}
 .khud__bar{position:relative;flex:none;display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--rule);touch-action:none}
-.khud__bar::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--thread),transparent);opacity:0;transform:translateX(-100%);pointer-events:none}
+.khud__bar::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--thread),transparent);opacity:0;transform:translateX(-100%);pointer-events:none;transition:opacity .24s ease}
 .khud__bar.is-loading::after{opacity:.72;animation:khudLoad 1.05s cubic-bezier(.4,0,.2,1) infinite}
 .khud__prompt{flex:none;color:var(--thread);font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:13.5px;font-weight:600;line-height:1;transition:opacity .14s ease}
 .khud__prompt.is-swap{opacity:.35}
@@ -187,7 +187,7 @@ html.khud-lock{overscroll-behavior:none}
 .khud__clr.is-show{opacity:.65;pointer-events:auto;transform:none}
 .khud__clr:hover{opacity:1;color:var(--ink)}
 .khud__clr:active{transform:scale(.9)}
-.khud__listWrap{position:relative;flex:0 1 auto;min-height:0;overflow:hidden;transition:height .18s cubic-bezier(.16,1,.3,1)}
+.khud__listWrap{position:relative;flex:0 1 auto;min-height:0;overflow:hidden;transition:height .22s cubic-bezier(.16,1,.3,1)}
 .khud__listWrap.is-empty{display:none}
 .khud__cursor{position:absolute;left:0;top:0;width:2px;height:20px;background:var(--thread);pointer-events:none;opacity:0;transform:translate3d(0,0,0);transition:transform .15s cubic-bezier(.16,1,.3,1),height .15s cubic-bezier(.16,1,.3,1),opacity .14s ease;z-index:2}
 .khud__list{position:relative;list-style:none;margin:0;padding:4px 0;max-height:min(48vh,320px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;text-align:left;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 18%,transparent) transparent;transition:opacity .16s ease}
@@ -228,47 +228,65 @@ html.khud-lock{overscroll-behavior:none}
 .khud__ai::-webkit-scrollbar{width:3px;height:3px}
 .khud__ai::-webkit-scrollbar-track{background:transparent}
 .khud__ai::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ink) 20%,transparent);border-radius:2px}
-.khud__aiInner{padding:11px 16px 14px;opacity:1;transition:opacity .2s cubic-bezier(.16,1,.3,1)}
-.khud__ai.is-empty .khud__aiInner{opacity:0}
+.khud__aiInner{padding:11px 16px 14px;opacity:1;transform:none;transition:opacity .24s cubic-bezier(.16,1,.3,1),transform .24s cubic-bezier(.16,1,.3,1)}
+.khud__ai.is-empty .khud__aiInner{opacity:0;transform:translate3d(0,3px,0)}
+.khud__aiInner.is-swap{opacity:.18;transform:translate3d(0,2px,0);transition:none}
 .khud__aiHist{margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed var(--rule)}
 .khud__aiHist:empty{display:none}
-.khud__aiTurn{border-left:1.5px solid var(--rule);padding-left:10px;margin:0 0 6px;transition:border-color .16s ease}
+.khud__aiTurn{border-left:1.5px solid var(--rule);padding-left:10px;margin:0 0 6px;transition:border-color .2s ease}
 .khud__aiTurn:last-child{margin-bottom:0}
 .khud__aiTurn[open]{border-left-color:color-mix(in srgb,var(--thread) 48%,var(--rule));margin-bottom:10px}
-.khud__aiTurn > summary{list-style:none;display:flex;align-items:baseline;justify-content:space-between;gap:10px;cursor:pointer;padding:2px 0;font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11.5px;color:var(--ink-faint);user-select:none;-webkit-user-select:none;transition:color .14s ease}
+.khud__aiTurn > summary{list-style:none;display:flex;align-items:baseline;justify-content:space-between;gap:10px;cursor:pointer;padding:2px 0;font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11.5px;color:var(--ink-faint);user-select:none;-webkit-user-select:none;transition:color .16s ease}
 .khud__aiTurn > summary::-webkit-details-marker{display:none}
 .khud__aiTurn > summary:hover,.khud__aiTurn[open] > summary{color:var(--ink-soft)}
-.khud__aiTurnQ{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.khud__aiTurnQ::before{content:"▸ ";opacity:.6;display:inline-block;width:1.1em}
-.khud__aiTurn[open] .khud__aiTurnQ::before{content:"▾ "}
+.khud__aiTurnQ{min-width:0;display:flex;align-items:baseline;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.khud__aiTurnQ::before{content:"▸";flex:none;opacity:.58;display:inline-block;transition:transform .2s cubic-bezier(.16,1,.3,1)}
+.khud__aiTurn[open] .khud__aiTurnQ::before{transform:rotate(90deg);opacity:.85}
 .khud__aiTurnMeta{flex:none;font-size:10.5px;opacity:.75;white-space:nowrap}
 .khud__aiTurnBody{padding:6px 0 4px}
-.khud__aiPrompt{margin:0 0 8px;font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:12px;line-height:1.55;color:var(--ink-soft);display:flex;gap:6px;align-items:baseline}
+.khud__aiTurn[open] > .khud__aiTurnBody{animation:khudDetailIn .22s cubic-bezier(.16,1,.3,1)}
+.khud__aiPrompt{margin:0 0 8px;font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:12px;line-height:1.55;color:var(--ink-soft);display:flex;gap:6px;align-items:baseline;animation:khudBlockIn .2s cubic-bezier(.16,1,.3,1)}
 .khud__aiPrompt::before{content:">";color:var(--thread);opacity:.78;flex:none}
 .khud__aiPrompt[hidden]{display:none}
-.khud__aiTools{margin:0 0 8px;padding:2px 0 2px 10px;border-left:1.5px solid var(--rule);display:flex;flex-direction:column;gap:3px;font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11px;line-height:1.45}
+.khud__aiTools{margin:0 0 8px;padding:2px 0 2px 10px;border-left:1.5px solid var(--rule);display:flex;flex-direction:column;gap:4px;font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11px;line-height:1.48}
 .khud__aiTools:empty{display:none}
-.khud__aiTool{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:7px;align-items:baseline}
-.khud__aiBadge{font-size:10px;letter-spacing:.03em;padding:0 4px;border-radius:2px;border:1px solid var(--rule);color:var(--ink-faint);line-height:1.45;text-transform:lowercase}
+.khud__aiToolsFold{margin-bottom:2px}
+.khud__aiToolsFold > summary{list-style:none;cursor:pointer;color:var(--ink-faint);font-size:10.5px;user-select:none;-webkit-user-select:none;transition:color .15s ease}
+.khud__aiToolsFold > summary::-webkit-details-marker{display:none}
+.khud__aiToolsFold > summary:hover{color:var(--ink-soft)}
+.khud__aiToolsFold > summary::before{content:"▸";display:inline-block;margin-right:5px;opacity:.58;transition:transform .2s cubic-bezier(.16,1,.3,1)}
+.khud__aiToolsFold[open] > summary::before{transform:rotate(90deg)}
+.khud__aiToolsFoldBody{display:flex;flex-direction:column;gap:4px;margin-top:4px;padding-bottom:3px;border-bottom:1px dashed var(--rule)}
+.khud__aiToolsFold[open] > .khud__aiToolsFoldBody{animation:khudDetailIn .2s cubic-bezier(.16,1,.3,1)}
+.khud__aiTool{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:7px;align-items:baseline;transition:opacity .18s ease}
+.khud__aiTool.is-in{animation:khudToolIn .22s cubic-bezier(.16,1,.3,1)}
+.khud__aiTool.is-active .khud__aiTName{color:var(--ink)}
+.khud__aiBadge{font-size:10px;letter-spacing:.03em;padding:0 4px;border-radius:2px;border:1px solid var(--rule);color:var(--ink-faint);line-height:1.45;text-transform:lowercase;transition:border-color .2s ease,color .2s ease}
 .khud__aiBadge.is-skill{border-color:color-mix(in srgb,var(--thread) 42%,transparent);color:var(--thread)}
 .khud__aiBadge.is-mcp{border-color:color-mix(in srgb,var(--ink-soft) 32%,transparent);color:var(--ink-soft)}
-.khud__aiTName{color:var(--ink);font-weight:500;white-space:nowrap}
+.khud__aiTName{color:var(--ink-soft);font-weight:500;white-space:nowrap;transition:color .16s ease}
 .khud__aiTArg{color:var(--ink-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.khud__aiTStat{font-variant-numeric:tabular-nums;font-size:10.5px;color:var(--ink-faint);white-space:nowrap}
+.khud__aiTStat{font-variant-numeric:tabular-nums;font-size:10.5px;color:var(--ink-faint);white-space:nowrap;transition:color .18s ease}
 .khud__aiTStat.is-run{color:var(--ink-soft)}
 .khud__aiTStat.is-ok{color:#5a8f69}
 .khud__aiTStat.is-err{color:var(--thread)}
-.khud__aiThink{margin:0 0 9px;padding-left:10px;border-left:1.5px solid var(--rule);font-size:12px;color:var(--ink-faint)}
+.khud__aiThink{margin:0 0 9px;padding-left:10px;border-left:1.5px solid var(--rule);font-size:12px;color:var(--ink-faint);transition:border-color .2s ease}
 .khud__aiThink[hidden]{display:none}
-.khud__aiThink > summary{list-style:none;cursor:pointer;font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11px;user-select:none;-webkit-user-select:none;padding:1px 0;transition:color .14s ease}
+.khud__aiThink.is-live{border-left-color:color-mix(in srgb,var(--thread) 40%,var(--rule))}
+.khud__aiThink > summary{list-style:none;cursor:pointer;font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11px;user-select:none;-webkit-user-select:none;padding:1px 0;transition:color .16s ease}
 .khud__aiThink > summary::-webkit-details-marker{display:none}
 .khud__aiThink > summary:hover{color:var(--ink-soft)}
-.khud__aiThink > summary::before{content:"▸ ";opacity:.6}
-.khud__aiThink[open] > summary::before{content:"▾ "}
+.khud__aiThink > summary::before{content:"▸";display:inline-block;margin-right:5px;opacity:.58;transition:transform .2s cubic-bezier(.16,1,.3,1)}
+.khud__aiThink[open] > summary::before{transform:rotate(90deg);opacity:.85}
 .khud__aiThink.is-live > summary{color:var(--ink-soft)}
 .khud__aiThinkBody{margin-top:5px;max-height:168px;overflow-y:auto;white-space:pre-wrap;font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:11.5px;line-height:1.6;color:var(--ink-faint);scrollbar-width:thin}
+.khud__aiThink[open] > .khud__aiThinkBody{animation:khudDetailIn .22s cubic-bezier(.16,1,.3,1)}
 .khud__md{color:var(--ink);letter-spacing:.015em}
 .khud__md:empty{display:none}
+.khud__md > .is-in{animation:khudBlockIn .24s cubic-bezier(.16,1,.3,1)}
+@keyframes khudBlockIn{from{opacity:.14;transform:translate3d(0,3px,0)}to{opacity:1;transform:none}}
+@keyframes khudDetailIn{from{opacity:0;transform:translate3d(0,-3px,0)}to{opacity:1;transform:none}}
+@keyframes khudToolIn{from{opacity:0;transform:translate3d(-3px,0,0)}to{opacity:1;transform:none}}
 .khud__md > :first-child{margin-top:0}
 .khud__md > :last-child{margin-bottom:0}
 .khud__md p{margin:0 0 .62em}
@@ -339,8 +357,8 @@ html.khud-lock{overscroll-behavior:none}
   .khud__aiFoot{gap:7px}
 }
 @media (prefers-reduced-motion:reduce){
-  .khud,.khud__box,.khud__cursor,.khud__listWrap,.khud__prompt,.khud__clr,.khud__item,.khud__sub,.khud__aiCur,.khud__aiInner{transition:none!important;animation:none!important}
-  .khud__bar.is-loading::after,.khud__log li.is-new{animation:none!important}
+  .khud,.khud__box,.khud__cursor,.khud__listWrap,.khud__prompt,.khud__clr,.khud__item,.khud__sub,.khud__aiCur,.khud__aiInner,.khud__aiTurn,.khud__aiThink,.khud__aiTool,.khud__md > .is-in{transition:none!important;animation:none!important}
+  .khud__bar.is-loading::after,.khud__log li.is-new,.khud__aiTurn[open] > .khud__aiTurnBody,.khud__aiThink[open] > .khud__aiThinkBody,.khud__aiToolsFold[open] > .khud__aiToolsFoldBody{animation:none!important}
 }
 `;
     document.head.appendChild(st);
@@ -417,8 +435,8 @@ html.khud-lock{overscroll-behavior:none}
   let authTarget = null, authBusy = false, lastInputAt = 0, lastKeyNavAt = 0, confirmDel = null;
   const aiState = {
     running: false, model: "deepseek-flash", effort: "low", engine: "claude", agyModel: "gemini-4-neon-medium",
-    sessionId: null, sessionTitle: "", warm: false, dnsIp: "",
-    skills: [], sessionsCount: 0, controller: null,
+    sessionId: null, sessionTitle: "", sessionArchived: false, warm: false, dnsIp: "",
+    skills: [], sessionsCount: 0, archivedCount: 0, controller: null,
     prompt: "", text: "", thinking: "", tools: [], err: "",
     history: [], lastMs: 0, ttftMs: 0, cacheRead: 0,
     startedAt: 0, thinkStartAt: 0, thinkEndAt: 0,
@@ -1300,9 +1318,11 @@ html.khud-lock{overscroll-behavior:none}
     { cmd: "/help", aliases: ["help", "?", "/h"], tag: "/help", title: "指令表与示例", sub: "也可直接输入 help", exec: () => showAiHelp() },
     { cmd: "/s", aliases: ["/sessions", "/ls", "/session"], tag: "/s", title: "切换 / 查看对话", sub: "选历史会话 · 支持过滤", fillAi: "/s " },
     { cmd: "/new", aliases: ["/reset", "/clear"], tag: "/new", title: "新建空白对话", sub: "开启全新上下文", exec: () => runAiNew() },
+    { cmd: "/arc", aliases: ["/archive", "/gd"], tag: "/arc", title: "归档 / 恢复对话", sub: "收起或查看已归档会话", fillAi: "/arc" },
+    { cmd: "/del", aliases: ["/delete", "/rm"], tag: "/del", title: "删除对话", sub: "可选当前或任意历史会话", fillAi: "/del" },
+    { cmd: "/ren", aliases: ["/rename", "/title"], tag: "/ren", title: "重命名当前对话", sub: "/ren 新标题", fillAi: "/ren " },
     { cmd: "/m", aliases: ["/model"], tag: "/m", title: "切换档位 / 引擎", sub: "low · med · high · max · agy", fillAi: "/m " },
     { cmd: "/ctx", aliases: ["/fold"], tag: "/ctx", title: "展开 / 折叠上下文", sub: "切换历史轮次状态", exec: () => toggleAiCtx() },
-    { cmd: "/del", aliases: ["/delete", "/rm"], tag: "/del", title: "删除当前对话", sub: "需二次回车确认", fillAi: "/del" },
     { cmd: "/stop", aliases: ["/abort"], tag: "/stop", title: "中止当前生成", sub: "立即断开服务器流", exec: () => runAiAbort() },
     { cmd: "/sync", aliases: ["/refresh"], tag: "/sync", title: "强制实时同步", sub: "零缓存拉取最新状态", exec: () => { aiState.showHelp = false; syncAiState(); } },
     { cmd: "/exit", aliases: ["/q", "exit"], tag: "/exit", title: "退出 AI 模式", sub: "Esc 返回主终端", exec: () => { detachAiStream(); exitSubMode(); } },
@@ -1311,11 +1331,13 @@ html.khud-lock{overscroll-behavior:none}
     "| 指令 | 说明 | 示例 |",
     "| --- | --- | --- |",
     "| `help` / `/help` | 显示本指令表 | `help` |",
-    "| `/s [词]` | 切换历史对话（支持拼音） | `/s` · `/s 空调` |",
-    "| `/new` | 新建对话 | `/new` |",
+    "| `/s [词]` | 切换历史对话（支持拼音筛选） | `/s` · `/s 空调` |",
+    "| `/arc [词]` | 归档当前对话 / 恢复或清空归档 | `/arc` |",
+    "| `/del [词]` | 删除当前或任意指定对话（二次确认） | `/del` |",
+    "| `/ren <名>` | 重命名当前对话标题 | `/ren 巡检记录` |",
+    "| `/new` | 新建空白对话 | `/new` |",
     "| `/m [档位]` | Flash 档位 `low`/`med`/`high`/`max` 或 `agy` | `/m med` · `/m agy` |",
     "| `/ctx` | 展开 / 折叠历史上下文 | `/ctx` |",
-    "| `/del` | 删除当前对话（二次确认） | `/del` |",
     "| `/stop` | 中止当前生成 | `/stop` |",
     "| `/sync` | 同步服务器状态 | `/sync` |",
     "| `/exit` | 退出 AI 模式 | `Esc` |",
@@ -1490,8 +1512,19 @@ html.khud-lock{overscroll-behavior:none}
     return html;
   }
 
+  const SKILL_LABELS = {
+    "gree-ac": "格力空调控制",
+    "magi-daily-ops": "服务器每日巡检",
+    "magi-tools": "MAGI 工具集",
+    "gdrive-cli": "Google 网盘",
+    "lan-devices": "局域网设备互联",
+    "travel-tools": "出行与机票工具",
+    "server-handbook": "服务器运维手册",
+    "sillytavern-ops": "酒馆运维",
+    "remote-server-ops": "远程服务器运维",
+  };
   function normTool(t) {
-    if (typeof t === "string") return { id: t, name: t, kind: t === "Skill" ? "skill" : "tool", input: "", status: "ok", ms: 0 };
+    if (typeof t === "string") return { id: t, name: t, kind: t === "Skill" ? "skill" : "tool", input: "", status: "ok", ms: 0, summary: "" };
     return {
       id: t.id || t.name || "",
       name: t.name || "tool",
@@ -1499,42 +1532,109 @@ html.khud-lock{overscroll-behavior:none}
       input: t.input || "",
       status: t.status || "ok",
       ms: t.ms || 0,
+      summary: t.summary || "",
     };
+  }
+  function baseNameOf(p) {
+    const s = String(p || "").trim();
+    if (!s) return "";
+    const parts = s.split(/[/\\]/).filter(Boolean);
+    return parts.length ? parts[parts.length - 1] : s;
+  }
+  function describeTool(raw) {
+    const t = normTool(raw);
+    const isSkill = t.kind === "skill" || t.name === "Skill";
+    const isMcp = !isSkill && /^mcp__/i.test(t.name);
+    const badgeCls = isSkill ? "is-skill" : isMcp ? "is-mcp" : "";
+    const badgeTxt = isSkill ? "skill" : isMcp ? "mcp" : "tool";
+    let label = t.name, detail = t.input || "";
+    if (isSkill) {
+      const sk = (t.name === "Skill" ? t.input : t.name) || "Skill";
+      label = sk;
+      detail = SKILL_LABELS[sk] || (t.summary || "加载技能说明");
+    } else if (isMcp) {
+      const clean = t.name.replace(/^mcp__/, "");
+      if (/^12306__/i.test(clean)) {
+        label = "12306";
+        const act = clean.replace(/^12306__/, "").replace(/_/g, " ");
+        detail = detail || act;
+      } else {
+        label = clean.replace(/__/g, ":");
+      }
+    } else if (t.name === "Bash" || t.name === "run_command") {
+      label = "执行命令";
+    } else if (t.name === "Read" || t.name === "read_file") {
+      label = "读取文件";
+      if (detail) detail = baseNameOf(detail);
+    } else if (t.name === "Write" || t.name === "write_file") {
+      label = "写入文件";
+      if (detail) detail = baseNameOf(detail);
+    } else if (t.name === "Edit" || t.name === "edit_file") {
+      label = "修改文件";
+      if (detail) detail = baseNameOf(detail);
+    } else if (t.name === "Grep") {
+      label = "检索内容";
+    } else if (t.name === "Glob") {
+      label = "查找文件";
+    } else if (t.name === "WebSearch" || t.name === "search_web") {
+      label = "联网检索";
+    } else if (t.name === "WebFetch") {
+      label = "抓取网页";
+    }
+    if (t.status !== "run" && t.summary && !detail) detail = t.summary;
+    const brief = isSkill
+      ? `调用技能 · ${label}${SKILL_LABELS[label] ? " (" + SKILL_LABELS[label] + ")" : ""}`
+      : `${label}${detail ? " · " + detail.slice(0, 28) : ""}`;
+    return { t, badgeCls, badgeTxt, label, detail, brief };
+  }
+  function activeToolBrief(list) {
+    if (!Array.isArray(list) || !list.length) return "";
+    const running = [...list].reverse().find((x) => x.status === "run");
+    if (running) return `正在${describeTool(running).brief}`;
+    const last = list[list.length - 1];
+    const info = describeTool(last);
+    return list.length > 1 ? `已调用 ${list.length} 项 · ${info.label}` : `已完成 · ${info.brief}`;
+  }
+  function toolRowHtml(raw, isNew = false) {
+    const { t, badgeCls, badgeTxt, label, detail } = describeTool(raw);
+    const stCls = t.status === "run" ? "is-run" : t.status === "err" ? "is-err" : "is-ok";
+    const stTxt = t.status === "run" ? "执行中" : (t.status === "err" ? "失败" : "✓") + (t.ms ? ` ${fmtMs(t.ms)}` : "");
+    const titleAttr = t.summary ? ` title="${esc(t.summary)}"` : "";
+    return `<div class="khud__aiTool${isNew ? " is-in" : ""}${t.status === "run" ? " is-active" : ""}" data-tid="${esc(t.id)}"${titleAttr}><span class="khud__aiBadge ${badgeCls}">${badgeTxt}</span><span class="khud__aiTName">${esc(label)}</span><span class="khud__aiTArg">${esc(detail)}</span><span class="khud__aiTStat ${stCls}">${esc(stTxt)}</span></div>`;
   }
   function renderToolsHtml(list) {
     if (!Array.isArray(list) || !list.length) return "";
-    return list.map((raw) => {
-      const t = normTool(raw);
-      const isSkill = t.kind === "skill" || t.name === "Skill";
-      const isMcp = !isSkill && /^mcp__/i.test(t.name);
-      const badgeCls = isSkill ? "is-skill" : isMcp ? "is-mcp" : "";
-      const badgeTxt = isSkill ? "skill" : isMcp ? "mcp" : "tool";
-      const dispName = isMcp ? t.name.replace(/^mcp__/, "").replace(/__/g, ":") : t.name;
-      const arg = (isSkill && t.input === dispName) ? "" : t.input;
-      const stCls = t.status === "run" ? "is-run" : t.status === "err" ? "is-err" : "is-ok";
-      const stTxt = t.status === "run" ? "running…" : (t.status === "err" ? "err" : "ok") + (t.ms ? ` · ${fmtMs(t.ms)}` : "");
-      return `<div class="khud__aiTool"><span class="khud__aiBadge ${badgeCls}">${badgeTxt}</span><span class="khud__aiTName">${esc(dispName)}</span><span class="khud__aiTArg">${esc(arg)}</span><span class="khud__aiTStat ${stCls}">${esc(stTxt)}</span></div>`;
-    }).join("");
+    if (list.length <= 3) return list.map((x) => toolRowHtml(x, false)).join("");
+    const activeIdx = list.findIndex((x) => x.status === "run");
+    const keepFrom = activeIdx >= 0 ? Math.min(activeIdx, list.length - 2) : list.length - 2;
+    const folded = list.slice(0, Math.max(1, keepFrom));
+    const live = list.slice(folded.length);
+    const names = [...new Set(folded.map((x) => describeTool(x).label))].slice(0, 3).join(" · ");
+    return `<details class="khud__aiToolsFold"><summary>已完成 ${folded.length} 项调用（${esc(names)}${folded.length > 3 ? " 等" : ""}）</summary><div class="khud__aiToolsFoldBody">${folded.map((x) => toolRowHtml(x, false)).join("")}</div></details>${live.map((x) => toolRowHtml(x, false)).join("")}`;
   }
 
-  /* ---------- 零闪烁增量 DOM、底栏状态与 60fps 阻尼平滑展开 ---------- */
-  let aiDom = null, aiRaf = 0, aiThinkTimer = 0, aiScrollLock = true, aiHistSig = "", aiLastMdAt = 0;
-  let aiDelArmed = false;
-  let aiCapH = 440, aiCurH = 0, aiTargetH = 0, aiHeightRaf = 0, aiHeightPrevT = 0, aiRO = null;
+  /* ---------- 零闪烁块级 DOM Diff、流式匀速缓释、二阶临界阻尼弹簧高度 ---------- */
+  let aiDom = null, aiRaf = 0, aiThinkTimer = 0, aiScrollLock = true, aiHistSig = "";
+  let aiDispText = "", aiStreamRaf = 0, aiStreamDone = false;
+  let aiArmedKey = "";
+  let aiCapH = 440, aiCurH = 0, aiVelH = 0, aiTargetH = 0, aiHeightRaf = 0, aiHeightPrevT = 0, aiRO = null;
   const aiDirty = { head: false, hist: false, prompt: false, tools: false, think: false, body: false, scroll: false };
   const prefersReducedMotion = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
   function stopAiTimers() {
     if (aiRaf) { cancelAnimationFrame(aiRaf); aiRaf = 0; }
+    if (aiStreamRaf) { cancelAnimationFrame(aiStreamRaf); aiStreamRaf = 0; }
     if (aiThinkTimer) { clearInterval(aiThinkTimer); aiThinkTimer = 0; }
   }
   function stopAiHeight() {
     if (aiHeightRaf) { cancelAnimationFrame(aiHeightRaf); aiHeightRaf = 0; }
     aiHeightPrevT = 0;
+    aiVelH = 0;
   }
   function resetAiHeight() {
     stopAiHeight();
     aiCurH = 0;
+    aiVelH = 0;
     aiTargetH = 0;
     if (aiEl) {
       aiEl.style.height = "0px";
@@ -1543,8 +1643,14 @@ html.khud-lock{overscroll-behavior:none}
       aiEl.classList.remove("has-top", "has-bot");
     }
   }
+  function pulseAiSwap() {
+    if (!aiDom || !aiDom.inner || prefersReducedMotion()) return;
+    aiDom.inner.classList.add("is-swap");
+    void aiDom.inner.offsetWidth;
+    requestAnimationFrame(() => { if (aiDom && aiDom.inner) aiDom.inner.classList.remove("is-swap"); });
+  }
   function hasAiContent() {
-    return !!(aiState.showHelp || aiState.running || aiState.err || aiState.prompt || aiState.text || aiState.thinking || aiState.tools.length || aiState.history.length);
+    return !!(aiState.showHelp || aiState.running || aiState.err || aiState.prompt || aiState.text || aiDispText || aiState.thinking || aiState.tools.length || aiState.history.length);
   }
   function syncAiMask() {
     if (!aiEl) return;
@@ -1560,47 +1666,185 @@ html.khud-lock{overscroll-behavior:none}
     if (!has) return 0;
     return aiDom.inner ? Math.ceil(aiDom.inner.scrollHeight) : 0;
   }
-  function applyAiHeight(h, nat) {
+  function applyAiHeight(h, nat, dtMs) {
     if (!aiEl) return;
     aiEl.style.height = h <= 0.4 ? "0px" : `${h.toFixed(1)}px`;
     const needScroll = nat > aiCapH + 1;
     aiEl.style.overflowY = needScroll ? "auto" : "hidden";
-    if (needScroll && aiScrollLock) aiEl.scrollTop = aiEl.scrollHeight - aiEl.clientHeight;
+    if (needScroll && aiScrollLock) {
+      const maxTop = Math.max(0, aiEl.scrollHeight - aiEl.clientHeight);
+      const rem = maxTop - aiEl.scrollTop;
+      if (Math.abs(rem) < 1.2 || prefersReducedMotion()) aiEl.scrollTop = maxTop;
+      else aiEl.scrollTop += rem * (1 - Math.exp(-(dtMs || 16) / 52));
+    }
     syncAiMask();
   }
+  // 精确解析解二阶临界阻尼弹簧（零回弹、零初速顿挫、帧率无关）
   function aiHeightStep(ts) {
     aiHeightRaf = 0;
-    if (!aiEl || !isOpen || mode !== "ai") { aiHeightPrevT = 0; return; }
+    if (!aiEl || !isOpen || mode !== "ai") { aiHeightPrevT = 0; aiVelH = 0; return; }
     const nat = measureAiNatural();
     aiTargetH = Math.min(nat, aiCapH);
-    const dt = aiHeightPrevT ? Math.min(40, Math.max(4, ts - aiHeightPrevT)) : 16;
+    const dtMs = aiHeightPrevT ? Math.min(36, Math.max(4, ts - aiHeightPrevT)) : 16;
     aiHeightPrevT = ts;
-    const diff = aiTargetH - aiCurH;
-    if (Math.abs(diff) < 0.65 || prefersReducedMotion()) {
+    const dt = dtMs / 1000;
+    const x0 = aiCurH - aiTargetH;
+    const needScroll = nat > aiCapH + 1;
+    const scrollRem = (needScroll && aiScrollLock) ? Math.abs(Math.max(0, aiEl.scrollHeight - aiEl.clientHeight) - aiEl.scrollTop) : 0;
+
+    if ((Math.abs(x0) < 0.45 && Math.abs(aiVelH) < 4) || prefersReducedMotion()) {
       aiCurH = aiTargetH;
-      aiHeightPrevT = 0;
-      applyAiHeight(aiCurH, nat);
+      aiVelH = 0;
+      applyAiHeight(aiCurH, nat, dtMs);
+      if (scrollRem > 1.2 && !prefersReducedMotion()) {
+        aiHeightRaf = requestAnimationFrame(aiHeightStep);
+      } else {
+        aiHeightPrevT = 0;
+      }
       return;
     }
-    const alpha = 1 - Math.exp(-dt / 82);
-    aiCurH += diff * alpha;
-    applyAiHeight(aiCurH, nat);
+    const omega = 13.5;
+    const exp = Math.exp(-omega * dt);
+    const x1 = (x0 + (aiVelH + omega * x0) * dt) * exp;
+    const v1 = (aiVelH - omega * (aiVelH + omega * x0) * dt) * exp;
+    aiCurH = Math.max(0, aiTargetH + x1);
+    aiVelH = v1;
+    applyAiHeight(aiCurH, nat, dtMs);
     aiHeightRaf = requestAnimationFrame(aiHeightStep);
   }
   function syncAiHeight(instant = false) {
     if (!aiEl || mode !== "ai") return;
     const nat = measureAiNatural();
     aiTargetH = Math.min(nat, aiCapH);
-    if (instant || prefersReducedMotion() || Math.abs(aiTargetH - aiCurH) < 0.65) {
+    if (instant || prefersReducedMotion()) {
       stopAiHeight();
       aiCurH = aiTargetH;
-      applyAiHeight(aiCurH, nat);
+      applyAiHeight(aiCurH, nat, 16);
+      return;
+    }
+    const needScroll = nat > aiCapH + 1;
+    const scrollRem = (needScroll && aiScrollLock) ? Math.abs(Math.max(0, aiEl.scrollHeight - aiEl.clientHeight) - aiEl.scrollTop) : 0;
+    if (Math.abs(aiTargetH - aiCurH) < 0.45 && Math.abs(aiVelH) < 4 && scrollRem < 1.2) {
+      applyAiHeight(aiTargetH, nat, 16);
       return;
     }
     if (!aiHeightRaf) {
       aiHeightPrevT = 0;
       aiHeightRaf = requestAnimationFrame(aiHeightStep);
     }
+  }
+
+  // 块级无闪烁 DOM Diff：已完成段落保持不动，新增块柔滑淡入
+  function diffMdDom(container, html, animateNew = false) {
+    if (!container) return;
+    if (!html) { container.innerHTML = ""; return; }
+    const tpl = document.createElement("template");
+    tpl.innerHTML = html;
+    const nextNodes = Array.from(tpl.content.children);
+    const curNodes = Array.from(container.children);
+    if (!nextNodes.length) { container.innerHTML = html; return; }
+    const keep = Math.min(curNodes.length, nextNodes.length);
+    for (let i = 0; i < keep; i++) {
+      const c = curNodes[i], n = nextNodes[i];
+      if (c.tagName !== n.tagName || c.className !== n.className) {
+        if (animateNew && !prefersReducedMotion()) n.classList.add("is-in");
+        container.replaceChild(n, c);
+      } else if (c.innerHTML !== n.innerHTML) {
+        c.innerHTML = n.innerHTML;
+      }
+    }
+    for (let i = keep; i < nextNodes.length; i++) {
+      const n = nextNodes[i];
+      if (animateNew && !prefersReducedMotion()) n.classList.add("is-in");
+      container.appendChild(n);
+    }
+    for (let i = curNodes.length - 1; i >= nextNodes.length; i--) {
+      container.removeChild(curNodes[i]);
+    }
+  }
+
+  // 工具列表无闪烁增量更新：保留已有行并柔滑进入新增工具行
+  function diffToolsDom(container, list) {
+    if (!container) return;
+    if (!Array.isArray(list) || !list.length) { container.innerHTML = ""; return; }
+    if (list.length > 3) {
+      const prevOpen = !!(container.querySelector(".khud__aiToolsFold") && container.querySelector(".khud__aiToolsFold").open);
+      container.innerHTML = renderToolsHtml(list);
+      const fold = container.querySelector(".khud__aiToolsFold");
+      if (fold && prevOpen) fold.open = true;
+      return;
+    }
+    if (container.querySelector(".khud__aiToolsFold")) container.innerHTML = "";
+    const existing = new Map();
+    for (const el of Array.from(container.children)) {
+      if (el.dataset && el.dataset.tid) existing.set(el.dataset.tid, el);
+    }
+    const wantIds = new Set();
+    list.forEach((raw) => {
+      const t = normTool(raw);
+      wantIds.add(t.id);
+      const cur = existing.get(t.id);
+      const tpl = document.createElement("template");
+      tpl.innerHTML = toolRowHtml(t, !cur);
+      const fresh = tpl.content.firstElementChild;
+      if (!cur) {
+        container.appendChild(fresh);
+      } else {
+        cur.classList.toggle("is-active", t.status === "run");
+        if (t.summary) cur.title = t.summary;
+        const cBadge = cur.querySelector(".khud__aiBadge");
+        const fBadge = fresh.querySelector(".khud__aiBadge");
+        if (cBadge && fBadge && (cBadge.className !== fBadge.className || cBadge.textContent !== fBadge.textContent)) {
+          cBadge.className = fBadge.className; cBadge.textContent = fBadge.textContent;
+        }
+        const cName = cur.querySelector(".khud__aiTName"), fName = fresh.querySelector(".khud__aiTName");
+        if (cName && fName && cName.textContent !== fName.textContent) cName.textContent = fName.textContent;
+        const cArg = cur.querySelector(".khud__aiTArg"), fArg = fresh.querySelector(".khud__aiTArg");
+        if (cArg && fArg && cArg.textContent !== fArg.textContent) cArg.textContent = fArg.textContent;
+        const cSt = cur.querySelector(".khud__aiTStat"), fSt = fresh.querySelector(".khud__aiTStat");
+        if (cSt && fSt && (cSt.className !== fSt.className || cSt.textContent !== fSt.textContent)) {
+          cSt.className = fSt.className; cSt.textContent = fSt.textContent;
+        }
+      }
+    });
+    for (const [id, el] of existing) {
+      if (!wantIds.has(id)) el.remove();
+    }
+  }
+
+  // 自适应流式文本缓释：把跨境突发包化成丝滑连续文字流，不硬吐
+  function kickAiStreamPacer() {
+    if (aiStreamRaf) return;
+    const step = () => {
+      aiStreamRaf = 0;
+      if (!isOpen || mode !== "ai") return;
+      const target = aiState.text || "";
+      if (prefersReducedMotion()) {
+        aiDispText = target;
+      } else if (aiDispText.length < target.length) {
+        const rem = target.length - aiDispText.length;
+        const take = rem <= 16 ? Math.min(rem, 3) : Math.min(rem, Math.max(4, Math.ceil(rem * 0.26)));
+        aiDispText = target.slice(0, aiDispText.length + take);
+      } else if (aiDispText.length > target.length) {
+        aiDispText = target;
+      }
+      const d = ensureAiDom();
+      if (d && !aiState.showHelp && !aiState.err) {
+        const stillLive = aiState.running || aiDispText.length < target.length;
+        diffMdDom(d.body, renderMd(aiDispText, { streaming: stillLive }), true);
+        syncAiHeight(false);
+      }
+      if (aiDispText.length < target.length) {
+        aiStreamRaf = requestAnimationFrame(step);
+      } else if (aiStreamDone) {
+        aiStreamDone = false;
+        if (d && !aiState.showHelp && !aiState.err) {
+          diffMdDom(d.body, renderMd(aiState.text, { streaming: false }), false);
+          syncAiHeight(false);
+        }
+      }
+    };
+    aiStreamRaf = requestAnimationFrame(step);
   }
 
   function ensureAiDom() {
@@ -1641,6 +1885,9 @@ html.khud-lock{overscroll-behavior:none}
       aiScrollLock = dist <= 36;
       syncAiMask();
     }, { passive: true });
+    aiEl.addEventListener("wheel", (e) => {
+      if (e.deltaY < 0) { aiScrollLock = false; syncAiMask(); }
+    }, { passive: true });
     aiDom.thinkSum.addEventListener("click", () => { aiState.userToggledThink = true; });
     aiDom.hist.addEventListener("toggle", (e) => {
       const det = e.target;
@@ -1648,6 +1895,7 @@ html.khud-lock{overscroll-behavior:none}
       if (det.open && det.dataset.rendered !== "1") hydrateHistoryTurn(det);
       syncAiHeight(false);
     }, true);
+    aiDom.tools.addEventListener("toggle", () => { syncAiHeight(false); }, true);
     aiEl.addEventListener("click", (e) => {
       const copyBtn = e.target && e.target.closest ? e.target.closest(".khud__copy") : null;
       if (!copyBtn) return;
@@ -1686,7 +1934,7 @@ html.khud-lock{overscroll-behavior:none}
     });
   }
 
-  function flushAiRender(forceMd = false) {
+  function flushAiRender(forceStatic = false) {
     const d = ensureAiDom();
     if (!d) return;
 
@@ -1705,7 +1953,7 @@ html.khud-lock{overscroll-behavior:none}
       }
       if (aiSessBtn) {
         aiSessBtn.textContent = aiState.sessionId
-          ? `会话 #${aiState.sessionId.slice(0, 4)}`
+          ? `${aiState.sessionArchived ? "归档" : "会话"} #${aiState.sessionId.slice(0, 4)}`
           : (aiState.sessionsCount > 0 ? `会话(${aiState.sessionsCount})` : "会话");
       }
     }
@@ -1746,7 +1994,7 @@ html.khud-lock{overscroll-behavior:none}
 
     if (aiDirty.tools) {
       aiDirty.tools = false;
-      d.tools.innerHTML = aiState.showHelp ? "" : renderToolsHtml(aiState.tools);
+      diffToolsDom(d.tools, aiState.showHelp ? [] : aiState.tools);
     }
 
     if (aiDirty.think) {
@@ -1767,34 +2015,27 @@ html.khud-lock{overscroll-behavior:none}
     }
 
     if (aiDirty.body) {
-      const now = performance.now();
-      if (!forceMd && aiState.running && now - aiLastMdAt < 34) {
-        if (!aiRaf) aiRaf = requestAnimationFrame(() => { aiRaf = 0; flushAiRender(true); });
+      aiDirty.body = false;
+      if (aiState.showHelp) {
+        d.body.innerHTML = renderMd(AI_HELP_MD);
+      } else if (aiState.err) {
+        d.body.innerHTML = `<div class="khud__aiErr">${esc(aiState.err)}</div>`;
+      } else if (aiState.running || (!forceStatic && aiDispText.length < (aiState.text || "").length)) {
+        if (!aiState.text && !aiDispText) diffMdDom(d.body, renderMd("", { streaming: true }), false);
+        else kickAiStreamPacer();
+      } else if (aiState.text) {
+        aiDispText = aiState.text;
+        diffMdDom(d.body, renderMd(aiState.text, { streaming: false }), false);
       } else {
-        aiDirty.body = false;
-        aiLastMdAt = now;
-        if (aiState.showHelp) {
-          d.body.innerHTML = renderMd(AI_HELP_MD);
-        } else if (aiState.err) {
-          d.body.innerHTML = `<div class="khud__aiErr">${esc(aiState.err)}</div>`;
-        } else if (aiState.text || aiState.running) {
-          d.body.innerHTML = renderMd(aiState.text, { streaming: aiState.running });
-        } else {
-          d.body.innerHTML = "";
-        }
+        aiDispText = "";
+        d.body.innerHTML = "";
       }
     }
 
     syncAiHeight(false);
-
     if (aiDirty.scroll) {
       aiDirty.scroll = false;
-      if (aiScrollLock) {
-        aiEl.scrollTop = aiEl.scrollHeight;
-        syncAiMask();
-      } else {
-        syncAiMask();
-      }
+      syncAiMask();
     }
   }
 
@@ -1821,6 +2062,7 @@ html.khud-lock{overscroll-behavior:none}
   }
   function showAiHelp() {
     aiState.showHelp = true;
+    pulseAiSwap();
     render([], "help · Esc 收起", "");
     scheduleAiRender({ head: true, prompt: true, tools: true, think: true, body: true, scroll: false });
     if (aiEl) aiEl.scrollTop = 0;
@@ -1882,9 +2124,12 @@ html.khud-lock{overscroll-behavior:none}
     await agentFetch("/reset", { method: "POST" }).catch(() => {});
     aiState.sessionId = null;
     aiState.sessionTitle = "";
+    aiState.sessionArchived = false;
     aiState.history = [];
     aiState.prompt = "";
     aiState.text = "";
+    aiDispText = "";
+    aiStreamDone = false;
     aiState.thinking = "";
     aiState.tools = [];
     aiState.err = "";
@@ -1898,12 +2143,12 @@ html.khud-lock{overscroll-behavior:none}
     syncAiState({ quiet: true });
   }
 
-  async function fetchAiSessions(filterQ = "") {
+  async function fetchAiSessions(filterQ = "", viewMode = "s") {
     if (aiState.sessionsLoading) return;
     aiState.sessionsLoading = true;
-    render([{ tag: "…", title: "拉取服务器对话列表…", sub: "no-cache" }], "/s", "");
+    render([{ tag: "…", title: "拉取服务器对话列表…", sub: "no-cache" }], `/${viewMode}`, "");
     try {
-      const res = await agentFetch("/sessions", { method: "GET" });
+      const res = await agentFetch("/sessions?scope=all", { method: "GET" });
       aiState.sessionsLoading = false;
       if (res.status === 401) { clearAuth(); startAuth({ type: "ai" }); return; }
       const d = await res.json().catch(() => ({}));
@@ -1912,10 +2157,13 @@ html.khud-lock{overscroll-behavior:none}
         return;
       }
       aiState.sessionsList = Array.isArray(d.sessions) ? d.sessions : [];
-      aiState.sessionsCount = aiState.sessionsList.length;
-      if (mode === "ai" && /^\/(?:s|sessions|ls|session)(?:\s|$)/i.test(input.value.trim())) {
-        renderAiSessionPicker(filterQ);
-      }
+      aiState.sessionsCount = Number(d.activeCount != null ? d.activeCount : aiState.sessionsList.filter((x) => !x.archived).length);
+      aiState.archivedCount = Number(d.archivedCount != null ? d.archivedCount : aiState.sessionsList.filter((x) => !!x.archived).length);
+      if (mode !== "ai") return;
+      const curIn = input.value.trim();
+      if (viewMode === "arc" && /^\/(?:arc|archive|gd)(?:\s|$)/i.test(curIn)) renderAiArchivePicker(filterQ);
+      else if (viewMode === "del" && /^\/(?:del|delete|rm)(?:\s|$)/i.test(curIn)) renderAiDeletePicker(filterQ);
+      else if (/^\/(?:s|sessions|ls|session)(?:\s|$)/i.test(curIn)) renderAiSessionPicker(filterQ);
     } catch {
       aiState.sessionsLoading = false;
       render([{ tag: "err", title: "无法连接服务器会话列表", sub: "offline", errRow: true }], "offline", "");
@@ -1923,9 +2171,11 @@ html.khud-lock{overscroll-behavior:none}
   }
 
   function renderAiSessionPicker(q) {
-    const list = aiState.sessionsList || [];
+    const all = aiState.sessionsList || [];
+    const activeList = all.filter((s) => !s.archived);
+    const archivedN = all.length - activeList.length;
     const ql = String(q || "").trim();
-    const matched = list.filter((s) => !ql || matchNamePy(s.title || s.sessionId, ql) || String(s.sessionId).toLowerCase().includes(ql.toLowerCase()));
+    const matched = activeList.filter((s) => !ql || matchNamePy(s.title || s.sessionId, ql) || String(s.sessionId).toLowerCase().includes(ql.toLowerCase()));
     const items = matched.map((s) => {
       const isCur = s.sessionId === aiState.sessionId;
       return {
@@ -1936,10 +2186,138 @@ html.khud-lock{overscroll-behavior:none}
       };
     });
     if (!items.length) {
-      items.push({ tag: "—", title: ql ? `无匹配「${ql}」的历史对话` : "暂无已保存的历史对话", sub: "", actRow: true });
+      items.push({ tag: "—", title: ql ? `无匹配「${ql}」的活跃对话` : "暂无活跃历史对话", sub: "", actRow: true });
     }
-    items.push({ tag: "+", title: "新建空白对话", sub: "/new", sep: true, actRow: true, action: () => runAiNew() });
+    if (archivedN > 0) {
+      items.push({
+        tag: "arc",
+        title: `已归档对话 (${archivedN})`,
+        sub: "/arc 查看恢复",
+        sep: true,
+        actRow: true,
+        action: () => { input.value = "/arc"; syncClearBtn(); evaluateAiInput("/arc"); safeFocus(); },
+      });
+    }
+    items.push({ tag: "+", title: "新建空白对话", sub: "/new", sep: archivedN === 0, actRow: true, action: () => runAiNew() });
     render(items, `${matched.length} 个会话 · ↑↓ 选 · ↵ 切换`, ql);
+  }
+
+  function renderAiArchivePicker(q) {
+    const all = aiState.sessionsList || [];
+    const archList = all.filter((s) => !!s.archived);
+    const ql = String(q || "").trim();
+    const items = [];
+    if (aiState.sessionId) {
+      const curTitle = aiState.sessionTitle || `#${aiState.sessionId.slice(0, 6)}`;
+      if (aiState.sessionArchived) {
+        items.push({
+          tag: "res",
+          title: `取消归档当前对话 · ${curTitle}`,
+          sub: "↵ 恢复至活跃",
+          action: () => runAiSessionAction("unarchive", aiState.sessionId, { open: true }),
+        });
+      } else {
+        items.push({
+          tag: "arc",
+          title: `归档当前对话 · ${curTitle}`,
+          sub: "↵ 归档收起",
+          action: () => runAiSessionAction("archive", aiState.sessionId),
+        });
+      }
+    }
+    const matched = archList.filter((s) => !ql || matchNamePy(s.title || s.sessionId, ql) || String(s.sessionId).toLowerCase().includes(ql.toLowerCase()));
+    matched.forEach((s, idx) => {
+      items.push({
+        tag: "归档",
+        title: s.title || s.sessionId.slice(0, 12),
+        sub: `${s.turns || 0}t · ${fmtRelTime(s.archivedAt || s.updatedAt)} · ↵ 恢复`,
+        sep: idx === 0 && items.length > 0,
+        action: () => runAiSessionAction("unarchive", s.sessionId, { open: true }),
+      });
+    });
+    if (!matched.length && !items.length) {
+      items.push({ tag: "—", title: "暂无可归档或已归档的对话", sub: "", actRow: true });
+    }
+    if (archList.length > 0) {
+      const purgeIdx = items.length;
+      items.push({
+        tag: "clr",
+        title: `清空全部已归档对话 (${archList.length})`,
+        sub: "↵ 确认清空",
+        sep: true,
+        errRow: true,
+        action: () => confirmPurgeArchived(purgeIdx),
+      });
+    }
+    render(items, `${archList.length} 个归档 · ↵ 归档或恢复`, ql);
+  }
+
+  function renderAiDeletePicker(q) {
+    const all = aiState.sessionsList || [];
+    const ql = String(q || "").trim();
+    const sorted = [...all].sort((a, b) => (b.sessionId === aiState.sessionId ? 1 : 0) - (a.sessionId === aiState.sessionId ? 1 : 0));
+    const matched = sorted.filter((s) => !ql || matchNamePy(s.title || s.sessionId, ql) || String(s.sessionId).toLowerCase().includes(ql.toLowerCase()));
+    if (!matched.length) {
+      render([{ tag: "—", title: ql ? `无匹配「${ql}」的对话` : "暂无可删除的历史对话", sub: "", actRow: true }], "无对话可删", ql);
+      return;
+    }
+    const items = matched.map((s, idx) => {
+      const isCur = s.sessionId === aiState.sessionId;
+      const prefix = isCur ? "当前 · " : (s.archived ? "归档 · " : "");
+      return {
+        tag: isCur ? "del" : (s.archived ? "arc" : `${s.turns || 0}t`),
+        title: `${prefix}${s.title || s.sessionId.slice(0, 12)}`,
+        sub: `${fmtRelTime(s.updatedAt)} · ↵ 删除`,
+        errRow: isCur,
+        action: () => confirmDeleteAiSession(s.sessionId, idx, s.title || s.sessionId.slice(0, 8)),
+      };
+    });
+    render(items, "选择要永久删除的对话 · 需二次确认", ql);
+  }
+
+  async function runAiSessionAction(action, sid, extra = {}) {
+    input.value = "";
+    syncClearBtn();
+    setLoading(true);
+    render([], action === "archive" ? "归档中…" : action === "unarchive" ? "恢复中…" : action === "rename" ? "重命名…" : "处理中…", "");
+    try {
+      const res = await agentFetch("/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, sessionId: sid, ...extra }),
+      });
+      setLoading(false);
+      if (res.status === 401) { clearAuth(); startAuth({ type: "ai" }); return; }
+      const d = await res.json().catch(() => ({}));
+      if (res.ok && d.ok) {
+        aiState.sessionsList = null;
+        aiHistSig = "";
+        aiScrollLock = true;
+        pulseAiSwap();
+        pushLog(`ai /${action.slice(0, 3)}`, extra.title || (sid ? sid.slice(0, 8) : "ok"));
+        await syncAiState();
+        if (action === "archive") updateStatus("已归档当前对话");
+        else if (action === "unarchive") updateStatus("已恢复对话");
+        else if (action === "rename") updateStatus(`已重命名 → ${d.title || extra.title}`);
+      } else {
+        updateStatus(d.error || `err ${res.status}`);
+      }
+    } catch {
+      setLoading(false);
+      updateStatus("offline");
+    }
+  }
+
+  async function confirmPurgeArchived(rowIdx) {
+    const key = "purge:archived";
+    if (aiArmedKey !== key) {
+      aiArmedKey = key;
+      updateRowSub(rowIdx, "再按 ↵ 清空归档", "再次回车永久清空全部已归档对话", true);
+      return;
+    }
+    aiArmedKey = "";
+    await runAiSessionAction("purge", "", { scope: "archived" });
+    updateStatus("已清空全部归档对话");
   }
 
   async function switchAiSession(sid) {
@@ -1955,13 +2333,14 @@ html.khud-lock{overscroll-behavior:none}
     setLoading(true);
     render([], "切换会话…", "");
     try {
-      const res = await agentFetch("/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sessionId: sid }) });
+      const res = await agentFetch("/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "switch", sessionId: sid }) });
       setLoading(false);
       if (res.status === 401) { clearAuth(); startAuth({ type: "ai" }); return; }
       const d = await res.json().catch(() => ({}));
       if (res.ok && d.ok) {
         aiHistSig = "";
         aiScrollLock = true;
+        pulseAiSwap();
         pushLog("ai /s", sid.slice(0, 8));
         await syncAiState();
       } else {
@@ -1973,34 +2352,37 @@ html.khud-lock{overscroll-behavior:none}
     }
   }
 
-  async function confirmDeleteAiSession() {
-    if (!aiState.sessionId) {
+  async function confirmDeleteAiSession(sid, rowIdx = 0, label = "") {
+    const targetSid = sid || aiState.sessionId;
+    if (!targetSid) {
       input.value = "";
       syncClearBtn();
       render([], "当前无已保存会话", "");
       return;
     }
-    if (!aiDelArmed) {
-      aiDelArmed = true;
-      updateRowSub(0, "再按 ↵ 确认删除", "再次回车立即从服务器删除", true);
+    const key = `del:${targetSid}`;
+    if (aiArmedKey !== key) {
+      aiArmedKey = key;
+      updateRowSub(rowIdx, "再按 ↵ 永久删除", `再次回车永久删除「${label || targetSid.slice(0, 8)}」`, true);
       return;
     }
-    aiDelArmed = false;
-    const sid = aiState.sessionId;
+    aiArmedKey = "";
     input.value = "";
     syncClearBtn();
     setLoading(true);
     render([], "删除中…", "");
     try {
-      const res = await agentFetch(`/session?sessionId=${encodeURIComponent(sid)}`, { method: "DELETE" });
+      const res = await agentFetch(`/session?sessionId=${encodeURIComponent(targetSid)}`, { method: "DELETE" });
       setLoading(false);
       if (res.status === 401) { clearAuth(); startAuth({ type: "ai" }); return; }
       const d = await res.json().catch(() => ({}));
       if (res.ok && d.ok) {
         aiState.sessionsList = null;
         aiHistSig = "";
-        pushLog("ai /del", `deleted ${sid.slice(0, 8)}`);
+        pulseAiSwap();
+        pushLog("ai /del", `deleted ${targetSid.slice(0, 8)}`);
         await syncAiState();
+        updateStatus("已删除对话");
       } else {
         updateStatus(d.error || `err ${res.status}`);
       }
@@ -2011,7 +2393,7 @@ html.khud-lock{overscroll-behavior:none}
   }
 
   function evaluateAiInput(raw) {
-    aiDelArmed = false;
+    aiArmedKey = "";
     const s = String(raw || "");
     const trimmed = s.trim();
     if (!trimmed) {
@@ -2050,15 +2432,29 @@ html.khud-lock{overscroll-behavior:none}
 
       if (cmdTok === "/s" || cmdTok === "/sessions" || cmdTok === "/ls" || cmdTok === "/session") {
         if (aiState.sessionsList) renderAiSessionPicker(argStr);
-        else fetchAiSessions(argStr);
+        else fetchAiSessions(argStr, "s");
+        return;
+      }
+
+      if (cmdTok === "/arc" || cmdTok === "/archive" || cmdTok === "/gd") {
+        if (aiState.sessionsList) renderAiArchivePicker(argStr);
+        else fetchAiSessions(argStr, "arc");
         return;
       }
 
       if (cmdTok === "/del" || cmdTok === "/delete" || cmdTok === "/rm") {
+        if (aiState.sessionsList) renderAiDeletePicker(argStr);
+        else fetchAiSessions(argStr, "del");
+        return;
+      }
+
+      if (cmdTok === "/ren" || cmdTok === "/rename" || cmdTok === "/title") {
         if (!aiState.sessionId) {
-          render([{ tag: "—", title: "当前对话尚未保存", sub: "无需删除", actRow: true, action: () => { input.value = ""; syncClearBtn(); evaluateAiInput(""); } }], "无历史会话可删", "");
+          render([{ tag: "—", title: "当前尚无已保存对话可重命名", sub: "", actRow: true }], "需先发一轮对话", "");
+        } else if (!argStr) {
+          render([{ tag: "ren", title: `当前标题：${aiState.sessionTitle || "#" + aiState.sessionId.slice(0, 6)}`, sub: "输入 /ren 新标题", actRow: true }], "请输入新标题", "");
         } else {
-          render([{ tag: "del", title: `删除当前对话 (#${aiState.sessionId.slice(0, 6)})`, sub: "↵ 点击确认", errRow: true, action: () => confirmDeleteAiSession() }], "⚠ 危险操作 · ↵ 确认", "");
+          render([{ tag: "ren", title: `重命名为「${argStr}」`, sub: "↵ 确认", action: () => runAiSessionAction("rename", aiState.sessionId, { title: argStr }) }], "✓ 重命名对话 · ↵ 执行", "");
         }
         return;
       }
@@ -2130,7 +2526,7 @@ html.khud-lock{overscroll-behavior:none}
             aiState.thinkStartAt = 0;
             aiState.thinkEndAt = 0;
             aiState.userToggledThink = false;
-            if (!payload.replay) { aiState.text = ""; aiState.thinking = ""; aiState.tools = []; }
+            if (!payload.replay) { aiState.text = ""; aiDispText = ""; aiStreamDone = false; aiState.thinking = ""; aiState.tools = []; }
             setLoading(true);
             scheduleAiRender({ head: true, hist: true, prompt: true, tools: true, think: true, body: true, scroll: true });
             updateStatus(`${shortModelName(aiState.model, aiState.engine, aiState.effort)} · 连接中…`);
@@ -2162,7 +2558,7 @@ html.khud-lock{overscroll-behavior:none}
             } else {
               aiState.tools.push(t);
             }
-            updateStatus(`${t.kind === "skill" ? "skill" : "tool"}: ${t.name}…`);
+            updateStatus(activeToolBrief(aiState.tools));
             scheduleAiRender({ tools: true, scroll: true });
           } else if (evName === "tool_result") {
             const target = (payload.id && aiState.tools.find((x) => x.id === payload.id))
@@ -2170,7 +2566,8 @@ html.khud-lock{overscroll-behavior:none}
             if (target) {
               target.status = payload.ok === false || payload.error ? "err" : "ok";
               target.ms = payload.ms || target.ms || 0;
-              updateStatus(`${target.kind === "skill" ? "skill" : "tool"} ${target.name} ${target.status}${target.ms ? " · " + fmtMs(target.ms) : ""}`);
+              if (payload.summary) target.summary = payload.summary;
+              updateStatus(activeToolBrief(aiState.tools));
               scheduleAiRender({ tools: true });
             }
           } else if (evName === "delta" && payload.text) {
@@ -2180,9 +2577,10 @@ html.khud-lock{overscroll-behavior:none}
               scheduleAiRender({ think: true });
             }
             aiState.text += payload.text;
-            scheduleAiRender({ body: true, scroll: true });
+            if (!aiState.tools.some((x) => x.status === "run")) updateStatus(`${shortModelName(aiState.model, aiState.engine, aiState.effort)} · 输出中`);
+            kickAiStreamPacer();
           } else if (evName === "done") {
-            stopAiTimers();
+            if (aiThinkTimer) { clearInterval(aiThinkTimer); aiThinkTimer = 0; }
             aiState.running = false;
             aiState.lastMs = payload.ms || 0;
             aiState.ttftMs = payload.ttftMs || 0;
@@ -2190,15 +2588,25 @@ html.khud-lock{overscroll-behavior:none}
             if (payload.sessionId) aiState.sessionId = payload.sessionId;
             setLoading(false);
             pushLog("ai", `${shortModelName(aiState.model, aiState.engine, aiState.effort)} · ${fmtMs(payload.ms || 0)}`);
-            scheduleAiRender({ head: true, tools: true, think: true, body: true, scroll: true });
-            flushAiRender(true);
-            const parts = [`done · ${fmtMs(payload.ms || 0)}`];
+            if (aiDispText.length < (aiState.text || "").length && !prefersReducedMotion()) {
+              aiStreamDone = true;
+              kickAiStreamPacer();
+            } else {
+              aiDispText = aiState.text || "";
+              aiStreamDone = false;
+              scheduleAiRender({ body: true });
+            }
+            scheduleAiRender({ head: true, tools: true, think: true, scroll: true });
+            const parts = [shortModelName(aiState.model, aiState.engine, aiState.effort), fmtMs(payload.ms || 0)].filter(Boolean);
+            if (aiState.tools.length) parts.push(`${aiState.tools.length} 工具`);
             if (payload.cacheRead) parts.push(`cache ${Math.round(payload.cacheRead / 1000)}k`);
             updateStatus(parts.join(" · "));
-            syncAiState({ quiet: true });
+            setTimeout(() => { if (isOpen && mode === "ai" && !aiState.running) syncAiState({ quiet: true }); }, 280);
           } else if (evName === "aborted") {
             stopAiTimers();
             aiState.running = false;
+            aiDispText = aiState.text || "";
+            aiStreamDone = false;
             setLoading(false);
             pushLog("ai", "aborted", true);
             scheduleAiRender({ head: true, tools: true, body: true });
@@ -2208,6 +2616,8 @@ html.khud-lock{overscroll-behavior:none}
             stopAiTimers();
             aiState.running = false;
             aiState.err = payload.error || "agent error";
+            aiDispText = "";
+            aiStreamDone = false;
             setLoading(false);
             pushLog("ai", aiState.err.slice(0, 48), true);
             scheduleAiRender({ head: true, tools: true, body: true, scroll: true });
@@ -2258,10 +2668,12 @@ html.khud-lock{overscroll-behavior:none}
       aiState.agyModel = d.agyModel || "gemini-4-neon-medium";
       aiState.sessionId = d.sessionId || null;
       aiState.sessionTitle = d.sessionTitle || "";
+      aiState.sessionArchived = !!d.sessionArchived;
       aiState.warm = !!d.warm;
       aiState.dnsIp = d.dnsIp || "";
       aiState.skills = Array.isArray(d.skills) ? d.skills : [];
       aiState.sessionsCount = Number(d.sessionsCount) || 0;
+      aiState.archivedCount = Number(d.archivedCount) || 0;
       aiState.history = Array.isArray(d.history) ? d.history : [];
       aiState.running = !!d.running;
       aiState.err = d.configured || aiState.engine === "agy" ? "" : "服务器尚未配置有效 DeepSeek API Key";
@@ -2270,21 +2682,24 @@ html.khud-lock{overscroll-behavior:none}
         aiState.showHelp = false;
         aiState.prompt = d.active.prompt || "";
         aiState.text = d.active.text || "";
+        aiDispText = aiState.text;
         aiState.thinking = d.active.thinking || "";
         aiState.tools = Array.isArray(d.active.tools) ? d.active.tools.map(normTool) : [];
         aiState.startedAt = d.active.startedAt || Date.now();
         scheduleAiRender({ head: true, hist: true, prompt: true, tools: true, think: true, body: true, scroll: true });
+        if (aiState.tools.some((x) => x.status === "run")) updateStatus(activeToolBrief(aiState.tools));
         if (!aiState.controller) attachAiStream();
       } else {
         const last = aiState.history.length ? aiState.history[aiState.history.length - 1] : null;
         if (last) {
           aiState.prompt = last.prompt || "";
           aiState.text = last.reply || "";
+          if (!aiStreamRaf) aiDispText = aiState.text;
           aiState.thinking = last.thinking || "";
           aiState.tools = Array.isArray(last.tools) ? last.tools.map(normTool) : [];
           aiState.lastMs = last.ms || aiState.lastMs || 0;
         } else if (!aiState.running) {
-          aiState.prompt = ""; aiState.text = ""; aiState.thinking = ""; aiState.tools = []; aiState.lastMs = 0;
+          aiState.prompt = ""; aiState.text = ""; if (!aiStreamRaf) aiDispText = ""; aiState.thinking = ""; aiState.tools = []; aiState.lastMs = 0;
         }
         scheduleAiRender({ head: true, hist: true, prompt: true, tools: true, think: true, body: true, scroll: !quiet });
         if (!quiet) updateStatus();
@@ -2310,6 +2725,8 @@ html.khud-lock{overscroll-behavior:none}
     aiState.running = true;
     aiState.prompt = text;
     aiState.text = "";
+    aiDispText = "";
+    aiStreamDone = false;
     aiState.thinking = "";
     aiState.tools = [];
     aiState.err = "";
@@ -2761,6 +3178,7 @@ html.khud-lock{overscroll-behavior:none}
           }
           if (aiState.showHelp) {
             aiState.showHelp = false;
+            pulseAiSwap();
             scheduleAiRender({ head: true, prompt: true, tools: true, think: true, body: true });
             return;
           }
