@@ -1384,8 +1384,15 @@ html.khud-lock{overscroll-behavior:none}
       return;
     }
     if (text === "/sync") { syncAiState(); return; }
-    if (text.startsWith("/m ")) {
-      const arg = text.slice(3).trim().toLowerCase();
+    if (text === "/m" || text.startsWith("/m ")) {
+      const arg = text.slice(2).trim().toLowerCase();
+      if (!arg) {
+        aiState.err = "";
+        aiState.text = `当前: ${aiState.engine === "agy" ? "agy" : aiState.model}\n切换命令: /m pro (V4-Pro) · /m flash (V4.1-Flash) · /m agy`;
+        renderAiPane();
+        updateStatus("可选: /m pro / flash / agy");
+        return;
+      }
       const map = {
         pro: { engine: "claude", model: "deepseek-v4-pro" },
         v4: { engine: "claude", model: "deepseek-v4-pro" },
@@ -1449,7 +1456,7 @@ html.khud-lock{overscroll-behavior:none}
     } catch (e) {
       if (e && e.name === "AbortError") return;
       aiState.running = false;
-      aiState.err = "连接中断";
+      aiState.err = `连接中断 (${e && e.message ? e.message : "network"})`;
       setLoading(false);
       renderAiPane();
       updateStatus("offline");
