@@ -332,24 +332,25 @@ html.khud-lock{overscroll-behavior:none}
 .khud__logOut{color:var(--ink-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .khud__logOut.is-err{color:var(--thread)}
 .khud__logCnt{margin-left:5px;opacity:.6;font-size:10px}
-.khud__foot{flex:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 16px;border-top:1px solid var(--rule);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;font-variant-numeric:tabular-nums;font-size:11.5px;font-weight:400;line-height:1;letter-spacing:.01em;color:var(--ink-faint);text-align:left;touch-action:none}
-.khud__statL{min-width:0;display:inline-flex;align-items:center;height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.khud__foot{flex:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 15px;border-top:1px solid var(--rule);font-family:var(--mono,ui-monospace,"SFMono-Regular",Menlo,Consolas),var(--serif);font-variant-numeric:tabular-nums;font-size:10.5px;font-weight:400;line-height:1.2;letter-spacing:.015em;color:var(--ink-faint);text-align:left;touch-action:none}
+.khud__statL{min-width:0;display:inline-flex;align-items:center;height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .khud__statL[hidden]{display:none}
-.khud__aiFootL{min-width:0;display:inline-flex;align-items:center;gap:8px;height:20px;white-space:nowrap;overflow:hidden}
+.khud__aiFootL{min-width:0;display:inline-flex;align-items:center;gap:8px;height:18px;white-space:nowrap;overflow:hidden}
 .khud__aiFootL[hidden]{display:none}
-.khud__fModel{color:var(--ink-soft);display:inline-flex;align-items:center;gap:4px;height:20px;line-height:1;transition:color .14s ease,opacity .18s ease}
+.khud__fModel{color:var(--ink-soft);display:inline-flex;align-items:center;gap:4px;height:18px;transition:color .14s ease,opacity .18s ease}
 .khud__fModel.is-swap{opacity:.42}
-.khud__chev{flex:none;width:10px;height:10px;opacity:.55;transition:transform .22s cubic-bezier(.16,1,.3,1),opacity .18s ease}
+.khud__chev{flex:none;width:8.5px;height:8.5px;opacity:.55;transition:transform .22s cubic-bezier(.16,1,.3,1),opacity .18s ease}
 .khud__fModel.is-open .khud__chev{transform:rotate(180deg);opacity:.9}
-.khud__fDiv{flex:none;width:1px;height:10px;background:var(--rule);opacity:.9;align-self:center}
-.khud__pop{position:fixed;z-index:165;width:min(232px,calc(100vw - 24px));background:color-mix(in srgb,var(--bg) 97%,transparent);backdrop-filter:blur(18px) saturate(1.1);-webkit-backdrop-filter:blur(18px) saturate(1.1);border:1px solid var(--rule);border-radius:4px;box-shadow:0 16px 42px -16px rgb(6 12 30 / .36);padding:5px 0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;font-variant-numeric:tabular-nums;font-size:12px;color:var(--ink);text-align:left;visibility:hidden;opacity:0;pointer-events:none;transform:translate3d(0,8px,0) scale(.96);transform-origin:bottom left;will-change:transform,opacity;transition:opacity .19s cubic-bezier(.16,1,.3,1),transform .24s cubic-bezier(.16,1,.3,1),visibility 0s linear .24s}
+.khud__fDiv{flex:none;width:1px;height:9px;background:var(--rule);opacity:.85;align-self:center}
+.khud__fDiv[hidden]{display:none}
+.khud__pop{position:fixed;z-index:165;width:min(220px,calc(100vw - 24px));background:color-mix(in srgb,var(--bg) 97%,transparent);backdrop-filter:blur(18px) saturate(1.1);-webkit-backdrop-filter:blur(18px) saturate(1.1);border:1px solid var(--rule);border-radius:4px;box-shadow:0 16px 42px -16px rgb(6 12 30 / .36);padding:5px 0;font-family:var(--mono,ui-monospace,"SFMono-Regular",Menlo,Consolas),var(--serif);font-variant-numeric:tabular-nums;font-size:11px;letter-spacing:.01em;color:var(--ink);text-align:left;visibility:hidden;opacity:0;pointer-events:none;transform:translate3d(0,8px,0) scale(.96);transform-origin:bottom left;will-change:transform,opacity;transition:opacity .19s cubic-bezier(.16,1,.3,1),transform .24s cubic-bezier(.16,1,.3,1),visibility 0s linear .24s}
 .khud__pop.is-down{transform:translate3d(0,-8px,0) scale(.96);transform-origin:top left}
 .khud__pop.is-open{visibility:visible;opacity:1;pointer-events:auto;transform:translate3d(0,0,0) scale(1);transition:opacity .2s cubic-bezier(.16,1,.3,1),transform .25s cubic-bezier(.16,1,.3,1),visibility 0s linear 0s}
-.khud__popGrp{padding:5px 12px 3px;font-size:10.5px;letter-spacing:.03em;color:var(--ink-faint);display:flex;justify-content:space-between;align-items:center}
+.khud__popGrp{padding:5px 12px 3px;font-size:9.5px;letter-spacing:.03em;color:var(--ink-faint);display:flex;justify-content:space-between;align-items:center}
 .khud__popGrp + .khud__popGrp,.khud__popSep{border-top:1px solid var(--rule);margin-top:4px;padding-top:6px}
-.khud__popMeta{font-size:10.5px;color:var(--ink-faint);opacity:.85}
-.khud__popLock{font-size:10px;color:var(--thread);opacity:.78}
-.khud__popItem{width:100%;display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 12px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:background-color .13s ease,color .13s ease,transform .12s ease}
+.khud__popMeta{font-size:9.5px;color:var(--ink-faint);opacity:.82}
+.khud__popLock{font-size:9.5px;color:var(--thread);opacity:.78}
+.khud__popItem{width:100%;display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:8px;align-items:center;padding:5.5px 12px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:background-color .13s ease,color .13s ease,transform .12s ease}
 .khud__popItem:hover:not(.is-locked){background:color-mix(in srgb,var(--ink) 5%,transparent)}
 .khud__popItem:active:not(.is-locked){transform:scale(.99)}
 .khud__popItem.is-locked{opacity:.4;cursor:not-allowed}
@@ -357,29 +358,30 @@ html.khud-lock{overscroll-behavior:none}
 .khud__popItem.is-cur .khud__popDot{background:var(--thread)}
 .khud__popItem.is-cur .khud__popLbl{color:var(--ink);font-weight:500}
 .khud__popLbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-soft)}
-.khud__popSub{font-size:10.5px;color:var(--ink-faint);white-space:nowrap}
-.khud__aiStat{min-width:0;display:inline-flex;align-items:center;gap:6px;height:20px;color:var(--ink-faint);white-space:nowrap;overflow:hidden}
+.khud__popSub{font-size:9.5px;color:var(--ink-faint);white-space:nowrap}
+.khud__aiStat{min-width:0;display:inline-flex;align-items:center;gap:6px;height:18px;color:var(--ink-faint);white-space:nowrap;overflow:hidden}
 .khud__aiStat[hidden]{display:none}
-.khud__ring{flex:none;width:13px;height:13px;display:inline-flex;align-items:center;justify-content:center;cursor:default;transition:opacity .22s ease}
+.khud__ring{flex:none;width:12px;height:12px;display:inline-flex;align-items:center;justify-content:center;cursor:default;transition:opacity .22s ease}
 .khud__ring[hidden]{display:none}
 .khud__ring.is-pending{opacity:.42}
-.khud__ring svg{width:13px;height:13px;display:block;overflow:visible}
+.khud__ring svg{width:12px;height:12px;display:block;overflow:visible}
 .khud__ringBg{fill:none;stroke:color-mix(in srgb,var(--ink) 13%,transparent);stroke-width:2.5}
 .khud__ringFg{fill:none;stroke:#d49a18;stroke-width:2.5;stroke-linecap:round;transform:rotate(-90deg);transform-origin:9px 9px;stroke-dasharray:38.96;stroke-dashoffset:38.96;transition:stroke-dashoffset .55s cubic-bezier(.16,1,.3,1),stroke .25s ease,stroke-opacity .22s ease}
 html[data-theme="night"] .khud__ringFg,html[data-phase="yoru"]:not([data-theme="day"]) .khud__ringFg{stroke:#f0c43e}
 .khud__ringFg.is-low{stroke:var(--thread)!important}
-.khud__tokTxt{display:inline-flex;align-items:center;height:20px;font:inherit;line-height:1;color:var(--ink-faint)}
-.khud__bal{display:inline-flex;align-items:center;height:20px;font:inherit;line-height:1;color:var(--ink-faint);opacity:.86}
+.khud__tokTxt{display:inline-flex;align-items:baseline;gap:3px;font:inherit;color:var(--ink-faint)}
+.khud__bal{display:inline-flex;align-items:baseline;gap:1px;font:inherit;color:var(--ink-faint);opacity:.82}
 .khud__bal[hidden]{display:none}
-.khud__aiFoot{flex:none;display:inline-flex;align-items:center;gap:7px;height:20px;white-space:nowrap}
+.khud__balCur{font-size:9px;opacity:.7}
+.khud__aiFoot{flex:none;display:inline-flex;align-items:center;gap:6px;height:18px;white-space:nowrap}
 .khud__aiFoot[hidden]{display:none}
-.khud__fBtn{display:inline-flex;align-items:center;height:20px;padding:0;border:0;background:none;color:var(--ink-faint);font:inherit;line-height:1;cursor:pointer;white-space:nowrap;transition:color .14s ease,opacity .14s ease}
+.khud__fBtn{display:inline-flex;align-items:center;height:18px;padding:0;border:0;background:none;color:var(--ink-faint);font:inherit;cursor:pointer;white-space:nowrap;transition:color .14s ease,opacity .14s ease}
 .khud__fBtn:hover{color:var(--ink)}
 .khud__fBtn.is-accent{color:var(--thread)}
 .khud__fBtn[hidden]{display:none}
-.khud__fSep{display:inline-flex;align-items:center;height:20px;line-height:1;opacity:.42;user-select:none}
+.khud__fSep{display:inline-flex;align-items:center;height:18px;opacity:.38;user-select:none}
 .khud__fSep[hidden]{display:none}
-.khud__statR{flex:none;display:inline-flex;align-items:center;gap:6px;height:20px;line-height:1;white-space:nowrap}
+.khud__statR{flex:none;display:inline-flex;align-items:center;gap:6px;height:18px;white-space:nowrap}
 .khud__statR[hidden]{display:none}
 .khud__statR::before{content:"";width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.45;transition:background-color .2s ease,opacity .2s ease}
 .khud__statR[data-on="1"]::before{background:#5a8f69;opacity:.9}
@@ -469,7 +471,7 @@ html[data-theme="night"] .khud__ringFg,html[data-phase="yoru"]:not([data-theme="
 
   /* ---------- DOM 与终端状态 ---------- */
   let root, boxEl, barEl, promptEl, input, clearBtn, listWrap, cursorEl, listEl, aiEl, logEl, statLeft, statRight;
-  let aiFootL, aiModelBtn, aiModelLbl, aiStatWrap, aiRingWrap, aiRingFg, aiTokTxt, aiTokNum, aiBalSep, aiBalEl, aiPopEl;
+  let aiFootL, aiModelBtn, aiModelLbl, aiStatWrap, aiRingWrap, aiRingFg, aiTokTxt, aiTokNum, aiBalSep, aiBalEl, aiBalNum, aiPopEl;
   let aiFootEl, aiJumpBtn, aiCtxBtn, aiCtxSep, aiSessBtn, aiNewBtn;
   let rows = [], active = 0, isOpen = false, remoteTimer = 0, remoteSeq = 0;
   let mode = "normal"; // normal | auth | vault | file | ops | confirm | ai
@@ -634,7 +636,7 @@ html[data-theme="night"] .khud__ringFg,html[data-phase="yoru"]:not([data-theme="
         if (aiBalSep) aiBalSep.hidden = !showBal;
         aiBalEl.hidden = !showBal;
         if (showBal) {
-          aiBalEl.textContent = `¥${dsQ.total}`;
+          if (aiBalNum) aiBalNum.textContent = String(dsQ.total);
           aiBalEl.title = `DeepSeek 实时余额 ¥${dsQ.total} ${dsQ.currency || "CNY"}`;
         }
       }
@@ -2328,7 +2330,7 @@ html[data-theme="night"] .khud__ringFg,html[data-phase="yoru"]:not([data-theme="
     aiPopEl.classList.remove("is-open");
     const rootR = root.getBoundingClientRect();
     const rect = aiModelBtn.getBoundingClientRect();
-    const popW = Math.min(232, rootR.width - 24);
+    const popW = Math.min(220, rootR.width - 24);
     const left = Math.max(12, Math.min(rect.left - rootR.left, rootR.width - popW - 12));
     aiPopEl.style.left = `${Math.round(left)}px`;
     aiPopEl.style.top = "";
@@ -3329,19 +3331,19 @@ html[data-theme="night"] .khud__ringFg,html[data-phase="yoru"]:not([data-theme="
         <div class="khud__foot">
           <span class="khud__statL"></span>
           <span class="khud__aiFootL" hidden>
-            <button type="button" class="khud__fBtn khud__fModel" data-ai-act="model" aria-haspopup="menu" aria-expanded="false" title="切换模型 / 档位 (/m)"><span class="khud__fModelLbl"></span><svg class="khud__chev" viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2.2 3.6 5 6.4 7.8 3.6" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <button type="button" class="khud__fBtn khud__fModel" data-ai-act="model" aria-haspopup="menu" aria-expanded="false" title="切换模型 / 档位 (/m)"><span class="khud__fModelLbl"></span><svg class="khud__chev" viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M2.2 3.6 5 6.4 7.8 3.6" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <span class="khud__fDiv" aria-hidden="true"></span>
             <span class="khud__aiStat" hidden>
               <span class="khud__ring" hidden>
-                <svg viewBox="0 0 18 18" width="13" height="13" aria-hidden="true">
+                <svg viewBox="0 0 18 18" width="12" height="12" aria-hidden="true">
                   <circle class="khud__ringBg" cx="9" cy="9" r="6.2"/>
                   <circle class="khud__ringFg" cx="9" cy="9" r="6.2"/>
                 </svg>
               </span>
-              <span class="khud__tokTxt"><span class="khud__tokNum">0 / 1M</span><span class="khud__tokUnit"> 个 token</span></span>
-              <span class="khud__fSep khud__balSep" hidden aria-hidden="true">·</span>
-              <span class="khud__bal" hidden></span>
+              <span class="khud__tokTxt"><span class="khud__tokNum">0 / 1M</span><span class="khud__tokUnit">个 token</span></span>
             </span>
+            <span class="khud__fDiv khud__balSep" hidden aria-hidden="true"></span>
+            <span class="khud__bal" hidden><span class="khud__balCur">¥</span><span class="khud__balNum"></span></span>
           </span>
           <span class="khud__aiFoot" hidden>
             <button type="button" class="khud__fBtn is-accent" data-ai-act="jump" hidden>↓</button>
@@ -3378,6 +3380,7 @@ html[data-theme="night"] .khud__ringFg,html[data-phase="yoru"]:not([data-theme="
     aiTokNum = root.querySelector(".khud__tokNum");
     aiBalSep = root.querySelector(".khud__balSep");
     aiBalEl = root.querySelector(".khud__bal");
+    aiBalNum = root.querySelector(".khud__balNum");
     aiPopEl = root.querySelector(".khud__pop");
     aiFootEl = root.querySelector(".khud__aiFoot");
     aiJumpBtn = root.querySelector('[data-ai-act="jump"]');
