@@ -26,6 +26,7 @@
   ];
 
   const HELP_ROWS = [
+    { tag: "ai", title: "服务器 Agent", sub: "DeepSeek · 实时", fill: "ai " },
     { tag: "s", title: "搜索文章", sub: "s [分类] 词", fill: "s " },
     { tag: "wj", title: "文件库", sub: "R2 / OSS", fill: "wj", run: true },
     { tag: "zt", title: "服务状态", sub: "服务器 / 双源", fill: "zt", run: true },
@@ -217,6 +218,13 @@ html.khud-lock{overscroll-behavior:none}
 .khud__sub.is-wait{animation:khudPulse 1.1s ease-in-out infinite}
 .khud__sub.is-err{color:var(--thread)}
 .khud__log{flex:none;margin:0;padding:7px 16px;list-style:none;border-top:1px solid var(--rule);font-family:var(--mono,ui-monospace,Consolas,monospace);font-variant-numeric:tabular-nums;font-size:11px;line-height:1.7;color:var(--ink-faint);text-align:left;max-height:112px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 18%,transparent) transparent}
+.khud__ai{flex:0 1 auto;min-height:0;max-height:min(46vh,320px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:10px 16px;text-align:left;font-family:var(--mono,ui-monospace,Consolas,monospace);font-size:12.5px;line-height:1.65;color:var(--ink);white-space:pre-wrap;word-break:break-word;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 18%,transparent) transparent}
+.khud__ai[hidden]{display:none}
+.khud__aiMeta{font-size:11px;color:var(--ink-faint);margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.khud__aiTools{font-size:11px;color:var(--ink-soft);margin-bottom:6px;opacity:.85}
+.khud__aiThink{font-size:11.5px;color:var(--ink-faint);margin-bottom:6px;padding-left:8px;border-left:1px solid var(--rule)}
+.khud__aiText{color:var(--ink)}
+.khud__aiText.is-err{color:var(--thread)}
 .khud__log:empty{display:none}
 .khud__log li{display:grid;grid-template-columns:5.2em auto minmax(0,1fr);gap:8px;align-items:baseline}
 .khud__log li.is-new{animation:khudLogIn .16s cubic-bezier(.16,1,.3,1)}
@@ -312,10 +320,11 @@ html.khud-lock{overscroll-behavior:none}
   }
 
   /* ---------- DOM 与终端状态 ---------- */
-  let root, boxEl, barEl, promptEl, input, clearBtn, listWrap, cursorEl, listEl, logEl, statLeft, statRight;
+  let root, boxEl, barEl, promptEl, input, clearBtn, listWrap, cursorEl, listEl, aiEl, logEl, statLeft, statRight;
   let rows = [], active = 0, isOpen = false, remoteTimer = 0, remoteSeq = 0;
-  let mode = "normal"; // normal | auth | vault | file | ops | confirm
+  let mode = "normal"; // normal | auth | vault | file | ops | confirm | ai
   let authTarget = null, authBusy = false, lastInputAt = 0, lastKeyNavAt = 0, confirmDel = null;
+  const aiState = { running: false, model: "deepseek-chat", engine: "claude", sessionId: null, skills: [], controller: null, prompt: "", text: "", thinking: "", tools: [], err: "" };
   let logs = (() => {
     try { const j = JSON.parse(sessionStorage.getItem(LOG_KEY) || "[]"); return Array.isArray(j) ? j.slice(-12) : []; } catch (e) { return []; }
   })();
@@ -388,7 +397,7 @@ html.khud-lock{overscroll-behavior:none}
   function updateStatus(leftText) {
     const auth = readAuth();
     const who = auth ? (auth.user && auth.user.id || "Wh1te") : "guest";
-    if (statLeft) statLeft.textContent = leftText || (mode === "vault" ? `/${vault.prefix}` : mode === "ops" ? "ops · r" : mode === "confirm" ? "输入「删除」确认" : mode === "auth" ? "auth" : who);
+    if (statLeft) statLeft.textContent = leftText || (mode === "vault" ? `/${vault.prefix}` : mode === "ops" ? "ops · r" : mode === "confirm" ? "输入「删除」确认" : mode === "ai" ? `${aiState.engine === "agy" ? "agy" : aiState.model}${aiState.running ? " · live" : ""}` : mode === "auth" ? "auth" : who);
     if (statRight) {
       statRight.textContent = auth ? `${who} · online` : "guest";
       statRight.dataset.on = auth ? "1" : "0";
@@ -426,10 +435,15 @@ html.khud-lock{overscroll-behavior:none}
       setPromptText("rm?>");
       input.type = "text";
       input.value = "";
+    } else if (next === "ai") {
+      setPromptText(aiState.running ? "ai…>" : "ai>");
+      input.type = "text";
+      input.value = "";
     } else {
       setPromptText(">");
       input.type = "text";
     }
+    if (aiEl) aiEl.hidden = next !== "ai";
     syncClearBtn();
     updateStatus();
   }
@@ -449,6 +463,7 @@ html.khud-lock{overscroll-behavior:none}
       if (after && after.type === "wj") { loadVault(after.prefix || ""); return; }
       if (after && after.type === "zt") { runOps(false); return; }
       if (after && after.type === "sx") { runRefresh(); return; }
+      if (after && after.type === "ai") { enterAiMode(after.prompt || ""); return; }
       exitSubMode();
       return;
     }
@@ -490,6 +505,8 @@ html.khud-lock{overscroll-behavior:none}
         runOps(false);
       } else if (next && next.type === "sx") {
         runRefresh();
+      } else if (next && next.type === "ai") {
+        enterAiMode(next.prompt || "");
       } else {
         setMode("normal");
         evaluate("");
@@ -1163,6 +1180,295 @@ html.khud-lock{overscroll-behavior:none}
     }
   }
 
+  /* ---------- 服务器实时 Agent 模式 ai（严格零缓存 + SSE 实时流 + 跨端断线重连状态同步） ---------- */
+  function agentUrl(sub) {
+    return `${API_BASE}/agent${sub}${sub.includes("?") ? "&" : "?"}_t=${Date.now()}`;
+  }
+  function agentFetch(sub, opts = {}) {
+    const hdrs = authHeaders({ "Cache-Control": "no-cache, no-store", "Pragma": "no-cache", ...(opts.headers || {}) });
+    return fetch(agentUrl(sub), { ...opts, cache: "no-store", headers: hdrs });
+  }
+  function detachAiStream() {
+    if (aiState.controller) {
+      try { aiState.controller.abort(); } catch {}
+      aiState.controller = null;
+    }
+  }
+  function renderAiPane() {
+    if (!aiEl) return;
+    const metaParts = [
+      aiState.engine === "agy" ? "agy" : aiState.model,
+      aiState.skills.length ? `${aiState.skills.length} skills` : "",
+      aiState.sessionId ? `sid:${aiState.sessionId.slice(0, 8)}` : "new",
+      aiState.running ? "STREAMING" : "LIVE",
+    ].filter(Boolean).join(" · ");
+    const toolsText = aiState.tools.length
+      ? aiState.tools.map((t) => `[${t.name}${t.input ? " " + t.input.slice(0, 48) : ""}]`).join(" ")
+      : "";
+    let html = `<div class="khud__aiMeta">${esc(metaParts)} · /stop /new /m /sync</div>`;
+    if (aiState.prompt) html += `<div class="khud__aiMeta">&gt; ${esc(aiState.prompt)}</div>`;
+    if (toolsText) html += `<div class="khud__aiTools">${esc(toolsText)}</div>`;
+    if (aiState.thinking) html += `<div class="khud__aiThink">${esc(aiState.thinking)}</div>`;
+    const body = aiState.err || aiState.text || (aiState.running ? "…" : "ready (直接输入问题回车，绝对实时零缓存)");
+    html += `<div class="khud__aiText${aiState.err ? " is-err" : ""}">${esc(body)}</div>`;
+    aiEl.innerHTML = html;
+    aiEl.scrollTop = aiEl.scrollHeight;
+    setPromptText(aiState.running ? "ai…>" : "ai>");
+  }
+
+  async function consumeAgentSse(res) {
+    const reader = res.body && res.body.getReader ? res.body.getReader() : null;
+    if (!reader) return;
+    const dec = new TextDecoder("utf-8");
+    let buf = "";
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let idx;
+        while ((idx = buf.indexOf("\n\n")) !== -1) {
+          const block = buf.slice(0, idx);
+          buf = buf.slice(idx + 2);
+          let evName = "message", dataStr = "";
+          for (const line of block.split(/\r?\n/)) {
+            if (line.startsWith("event:")) evName = line.slice(6).trim();
+            else if (line.startsWith("data:")) dataStr += (dataStr ? "\n" : "") + line.slice(5).trim();
+          }
+          if (!dataStr) continue;
+          let payload;
+          try { payload = JSON.parse(dataStr); } catch { continue; }
+          if (evName === "init") {
+            aiState.running = true;
+            aiState.err = "";
+            aiState.prompt = payload.prompt || aiState.prompt;
+            aiState.model = payload.model || aiState.model;
+            aiState.engine = payload.engine || aiState.engine;
+            if (!payload.replay) { aiState.text = ""; aiState.thinking = ""; aiState.tools = []; }
+            setLoading(true);
+            renderAiPane();
+            updateStatus(`${aiState.model} · live`);
+          } else if (evName === "session" && payload.sessionId) {
+            aiState.sessionId = payload.sessionId;
+            renderAiPane();
+          } else if (evName === "meta") {
+            if (payload.sessionId) aiState.sessionId = payload.sessionId;
+            if (payload.model) aiState.model = payload.model;
+            updateStatus(`${aiState.model} · ${payload.toolsCount || 0}t ${payload.mcpCount || 0}m`);
+            renderAiPane();
+          } else if (evName === "thinking" && payload.text) {
+            aiState.thinking += payload.text;
+            renderAiPane();
+          } else if (evName === "tool" && payload.name) {
+            const exist = payload.id && aiState.tools.find((t) => t.id === payload.id);
+            if (exist) exist.input = payload.input || exist.input;
+            else aiState.tools.push(payload);
+            updateStatus(`tool: ${payload.name}`);
+            renderAiPane();
+          } else if (evName === "delta" && payload.text) {
+            aiState.text += payload.text;
+            renderAiPane();
+          } else if (evName === "done") {
+            aiState.running = false;
+            if (payload.sessionId) aiState.sessionId = payload.sessionId;
+            setLoading(false);
+            pushLog("ai", `${aiState.model} · ${payload.ms || 0}ms`);
+            renderAiPane();
+            updateStatus(`done · ${payload.ms || 0}ms`);
+          } else if (evName === "aborted") {
+            aiState.running = false;
+            setLoading(false);
+            pushLog("ai", "aborted", true);
+            renderAiPane();
+            updateStatus("aborted");
+          } else if (evName === "error") {
+            aiState.running = false;
+            aiState.err = payload.error || "agent error";
+            setLoading(false);
+            pushLog("ai", aiState.err.slice(0, 48), true);
+            renderAiPane();
+            updateStatus("error");
+          }
+        }
+      }
+    } catch (e) {
+      if (e && e.name === "AbortError") return;
+      aiState.running = false;
+      setLoading(false);
+      updateStatus("stream closed");
+    }
+  }
+
+  async function attachAiStream() {
+    detachAiStream();
+    const ctrl = new AbortController();
+    aiState.controller = ctrl;
+    try {
+      const res = await agentFetch("/stream", { method: "GET", headers: { Accept: "text/event-stream" }, signal: ctrl.signal });
+      if (res.status === 401) { clearAuth(); startAuth({ type: "ai" }); return; }
+      if (!res.ok) return;
+      await consumeAgentSse(res);
+    } catch {}
+  }
+
+  async function syncAiState() {
+    if (!readAuth()) { startAuth({ type: "ai" }); return null; }
+    setLoading(true);
+    updateStatus("syncing…");
+    try {
+      const res = await agentFetch("/state", { method: "GET" });
+      setLoading(false);
+      if (res.status === 401) { clearAuth(); startAuth({ type: "ai" }); return null; }
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok || !d.ok) {
+        aiState.err = d.message || d.error || `err ${res.status}`;
+        renderAiPane();
+        updateStatus(`err ${res.status}`);
+        return null;
+      }
+      aiState.model = d.model || "deepseek-chat";
+      aiState.engine = d.engine || "claude";
+      aiState.sessionId = d.sessionId || null;
+      aiState.skills = Array.isArray(d.skills) ? d.skills : [];
+      aiState.running = !!d.running;
+      aiState.err = d.configured || aiState.engine === "agy" ? "" : "服务器尚未配置有效 DeepSeek API Key";
+      if (d.active && d.running) {
+        aiState.prompt = d.active.prompt || "";
+        aiState.text = d.active.text || "";
+        aiState.thinking = d.active.thinking || "";
+        aiState.tools = Array.isArray(d.active.tools) ? d.active.tools : [];
+        renderAiPane();
+        attachAiStream();
+      } else {
+        const last = Array.isArray(d.history) && d.history.length ? d.history[d.history.length - 1] : null;
+        if (last) {
+          aiState.prompt = last.prompt || "";
+          aiState.text = last.reply || "";
+          aiState.thinking = "";
+          aiState.tools = (last.tools || []).map((n) => ({ name: n }));
+        } else {
+          aiState.prompt = ""; aiState.text = ""; aiState.thinking = ""; aiState.tools = [];
+        }
+        renderAiPane();
+        updateStatus(`${aiState.engine === "agy" ? "agy" : aiState.model} · synced`);
+      }
+      return d;
+    } catch {
+      setLoading(false);
+      aiState.err = "无法连接服务器 Agent 桥接";
+      renderAiPane();
+      updateStatus("offline");
+      return null;
+    }
+  }
+
+  async function sendAiPrompt(raw) {
+    const text = String(raw || "").trim();
+    if (!text) return;
+    if (text === "/stop" || (text === "stop" && aiState.running)) {
+      await agentFetch("/abort", { method: "POST" }).catch(() => {});
+      detachAiStream();
+      aiState.running = false;
+      setLoading(false);
+      pushLog("ai", "abort sent");
+      syncAiState();
+      return;
+    }
+    if (text === "/new" || text === "/reset") {
+      detachAiStream();
+      await agentFetch("/reset", { method: "POST" }).catch(() => {});
+      aiState.sessionId = null; aiState.prompt = ""; aiState.text = ""; aiState.thinking = ""; aiState.tools = []; aiState.err = "";
+      pushLog("ai", "new session");
+      renderAiPane();
+      updateStatus("new session");
+      return;
+    }
+    if (text === "/sync") { syncAiState(); return; }
+    if (text.startsWith("/m ")) {
+      const arg = text.slice(3).trim().toLowerCase();
+      const map = {
+        chat: { engine: "claude", model: "deepseek-chat" },
+        reasoner: { engine: "claude", model: "deepseek-reasoner" },
+        r1: { engine: "claude", model: "deepseek-reasoner" },
+        v4: { engine: "claude", model: "deepseek-v4-pro" },
+        flash: { engine: "claude", model: "deepseek-flash" },
+        agy: { engine: "agy" },
+      };
+      const cfg = map[arg];
+      if (!cfg) { updateStatus("可选: chat / reasoner / v4 / agy"); return; }
+      const r = await agentFetch("/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cfg) });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.ok) {
+        aiState.model = d.model || aiState.model;
+        aiState.engine = d.engine || aiState.engine;
+        pushLog("ai /m", `${aiState.engine}:${aiState.model}`);
+        renderAiPane();
+        updateStatus(`switched → ${aiState.engine === "agy" ? "agy" : aiState.model}`);
+      }
+      return;
+    }
+
+    detachAiStream();
+    aiState.running = true;
+    aiState.prompt = text;
+    aiState.text = "";
+    aiState.thinking = "";
+    aiState.tools = [];
+    aiState.err = "";
+    setLoading(true);
+    renderAiPane();
+    updateStatus("connecting…");
+
+    const ctrl = new AbortController();
+    aiState.controller = ctrl;
+    try {
+      const res = await agentFetch("/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
+        body: JSON.stringify({ prompt: text }),
+        signal: ctrl.signal,
+      });
+      if (res.status === 401) { setLoading(false); aiState.running = false; clearAuth(); startAuth({ type: "ai", prompt: text }); return; }
+      if (res.status === 409) {
+        updateStatus("已有任务运行中，同步实时流…");
+        await syncAiState();
+        return;
+      }
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        aiState.running = false;
+        aiState.err = d.message || d.error || `HTTP ${res.status}`;
+        setLoading(false);
+        pushLog("ai", aiState.err.slice(0, 48), true);
+        renderAiPane();
+        updateStatus(`err ${res.status}`);
+        return;
+      }
+      await consumeAgentSse(res);
+    } catch (e) {
+      if (e && e.name === "AbortError") return;
+      aiState.running = false;
+      aiState.err = "连接中断";
+      setLoading(false);
+      renderAiPane();
+      updateStatus("offline");
+    }
+  }
+
+  async function enterAiMode(initialPrompt = "") {
+    if (!readAuth()) { startAuth({ type: "ai", prompt: initialPrompt || "" }); return; }
+    setMode("ai");
+    render([], "syncing…", "", { animate: false });
+    renderAiPane();
+    requestAnimationFrame(() => safeFocus());
+    if (initialPrompt) {
+      await syncAiState();
+      if (!aiState.running) sendAiPrompt(initialPrompt);
+    } else {
+      await syncAiState();
+    }
+  }
+
   let probeSeq = 0;
   async function probeFile(file, isReprobe = false) {
     const seq = ++probeSeq;
@@ -1359,6 +1665,7 @@ html.khud-lock{overscroll-behavior:none}
           <button type="button" class="khud__clr" aria-label="清空" tabindex="-1">&times;</button>
         </div>
         <div class="khud__listWrap is-empty"><i class="khud__cursor" aria-hidden="true"></i><ul class="khud__list" role="listbox"></ul></div>
+        <div class="khud__ai" hidden></div>
         <ul class="khud__log" aria-live="polite"></ul>
         <div class="khud__foot">
           <span class="khud__statL"></span>
@@ -1374,6 +1681,7 @@ html.khud-lock{overscroll-behavior:none}
     listWrap = root.querySelector(".khud__listWrap");
     cursorEl = root.querySelector(".khud__cursor");
     listEl = root.querySelector(".khud__list");
+    aiEl = root.querySelector(".khud__ai");
     logEl = root.querySelector(".khud__log");
     statLeft = root.querySelector(".khud__statL");
     statRight = root.querySelector(".khud__statR");
@@ -1400,6 +1708,9 @@ html.khud-lock{overscroll-behavior:none}
       safeFocus();
     });
     root.addEventListener("pointerdown", (e) => { if (e.target === root) { e.preventDefault(); close(); } });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && isOpen && mode === "ai") syncAiState();
+    });
     listEl.addEventListener("scroll", () => { syncCursor(false); syncListMask(); }, { passive: true });
     listEl.addEventListener("mousemove", (e) => {
       if (isCoarse() || performance.now() - lastKeyNavAt < 120) return;
@@ -1414,7 +1725,7 @@ html.khud-lock{overscroll-behavior:none}
     root.addEventListener("touchstart", (e) => {
       if (!e.touches || !e.touches.length) return;
       touchY = e.touches[0].clientY;
-      touchScroller = e.target && e.target.closest ? e.target.closest(".khud__list, .khud__log") : null;
+      touchScroller = e.target && e.target.closest ? e.target.closest(".khud__list, .khud__log, .khud__ai") : null;
     }, { passive: true });
     root.addEventListener("touchmove", (e) => {
       if (!e.touches || !e.touches.length) return;
@@ -1458,7 +1769,7 @@ html.khud-lock{overscroll-behavior:none}
       if (!isOpen) return;
       lastInputAt = performance.now();
       syncClearBtn();
-      if (mode === "auth" || mode === "confirm") return;
+      if (mode === "auth" || mode === "confirm" || mode === "ai") return;
       if (mode === "vault") { renderVaultList(input.value.trim()); return; }
       if (mode === "ops") {
         const v = input.value.trim().toLowerCase();
@@ -1483,6 +1794,7 @@ html.khud-lock{overscroll-behavior:none}
       if (e.isComposing || e.keyCode === 229) return;
       if (e.key === "Escape") {
         e.preventDefault();
+        if (mode === "ai") { detachAiStream(); exitSubMode(); return; }
         if (mode === "confirm") { confirmDel = null; setMode("vault"); renderVaultList("", true); return; }
         if (mode === "file") { setMode("vault"); renderVaultList(""); return; }
         if (mode === "vault" || mode === "auth" || mode === "ops") { exitSubMode(); return; }
@@ -1503,6 +1815,14 @@ html.khud-lock{overscroll-behavior:none}
         if (e.key === "Enter") { e.preventDefault(); submitConfirmDelete(); }
         else if (e.key === "ArrowLeft" || (e.key === "Backspace" && !input.value)) {
           e.preventDefault(); confirmDel = null; setMode("vault"); renderVaultList("", true);
+        }
+        return;
+      }
+      if (mode === "ai") {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          const v = input.value.trim();
+          if (v) { input.value = ""; syncClearBtn(); sendAiPrompt(v); }
         }
         return;
       }
@@ -1597,6 +1917,7 @@ html.khud-lock{overscroll-behavior:none}
       const padV = isCoarse() ? 24 : 96;
       const avail = Math.max(112, Math.min(320, Math.floor(vh - barH - logH - footH - padV)));
       listEl.style.maxHeight = avail + "px";
+      if (aiEl) aiEl.style.maxHeight = avail + "px";
     }
     syncCursor(true);
     syncListMask();
@@ -1825,6 +2146,18 @@ html.khud-lock{overscroll-behavior:none}
       return;
     }
 
+    if (cmd === "ai" || cmd === "agent" || cmd === "ask") {
+      const prompt = args.join(" ").trim();
+      const authed = !!readAuth();
+      render([{
+        tag: authed ? "ai" : "lock",
+        title: prompt ? `ai: ${prompt}` : "进入服务器 Agent（DeepSeek · 实时零缓存）",
+        sub: authed ? "Claude Code ↵" : "login",
+        action: () => enterAiMode(prompt),
+      }], "ai", "");
+      return;
+    }
+
     if (cmd === "wj" || cmd === "wenjian" || cmd === "vault" || cmd === "f") {
       const target = args.join("/");
       const authed = !!readAuth();
@@ -1963,6 +2296,8 @@ html.khud-lock{overscroll-behavior:none}
       renderFileRows(vault.selected ? vault.selected.name : "");
     } else if (mode === "ops") {
       runOps(true);
+    } else if (mode === "ai") {
+      syncAiState();
     } else if (mode === "auth") {
       startAuth(authTarget);
     } else {
@@ -1985,6 +2320,7 @@ html.khud-lock{overscroll-behavior:none}
     if (!root || !isOpen) return;
     isOpen = false;
     setLoading(false);
+    detachAiStream();
     clearTimeout(remoteTimer);
     if (window.visualViewport) {
       window.visualViewport.removeEventListener("resize", syncViewport);
